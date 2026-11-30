@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4bc6f7e5eae198f438d7c76c216e6c60, type: 3}
   m_Name: Map1Settings
   m_EditorClassIdentifier: Assembly-CSharp::MapSettings
+  orientation: 1
   layerCount: 15
   mapNodeWidth: 150
   mapNodeHeight: 200
@@ -45,7 +46,11 @@ MonoBehaviour:
     nodeTypes: 0300000003000000
   - layerIndex: 1
     nodeTypes: 0200000001000000
-  layerNodeRuleSettings: []
+  layerNodeRuleSettings:
+  - layerIndex: 6
+    useRuleOnly: 1
+    requiredNodeTypes: 03000000
+    bannedNodeTypes: 01000000020000000400000005000000
   mapNodeSpriteSettings:
   - nodeType: 1
     icon: {fileID: -194449869, guid: 2a80e3ec196f79749b123b1df18e46da, type: 3}
