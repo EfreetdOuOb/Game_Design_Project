@@ -13,8 +13,9 @@ public class ShieldBadge : MonoBehaviour
     private const float TextOversample = 4f;
 
     [SerializeField] private CombatActor _actor;
-    [Tooltip("要掛徽章的血條（Slider）；徽章會貼在它的 Fill Area 左端")]
+    [Tooltip("要掛徽章的血條（Slider）；徽章會貼在它的 Fill Area 邊緣")]
     [SerializeField] private Slider _hpBar;
+    [SerializeField] private bool _placeOnRight;
 
     [Header("外觀")]
     [Tooltip("徽章大小，單位是血條高度的倍數")]
@@ -31,10 +32,11 @@ public class ShieldBadge : MonoBehaviour
     private Sequence flash;
 
     /// <summary>執行時由程式指定角色與血條（自動掛上時用）。</summary>
-    public void Bind(CombatActor actor, Slider hpBar)
+    public void Bind(CombatActor actor, Slider hpBar, bool placeOnRight = false)
     {
         _actor = actor;
         _hpBar = hpBar;
+        _placeOnRight = placeOnRight;
         Build();
     }
 
@@ -105,11 +107,12 @@ public class ShieldBadge : MonoBehaviour
         go.layer = target.gameObject.layer;
         root = (RectTransform)go.transform;
         root.SetParent(target, false);
-        root.anchorMin = new Vector2(0f, 0.5f);
-        root.anchorMax = new Vector2(0f, 0.5f);
+        float horizontalAnchor = _placeOnRight ? 1f : 0f;
+        root.anchorMin = new Vector2(horizontalAnchor, 0.5f);
+        root.anchorMax = new Vector2(horizontalAnchor, 0.5f);
         root.pivot = new Vector2(0.5f, 0.5f);
         root.sizeDelta = new Vector2(size, size);
-        root.anchoredPosition = Vector2.zero;
+        root.anchoredPosition = new Vector2(_placeOnRight ? size * 0.25f : 0f, 0f);
         root.SetAsLastSibling();
 
         image = go.GetComponent<Image>();

@@ -89,7 +89,10 @@ public class EnemyHitAnimator : MonoBehaviour
         }
     }
 
-    public IEnumerator PlayAttackAnimationAndWait(string attackStateName, float fallbackDuration)
+    public IEnumerator PlayAttackAnimationAndWait(
+        string attackStateName,
+        float fallbackDuration,
+        bool returnToIdle = true)
     {
         while (hitAnimationPlaying)
             yield return null;
@@ -119,7 +122,9 @@ public class EnemyHitAnimator : MonoBehaviour
             yield return new WaitForSeconds(fallbackDuration);
         }
 
-        PlayIdleAnimation();
+        if (returnToIdle)
+            PlayIdleAnimation();
+
         attackAnimationPlaying = false;
 
         if (hitAnimationPending)
@@ -135,5 +140,10 @@ public class EnemyHitAnimator : MonoBehaviour
             return;
 
         animator.Play(idleAnimationStateName, 0, 0f);
+    }
+
+    public void ReturnToIdle()
+    {
+        PlayIdleAnimation();
     }
 }

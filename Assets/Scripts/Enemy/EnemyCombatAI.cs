@@ -27,6 +27,8 @@ public class EnemyActionStep
     public float damageMultiplier = 1f;
     [Tooltip("這個招式連續打幾下（連擊設 3，其餘通常是 1）。")]
     [Min(1)] public int hitCount = 1;
+    [Tooltip("逐下指定攻擊動畫；第 N 格對應第 N 下。未填或超出列表時沿用上方動畫。")]
+    public List<string> hitAnimationStateNames = new List<string>();
 }
 
 /// <summary>一個敵人招式「實際會發生什麼」的數值整理，給意圖數字與懸浮說明共用。</summary>
@@ -81,6 +83,7 @@ public class EnemyCombatAI : MonoBehaviour
 
     private Animator animator;
     private EnemyHitAnimator animationController;
+    private EffectVFX effectVFX;
     private EnemyPoise enemyPoise;
     private int actionSequenceIndex;
     private bool defensePreparedThisTurn;
@@ -89,6 +92,11 @@ public class EnemyCombatAI : MonoBehaviour
     {
         animator = GetComponent<Animator>();
         enemyPoise = GetComponent<EnemyPoise>();
+        effectVFX = GetComponent<EffectVFX>();
+        if (effectVFX == null)
+            effectVFX = GetComponentInChildren<EffectVFX>();
+        if (effectVFX == null)
+            effectVFX = GetComponentInParent<EffectVFX>();
 
         animationController = GetComponent<EnemyHitAnimator>();
         if (animationController == null)
@@ -195,6 +203,14 @@ public class EnemyCombatAI : MonoBehaviour
         EnemyActionType action = actionStep.actionType;
         AdvanceActionSequence();
 
+        if (effectVFX != null
+            && action != EnemyActionType.Attack
+            && action != EnemyActionType.HeavyAttack
+            && action != EnemyActionType.Combo)
+        {
+            effectVFX.PlayActionEffect(action);
+        }
+
         switch (action)
         {
             case EnemyActionType.Defense:
@@ -215,6 +231,9 @@ public class EnemyCombatAI : MonoBehaviour
                 yield return ExecuteStrike(actionStep);
                 break;
         }
+
+        if (enemyPoise != null && enemyPoise.IsStunned)
+            yield break;
 
         yield return TryPlaceRandomBomb();
     }
@@ -341,21 +360,36 @@ public class EnemyCombatAI : MonoBehaviour
     // 各招式的傷害在 EnemyActionStep 上各自設定，不再寫死「重擊 2 倍、連擊 3 下」。
     private IEnumerator ExecuteStrike(EnemyActionStep actionStep)
     {
-        yield return PlayActionAnimation(actionStep);
-
         int hits = Mathf.Max(1, actionStep.hitCount);
         float multiplier = Mathf.Max(0f, actionStep.damageMultiplier);
         string actionName = GetStrikeName(actionStep.actionType);
+        bool attackAnimationReturnedToIdle = true;
 
         for (int i = 0; i < hits; i++)
         {
-            if (playerActor == null || playerActor.IsDead)
+            if (playerActor == null || playerActor.IsDead || (enemyPoise != null && enemyPoise.IsStunned))
+                break;
+
+            attackAnimationReturnedToIdle = i == hits - 1;
+            if (effectVFX != null)
+                effectVFX.PlayActionEffect(actionStep.actionType);
+
+            yield return PlayActionAnimation(
+                actionStep,
+                GetStrikeAnimationStateName(actionStep, i),
+                attackAnimationReturnedToIdle);
+
+            if (playerActor == null || playerActor.IsDead || (enemyPoise != null && enemyPoise.IsStunned))
                 break;
 
             DealDamage(multiplier, hits > 1 ? $"{actionName} ({i + 1}/{hits})" : actionName);
-            if (i < hits - 1)
-                yield return new WaitForSeconds(actionDelay);
         }
+
+        if (!attackAnimationReturnedToIdle && animationController != null)
+            animationController.ReturnToIdle();
+
+        if (enemyPoise != null && enemyPoise.IsStunned)
+            yield break;
 
         yield return new WaitForSeconds(actionDelay);
     }
@@ -368,6 +402,18 @@ public class EnemyCombatAI : MonoBehaviour
             case EnemyActionType.Combo: return "連擊";
             default: return "攻擊";
         }
+    }
+
+    private string GetStrikeAnimationStateName(EnemyActionStep actionStep, int hitIndex)
+    {
+        if (actionStep.hitAnimationStateNames != null
+            && hitIndex < actionStep.hitAnimationStateNames.Count
+            && !string.IsNullOrEmpty(actionStep.hitAnimationStateNames[hitIndex]))
+        {
+            return actionStep.hitAnimationStateNames[hitIndex];
+        }
+
+        return actionStep.animationStateName;
     }
 
     private IEnumerator ExecuteHeal(EnemyActionStep actionStep)
@@ -390,9 +436,14 @@ public class EnemyCombatAI : MonoBehaviour
         yield return new WaitForSeconds(actionDelay);
     }
 
-    private IEnumerator PlayActionAnimation(EnemyActionStep actionStep)
+    private IEnumerator PlayActionAnimation(
+        EnemyActionStep actionStep,
+        string stateNameOverride = null,
+        bool returnToIdle = true)
     {
-        string stateName = actionStep != null ? actionStep.animationStateName : string.Empty;
+        string stateName = !string.IsNullOrEmpty(stateNameOverride)
+            ? stateNameOverride
+            : actionStep != null ? actionStep.animationStateName : string.Empty;
         float duration = actionStep != null ? actionStep.animationDuration : 0f;
 
         if (string.IsNullOrEmpty(stateName))
@@ -403,7 +454,7 @@ public class EnemyCombatAI : MonoBehaviour
 
         if (animationController != null)
         {
-            yield return animationController.PlayAttackAnimationAndWait(stateName, duration);
+            yield return animationController.PlayAttackAnimationAndWait(stateName, duration, returnToIdle);
         }
         else
         {

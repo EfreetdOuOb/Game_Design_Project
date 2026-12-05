@@ -709,7 +709,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0.0495, y: 0.3069}
+  m_AnchoredPosition: {x: 0.0495, y: 0.245}
   m_SizeDelta: {x: 222.646, y: 37.8404}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1847562635654894613
@@ -1278,6 +1278,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 19e5e26e43c5e8943b618f7b4b001ed7, type: 3}
       insertIndex: -1
       addedObject: {fileID: 7854714130219062985}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 19e5e26e43c5e8943b618f7b4b001ed7, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 5232565063802105334}
   m_SourcePrefab: {fileID: 100100000, guid: 19e5e26e43c5e8943b618f7b4b001ed7, type: 3}
 --- !u!95 &317791644663935963 stripped
 Animator:
@@ -1323,6 +1326,7 @@ MonoBehaviour:
     attackPowerIncrease: 10
     damageMultiplier: 1
     hitCount: 1
+    hitAnimationStateNames: []
   - actionType: 0
     animationStateName: "\u653B\u64CA"
     animationDuration: 0.3
@@ -1331,6 +1335,7 @@ MonoBehaviour:
     attackPowerIncrease: 0
     damageMultiplier: 1
     hitCount: 1
+    hitAnimationStateNames: []
   canPlaceBomb: 0
   bombPlacementChance: 0
   bombInitialTurns: 2
@@ -1479,3 +1484,65 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e9912902deee34b4c875f8e43e8f5687, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BombPoiseBridge
+--- !u!114 &5232565063802105334
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6468006519958565659}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 10da32534352a8a42bd269e13599d284, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EffectVFX
+  actorSide: 1
+  playerEffects:
+    attackEffect:
+      prefab: {fileID: 0}
+      lifetime: 2
+      localPositionOffset: {x: 0, y: 0, z: 0}
+      localEulerAnglesOffset: {x: 0, y: 0, z: 0}
+    defenseEffect:
+      prefab: {fileID: 0}
+      lifetime: 2
+      localPositionOffset: {x: 0, y: 0, z: 0}
+      localEulerAnglesOffset: {x: 0, y: 0, z: 0}
+    hitEffect:
+      prefab: {fileID: 0}
+      lifetime: 2
+      localPositionOffset: {x: 0, y: 0, z: 0}
+      localEulerAnglesOffset: {x: 0, y: 0, z: 0}
+    skillEffects: []
+    actionEffects: []
+  enemyEffects:
+    attackEffect:
+      prefab: {fileID: 0}
+      lifetime: 2
+      localPositionOffset: {x: 0, y: 0, z: 0}
+      localEulerAnglesOffset: {x: 0, y: 0, z: 0}
+    defenseEffect:
+      prefab: {fileID: 0}
+      lifetime: 2
+      localPositionOffset: {x: 0, y: 0, z: 0}
+      localEulerAnglesOffset: {x: 0, y: 0, z: 0}
+    hitEffect:
+      prefab: {fileID: 1758473627833946668, guid: c533fd7b2b6c3d240b15509ef1c5754e, type: 3}
+      lifetime: 1
+      localPositionOffset: {x: 0, y: 0, z: 0}
+      localEulerAnglesOffset: {x: 0, y: 0, z: 0}
+    skillEffects: []
+    actionEffects:
+    - actionType: 0
+      effect:
+        prefab: {fileID: 8145502431507700120, guid: cde4bbad9f39f4a4ab72d3b5327330c0, type: 3}
+        lifetime: 1.7
+        localPositionOffset: {x: 0, y: 0, z: 0}
+        localEulerAnglesOffset: {x: 0, y: -10, z: 0}
+    - actionType: 5
+      effect:
+        prefab: {fileID: 3744133877081091469, guid: a2d33da683caef44fa0c8fa50fdd14f6, type: 3}
+        lifetime: 2.5
+        localPositionOffset: {x: 0, y: 0, z: 0}
+        localEulerAnglesOffset: {x: 0, y: 0, z: 0}
+  effectSpawnPoint: {fileID: 5947329887218575777}

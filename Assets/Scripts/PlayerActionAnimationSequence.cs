@@ -40,7 +40,8 @@ public class PlayerActionAnimationSequence : MonoBehaviour
                 pointSnapshots = new System.Collections.Generic.List<GesturePointSnapshot> { snapshot }
             };
 
-            if (snapshot.finalFunction == PointFunction.Attack)
+            if (snapshot.finalFunction == PointFunction.Attack ||
+                snapshot.finalFunction == PointFunction.Defense)
             {
                 yield return playerAnimator.PlayActionAnimationAndWait(snapshot);
             }
