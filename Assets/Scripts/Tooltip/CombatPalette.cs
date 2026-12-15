@@ -11,6 +11,10 @@ public static class CombatPalette
     public static readonly Color Shield = new Color(0.561f, 0.82f, 1f, 1f);     // 護盾、防禦
     public static readonly Color Heal = new Color(0.486f, 0.949f, 0.541f, 1f);  // 回復
     public static readonly Color Keyword = new Color(1f, 0.851f, 0.4f, 1f);     // 關鍵數字、強化
+    // 說明文字裡的數值：一般用 Keyword，被強化或加成提高用 Raised，被削弱用 Lowered
+    public static readonly Color Raised = Heal;
+    public static readonly Color Lowered = Damage;
+
     public static readonly Color Dim = new Color(0.659f, 0.659f, 0.702f, 1f);   // 次要說明
 
     public static string Hex(Color color)

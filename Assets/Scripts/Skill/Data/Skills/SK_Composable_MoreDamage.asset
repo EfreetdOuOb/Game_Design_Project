@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9663d85561eb254e8eb38326cf6fead, type: 3}
+  m_Name: SK_Composable_MoreDamage
+  m_EditorClassIdentifier: Assembly-CSharp::ComposableSkillDefinition
+  skillId: "\u6613\u50B7"
+  displayName: "\u6613\u50B7"
+  icon: {fileID: -342843026, guid: dfb9b48ac4e8c6d4aa063d52831a6bcc, type: 3}
+  description: "\u65BD\u52A0 {\u6613\u50B7\u5C64\u6578} \u5C64\u6613\u50B7\uFF0C\u6301\u7E8C {\u6613\u50B7\u56DE\u5408} \u56DE\u5408\u3002\n\u76EE\u6A19\u53D7\u5230\u7684\u50B7\u5BB3\u589E\u52A0 {\u6613\u50B7\u589E\u50B7}\u3002"
+  upgradedDescription: ""
+  animationStateName: debuff
+  castEffectTarget: 1
+  castEffect:
+    prefab: {fileID: 3377181292992421420, guid: d33ba2e869e44a14a9b75dad9b7f0536, type: 3}
+    lifetime: 1.7
+    localPositionOffset: {x: 0, y: 0, z: 0}
+    localEulerAnglesOffset: {x: 0, y: 0, z: 0}
+  archetype: 1
+  role: 0
+  designPurpose: "\u5B8C\u5168\u4E0D\u9020\u6210\u50B7\u5BB3\u662F\u523B\u610F\u7684\uFF1A\u4F54\u6389\u4E00\u500B\u540D\u984D\uFF0C\u73A9\u5BB6\u5FC5\u9808\u76F8\u4FE1\u5F8C\u9762\u6703\u8CFA\u56DE\u4F86\uFF0C\u9019\u662F\u300C\u5148\u92EA\u5F8C\u6253\u300D\u7684\u7B2C\u4E00\u8AB2\u3002"
+  effects:
+  - {fileID: 11400000, guid: a7a711db0b2eaf947a1b7e89f5740e6a, type: 2}

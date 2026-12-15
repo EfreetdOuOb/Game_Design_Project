@@ -57,11 +57,12 @@ public class CombatCatalogSync : AssetPostprocessor
             Debug.Log($"[戰鬥目錄] 已更新：{skills.Count} 個技能、{statuses.Count} 個狀態");
         }
 
-        int problems = CheckIds(skills, skill => skill.skillId, "技能") + CheckIds(statuses, status => status.statusId, "狀態");
+        int problems = CheckIds(skills, skill => skill.skillId, "技能") + CheckIds(statuses, status => status.statusId, "狀態")
+            + CheckTexts(skills) + NodeContentDatabaseSync.Sync();
         return fullCheck ? problems + CheckDesign(skills) : problems;
     }
 
-    private static List<T> FindAll<T>() where T : ScriptableObject
+    internal static List<T> FindAll<T>() where T : ScriptableObject
     {
         return AssetDatabase.FindAssets("t:" + typeof(T).Name)
             .Select(AssetDatabase.GUIDToAssetPath)
@@ -71,7 +72,7 @@ public class CombatCatalogSync : AssetPostprocessor
             .ToList();
     }
 
-    private static int CheckIds<T>(List<T> assets, System.Func<T, string> getId, string label) where T : ScriptableObject
+    internal static int CheckIds<T>(List<T> assets, System.Func<T, string> getId, string label) where T : ScriptableObject
     {
         int problems = 0;
         Dictionary<string, T> seen = new Dictionary<string, T>();
@@ -92,6 +93,24 @@ public class CombatCatalogSync : AssetPostprocessor
             {
                 seen[id] = asset;
             }
+        }
+
+        return problems;
+    }
+
+    /// <summary>說明文字裡的 {代號} 有沒有打錯</summary>
+    private static int CheckTexts(List<SkillDefinition> skills)
+    {
+        int problems = 0;
+        foreach (SkillDefinition skill in skills)
+        {
+            List<string> unknown = SkillText.FindUnknownTokens(
+                skill.description + skill.upgradedDescription, skill.GetTextValues(false));
+            if (unknown.Count == 0)
+                continue;
+
+            Debug.LogWarning($"[戰鬥目錄] 「{skill.displayName}」的說明用了不存在的代號：{string.Join("、", unknown)}", skill);
+            problems++;
         }
 
         return problems;

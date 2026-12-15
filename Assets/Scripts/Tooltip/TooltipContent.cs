@@ -41,7 +41,7 @@ public class TooltipContent
         return this;
     }
 
-    public string Body => string.Join("\n", lines);
+    public string Body => TooltipText.NoBreakSpaces(string.Join("\n", lines));
 
     /// <summary>內容是否有變（給 TooltipSystem 判斷要不要重排版）</summary>
     public bool SameAs(TooltipContent other)
@@ -58,6 +58,21 @@ public static class TooltipText
     public static string Heal(object value) => Colored(value, CombatPalette.Heal);
     public static string Keyword(object value) => Colored(value, CombatPalette.Keyword);
     public static string Dim(object value) => Colored(value, CombatPalette.Dim);
+
+    /// <param name="trend">0 = 沒變，大於 0 = 比原本高，小於 0 = 比原本低</param>
+    public static string Value(object value, int trend)
+    {
+        return Colored(value, trend > 0 ? CombatPalette.Raised : trend < 0 ? CombatPalette.Lowered : CombatPalette.Keyword);
+    }
+
+    /// <summary>
+    /// 內建 Text 看到空白就優先在那裡換行，中文句子夾數字時會斷在奇怪的地方。
+    /// 換成「不換行空白」看起來一樣，但每一行會排滿才換。
+    /// </summary>
+    public static string NoBreakSpaces(string text)
+    {
+        return text.Replace(' ', '\u00A0');
+    }
 
     private static string Colored(object value, Color color)
     {

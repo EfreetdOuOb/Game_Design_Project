@@ -212,11 +212,11 @@ public class TooltipSystem : MonoBehaviour
         group.interactable = false;
 
         Image background = panelObject.GetComponent<Image>();
-        background.color = new Color(0.06f, 0.06f, 0.09f, 0.95f);
+        background.color = new Color(UiPalette.Ink.r, UiPalette.Ink.g, UiPalette.Ink.b, 0.96f);
         background.raycastTarget = false;
 
         Outline outline = panelObject.GetComponent<Outline>();
-        outline.effectColor = new Color(1f, 0.85f, 0.45f, 0.55f);
+        outline.effectColor = new Color(UiPalette.Gold.r, UiPalette.Gold.g, UiPalette.Gold.b, 0.6f);
         outline.effectDistance = new Vector2(2f, -2f);
 
         VerticalLayoutGroup layout = panelObject.GetComponent<VerticalLayoutGroup>();

@@ -9,28 +9,19 @@ public static class CombatTooltips
 {
     // ---- 技能 ----
 
-    public static TooltipContent ForSkill(SkillDefinition skill)
+    /// <param name="caster">戰鬥中給施放者，傷害會算進他身上的加成；獎勵、冥想面板不用給</param>
+    public static TooltipContent ForSkill(SkillDefinition skill, CombatActor caster = null)
     {
         if (skill == null)
             return null;
 
         bool upgraded = SkillUpgradeManager.Instance != null && SkillUpgradeManager.Instance.IsUpgraded(skill.skillId);
         TooltipContent content = new TooltipContent(skill.displayName + (upgraded ? "（已強化）" : string.Empty));
-        if (skill.archetype != SkillArchetype.None)
-            content.Line(TooltipText.Dim(SkillArchetypes.DisplayName(skill.archetype) + "流・" + SkillArchetypes.DisplayName(skill.role)));
-        content.Lines(skill.DescribeLines(upgraded));
+        content.Line(skill.GetDescription(upgraded, caster));
 
-        if (!upgraded)
-        {
-            List<string> upgradeLines = skill.DescribeUpgradeLines();
-            if (upgradeLines.Count > 0)
-            {
-                content.Gap();
-                content.Line(TooltipText.Dim("在休息區冥想強化後："));
-                for (int i = 0; i < upgradeLines.Count; i++)
-                    content.Line("・" + upgradeLines[i]);
-            }
-        }
+        string upgradeSummary = upgraded ? string.Empty : skill.GetUpgradeSummary();
+        if (upgradeSummary.Length > 0)
+            content.Gap().Line(TooltipText.Dim("在休息區冥想強化後：")).Line(upgradeSummary);
 
         return content;
     }
@@ -143,7 +134,7 @@ public static class CombatTooltips
             return null;
 
         CombatActor enemy = ai.enemyActor;
-        TooltipContent content = new TooltipContent("敵人");
+        TooltipContent content = new TooltipContent(ai.IsOnStage ? "敵人" : "敵人（等候上場）");
         content.Line("生命 " + TooltipText.Heal(enemy.currentHp + " / " + enemy.maxHp));
 
         string attackText = TooltipText.Damage(enemy.EffectiveAttackPower);
@@ -194,6 +185,7 @@ public static class CombatTooltips
         content.Line("削減方式：");
         content.Line("・你每回合累計 " + TooltipText.Keyword(perPoise) + " 個攻擊點，削 1 點");
         content.Line("・敵人的攻擊（連擊的每一下）被護盾完全吃掉，削 1 點");
+        content.Line("・使用會削減韌性的技能");
         return content;
     }
 

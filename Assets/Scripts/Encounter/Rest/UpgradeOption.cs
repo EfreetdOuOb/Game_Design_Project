@@ -25,13 +25,19 @@ public class UpgradeOption
             definition.icon, () => CombatTooltips.ForUpgrade(definition));
     }
 
+    /// <param name="tag">名稱旁邊的標記，例如「已強化」</param>
+    public SkillBarContent ToBarContent(string tag = "")
+    {
+        return new SkillBarContent { icon = Icon, title = DisplayName, tag = tag, description = Description, tooltip = Tooltip };
+    }
+
     /// <summary>技能沒有任何強化效果時回傳 null</summary>
     public static UpgradeOption FromSkill(SkillDefinition skill)
     {
-        var lines = skill.DescribeUpgradeLines();
-        return lines.Count == 0
+        string summary = skill.GetUpgradeSummary();
+        return summary.Length == 0
             ? null
-            : new UpgradeOption(skill.skillId, skill.displayName + "強化", string.Join("\n", lines),
+            : new UpgradeOption(skill.skillId, skill.displayName, summary,
                 skill.icon, () => CombatTooltips.ForSkill(skill));
     }
 }

@@ -1,96 +1,137 @@
 using System.Collections.Generic;
+using DG.Tweening;
 using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// 戰鬥勝利後的「選一個技能」面板，放在勝利畫面上。不選直接按下一步就是跳過。
-/// 由 GameFlowController 在進入勝利畫面時打開；選項由 <see cref="SkillRewardGenerator"/> 產生。
+/// 戰鬥勝利後的全螢幕「獲得技能」畫面，直接取代原本的勝利小卡片。
+/// 由 GameFlowController 呼叫 <see cref="TryOpen"/>；沒有技能可以給的時候回傳 false，改走原本的勝利畫面。
+/// 選項由 <see cref="SkillRewardGenerator"/> 產生，這裡只管顯示和點擊。進場動效在同一個物件的 PanelIntroMotion。
 /// </summary>
 public class SkillRewardPanelUI : MonoBehaviour
 {
-
     [Header("獎勵規則")]
     [SerializeField, Range(1, 4)] private int _offerCount = 3;
     [Tooltip("每一格有多少機率指定從玩家傾向的流派抽。太高會一直看到同一套，太低會湊不齊流派。")]
     [SerializeField, Range(0f, 1f)] private float _leaningChance = 0.25f;
 
-    [Header("顯示")]
-    [SerializeField] private GameObject _panelRoot;
-    [SerializeField] private Text _titleText;
-    [SerializeField] private Transform _cardContainer;
-    [SerializeField] private SkillRewardCardUI _cardPrefab;
+    [Header("技能長條")]
+    [SerializeField] private RectTransform _barContainer;
+    [SerializeField] private SkillBarUI _barPrefab;
+    [SerializeField] private Vector2 _firstBarSize = new Vector2(1060f, 180f);
+    [Tooltip("每往下一條就長一點，排成階梯")]
+    [SerializeField] private float _widthStep = 76f;
+    [SerializeField] private float _spacing = 24f;
+    [Tooltip("右邊斜切的寬度，也是三角形按鈕的寬度")]
+    [SerializeField] private float _slant = 170f;
 
-    private readonly List<SkillRewardCardUI> cards = new List<SkillRewardCardUI>();
+    [Header("文字與按鈕")]
+    [SerializeField] private Text _subtitleText;
+    [SerializeField] private Button _continueButton;
+    [SerializeField] private Text _continueLabel;
+
+    private readonly List<SkillBarUI> bars = new List<SkillBarUI>();
     private readonly System.Random random = new System.Random();
     private bool chosen;
 
-    public void Open()
+    private void Awake()
     {
-        chosen = false;
-        ClearCards();
+        _continueButton.onClick.AddListener(Continue);
+    }
 
+    /// <param name="fixedRewards">
+    /// 這一關指定的技能（可以是空的）。只剩一個還沒擁有時直接送給玩家，多個時讓玩家選一個；
+    /// 沒指定或全部都有了，就照一般規則隨機。
+    /// </param>
+    /// <returns>有沒有打開；沒有任何技能可以給時是 false</returns>
+    public bool TryOpen(IReadOnlyList<SkillDefinition> fixedRewards)
+    {
         PlayerSkillPool pool = PlayerSkillPool.Instance;
-        if (pool == null || _cardPrefab == null || _cardContainer == null)
+        if (pool == null)
         {
-            Debug.LogWarning("[技能獎勵] 缺少 PlayerSkillPool 或面板參考，略過技能獎勵", this);
-            Close();
-            return;
+            Debug.LogWarning("[技能獎勵] 找不到 PlayerSkillPool，略過技能獎勵", this);
+            return false;
         }
 
-        List<SkillDefinition> offers = SkillRewardGenerator.Generate(
-            CombatCatalog.Skills, pool, ArchetypeLeaning.Resolve(pool), _leaningChance, _offerCount, random);
-
-        // 技能全部拿完了就不顯示，直接是原本的勝利畫面
+        List<SkillDefinition> offers = SkillRewardGenerator.FilterUnowned(fixedRewards, pool);
+        bool giveDirectly = offers.Count == 1;
         if (offers.Count == 0)
         {
-            Close();
-            return;
+            offers = SkillRewardGenerator.Generate(
+                CombatCatalog.Skills, pool, ArchetypeLeaning.Resolve(pool), _leaningChance, _offerCount, random);
         }
 
-        for (int i = 0; i < offers.Count; i++)
-        {
-            SkillRewardCardUI card = Instantiate(_cardPrefab, _cardContainer);
-            card.Setup(offers[i], pool.CountOwned(offers[i].archetype), Choose);
-            cards.Add(card);
-        }
+        if (offers.Count == 0)
+            return false;
 
-        SetTitle("選擇一個技能（不想要可以直接按 Next）");
-        _panelRoot.SetActive(true);
+        chosen = false;
+        _subtitleText.text = "選擇一個技能";
+        _continueLabel.text = "略過";
+        gameObject.SetActive(true);
+        transform.SetAsLastSibling();
+        BuildBars(offers);
+
+        if (giveDirectly)
+            Take(offers[0], bars[0], pickedByPlayer: false);
+        return true;
     }
 
     public void Close()
     {
-        ClearCards();
-        if (_panelRoot != null)
-            _panelRoot.SetActive(false);
+        ClearBars();
+        gameObject.SetActive(false);
     }
 
-    private void Choose(SkillRewardCardUI card)
+    private void Take(SkillDefinition skill, SkillBarUI chosenBar, bool pickedByPlayer)
     {
-        if (chosen || PlayerSkillPool.Instance == null || !PlayerSkillPool.Instance.TryAdd(card.Skill))
+        if (chosen || !PlayerSkillPool.Instance.TryAdd(skill, pickedByPlayer))
             return;
 
         chosen = true;
-        for (int i = 0; i < cards.Count; i++)
-            cards[i].ShowResult(cards[i] == card);
-
-        SetTitle("獲得技能「" + card.Skill.displayName + "」");
-    }
-
-    private void SetTitle(string text)
-    {
-        if (_titleText != null)
-            _titleText.text = text;
-    }
-
-    private void ClearCards()
-    {
-        for (int i = 0; i < cards.Count; i++)
+        for (int i = 0; i < bars.Count; i++)
         {
-            if (cards[i] != null)
-                Destroy(cards[i].gameObject);
+            if (bars[i] == chosenBar)
+                bars[i].ShowChosen("獲得");
+            else
+                bars[i].ShowRejected(0f);
         }
 
-        cards.Clear();
+        _subtitleText.text = "獲得技能「" + skill.displayName + "」";
+        _continueLabel.text = "繼續";
+        _continueButton.transform.DOPunchScale(Vector3.one * 0.08f, 0.3f, 5, 0.6f).SetUpdate(true).SetLink(gameObject);
+    }
+
+    private void Continue()
+    {
+        Close();
+        GameFlowController.Instance?.ProceedAfterVictory();
+    }
+
+    private void BuildBars(List<SkillDefinition> offers)
+    {
+        ClearBars();
+        for (int i = 0; i < offers.Count; i++)
+        {
+            SkillDefinition skill = offers[i];
+            SkillBarUI bar = Instantiate(_barPrefab, _barContainer);
+            RectTransform rect = (RectTransform)bar.transform;
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 1f);
+            rect.sizeDelta = new Vector2(_firstBarSize.x + _widthStep * i, _firstBarSize.y);
+            rect.anchoredPosition = new Vector2(0f, -(_firstBarSize.y + _spacing) * i);
+            bar.Setup(SkillBarContent.FromSkill(skill), _slant, "選擇", () => Take(skill, bar, pickedByPlayer: true));
+            bar.PlayEnter(0.2f + 0.1f * i);
+            bars.Add(bar);
+        }
+    }
+
+    private void ClearBars()
+    {
+        for (int i = 0; i < bars.Count; i++)
+        {
+            if (bars[i] != null)
+                Destroy(bars[i].gameObject);
+        }
+
+        bars.Clear();
     }
 }

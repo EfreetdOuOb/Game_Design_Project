@@ -9,6 +9,7 @@ public class EffectVFXEditor : Editor
     private SerializedProperty playerEffects;
     private SerializedProperty enemyEffects;
     private SerializedProperty effectSpawnPoint;
+    private SerializedProperty attackEffectGap;
 
     private void OnEnable()
     {
@@ -16,6 +17,7 @@ public class EffectVFXEditor : Editor
         playerEffects = serializedObject.FindProperty("playerEffects");
         enemyEffects = serializedObject.FindProperty("enemyEffects");
         effectSpawnPoint = serializedObject.FindProperty("effectSpawnPoint");
+        attackEffectGap = serializedObject.FindProperty("attackEffectGap");
     }
 
     public override void OnInspectorGUI()
@@ -47,6 +49,7 @@ public class EffectVFXEditor : Editor
     {
         EditorGUILayout.LabelField("玩家特效", EditorStyles.boldLabel);
         EditorGUILayout.PropertyField(playerEffects.FindPropertyRelative("attackEffect"), true);
+        EditorGUILayout.PropertyField(attackEffectGap);
         EditorGUILayout.PropertyField(playerEffects.FindPropertyRelative("defenseEffect"), true);
         EditorGUILayout.PropertyField(playerEffects.FindPropertyRelative("hitEffect"), true);
         EditorGUILayout.HelpBox("技能特效設定在各個技能資產的「演出」欄位。", MessageType.Info);
