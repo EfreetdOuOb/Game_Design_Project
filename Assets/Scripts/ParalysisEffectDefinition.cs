@@ -1,61 +1,48 @@
 using UnityEngine;
 
 /// <summary>
-/// 麻痺：有機率讓目標敵人暈眩、跳過行動。升級後提高機率。
-/// 透過 EnemyPoise.ApplyStun 實作，不需要先打破韌性。
+/// 麻痺：在目標身上累積麻痺層數，滿層就消耗掉並讓目標暈眩、跳過行動。沒有機率，玩家可以事先算好。
+/// 透過 EnemyPoise.ApplyStun 實作，不需要先打破韌性。層數不會隨回合消失。
 /// </summary>
 [CreateAssetMenu(menuName = "GestureCombat/Skill Effects/Paralysis", fileName = "EFF_Paralysis")]
 public class ParalysisEffectDefinition : SkillEffectDefinition
 {
-    [Range(0f, 1f)]
-    public float chance = 0.3f;
+    [Min(1), Tooltip("每次施加幾層")]
+    public int stacks = 1;
 
-    [Tooltip("命中時讓敵人暈眩幾回合")]
+    [Min(1), Tooltip("滿層時讓敵人暈眩幾回合")]
     public int stunTurns = 1;
 
-    [Header("升級")]
-    [Range(0f, 1f)]
-    [Tooltip("技能升級後，額外增加的麻痺機率")]
-    public float upgradedBonusChance = 0.2f;
+    // 幾層發作 = 狀態資產「麻痺」的層數上限
+    private static int StacksToStun => Mathf.Max(1, CombatCatalog.GetStatus(CombatActor.ParalysisDebuffId).maxStacks);
 
     public override void Apply(SkillExecutionContext context)
     {
-        if (context == null || context.target == null)
+        if (context == null || !CombatTargetQuery.IsAlive(context.target))
             return;
 
-        float finalChance = Mathf.Clamp01(chance + (context.skillUpgraded ? upgradedBonusChance : 0f));
-
-        if (Random.value > finalChance)
+        CombatActor target = context.target;
+        EnemyPoise poise = CombatTargetQuery.FindPoise(target);
+        if (poise == null)
         {
-            Debug.Log($"[技能效果] 麻痺未命中（機率={finalChance:P0}）");
-            CombatUI.Instance?.AppendBattleLog($"麻痺未命中（{finalChance:P0}）");
+            Debug.LogWarning($"[技能效果] 麻痺：{target.actorId} 身上沒有 EnemyPoise");
             return;
         }
 
-        EnemyPoise poise = context.target.GetComponent<EnemyPoise>();
-        if (poise == null)
-            poise = context.target.GetComponentInParent<EnemyPoise>();
+        target.ApplyDebuff(CombatActor.ParalysisDebuffId, stacks, 0);
+        context.report?.appliedDebuffs.Add($"麻痺({stacks}層)");
 
-        if (poise == null)
-        {
-            Debug.LogWarning($"[技能效果] 麻痺命中，但 {context.target.actorId} 身上沒有 EnemyPoise");
+        if (target.GetDebuffStacks(CombatActor.ParalysisDebuffId) < StacksToStun)
             return;
-        }
 
-        poise.ApplyStun(Mathf.Max(1, stunTurns));
-        context.report?.appliedDebuffs.Add($"麻痺({stunTurns}回合)");
-        Debug.Log($"[技能效果] 麻痺命中（機率={finalChance:P0}），暈眩 {stunTurns} 回合");
+        target.RemoveDebuff(CombatActor.ParalysisDebuffId);
+        poise.ApplyStun(stunTurns);
     }
 
     public override string Describe(bool upgraded)
     {
-        float finalChance = Mathf.Clamp01(chance + (upgraded ? upgradedBonusChance : 0f));
-        return TooltipText.Keyword(Mathf.RoundToInt(finalChance * 100f) + "%") + " 機率使目標 " + TooltipText.Keyword("暈眩")
-            + " " + Mathf.Max(1, stunTurns) + " 回合（跳過行動，該回合原本的招式也算用掉）";
-    }
-
-    public override string DescribeUpgrade()
-    {
-        return upgradedBonusChance > 0f ? "暈眩機率 +" + TooltipText.Keyword(Mathf.RoundToInt(upgradedBonusChance * 100f) + "%") : null;
+        return "施加 " + TooltipText.Keyword("麻痺") + " " + stacks + " 層；累積 "
+            + TooltipText.Keyword(StacksToStun) + " 層時目標暈眩 " + stunTurns
+            + " 回合（跳過行動，該回合原本的招式也算用掉）";
     }
 }

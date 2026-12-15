@@ -14,5 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SkillUpgradeDefinition
   skillId: "\u653B\u64CA"
   displayName: "\u653B\u64CA\u5F37\u5316"
-  upgradeDescription: "\u666E\u653B\u6BCF\u4E00\u9EDE\u50B7\u5BB3 +5"
+  upgradeDescription: "\u6BCF\u500B\u653B\u64CA\u9EDE\u50B7\u5BB3 +3"
   icon: {fileID: 1625468608, guid: 4922ffb58b2873c4b9ed7e6726a2a026, type: 3}

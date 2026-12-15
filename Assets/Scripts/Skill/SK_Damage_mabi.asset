@@ -34,5 +34,5 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 1dc89b9e02cd4254baefd3544123be58, type: 2}
   afflictedTargetMultiplier: 1
   damageBonuses: []
-  upgradedBonusDamage: 0
+  upgradedBonusDamage: 6
   upgradedBonusHits: 0

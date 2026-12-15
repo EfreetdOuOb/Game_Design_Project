@@ -13,27 +13,27 @@ public class SkillUpgradeSlotUI : MonoBehaviour
     [SerializeField] private Text statusText;
     [SerializeField] private Button upgradeButton;
 
-    private SkillUpgradeDefinition definition;
+    private UpgradeOption option;
     private SkillUpgradePanelUI ownerPanel;
 
-    public void Setup(SkillUpgradeDefinition upgradeDefinition, bool alreadyUpgraded, SkillUpgradePanelUI panel)
+    public void Setup(UpgradeOption upgradeOption, bool alreadyUpgraded, SkillUpgradePanelUI panel)
     {
-        definition = upgradeDefinition;
+        option = upgradeOption;
         ownerPanel = panel;
 
         if (icon != null)
         {
-            icon.sprite = definition.icon;
-            icon.enabled = definition.icon != null;
+            icon.sprite = option.Icon;
+            icon.enabled = option.Icon != null;
         }
 
         if (nameText != null)
-            nameText.text = definition.displayName;
+            nameText.text = option.DisplayName;
 
         if (descriptionText != null)
-            descriptionText.text = definition.upgradeDescription;
+            descriptionText.text = option.Description;
 
-        TooltipTrigger.Attach(gameObject, () => CombatTooltips.ForUpgrade(definition));
+        TooltipTrigger.Attach(gameObject, option.Tooltip);
 
         SetUpgraded(alreadyUpgraded);
 
@@ -46,7 +46,7 @@ public class SkillUpgradeSlotUI : MonoBehaviour
 
     private void HandleUpgradeClicked()
     {
-        ownerPanel?.TryUpgrade(definition, this);
+        ownerPanel?.TryUpgrade(option, this);
     }
 
     // 這個項目本身已經升過級：鎖住並顯示「已強化」

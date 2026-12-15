@@ -13,8 +13,8 @@ public class SkillUpgradePanelUI : MonoBehaviour
     [SerializeField] private GameObject _panelRoot;
 
     [Header("升級清單")]
-    [Tooltip("所有可以在休息點升級的項目（攻擊/防禦 + 各技能）")]
-    [SerializeField] private List<SkillUpgradeDefinition> _upgradeCatalog = new();
+    [Tooltip("技能以外的強化項目（攻擊、防禦）。技能不用填，玩家擁有的技能會自動列出來。")]
+    [SerializeField] private List<SkillUpgradeDefinition> _statUpgrades = new();
     [SerializeField] private SkillUpgradeSlotUI _slotPrefab;
     [SerializeField] private Transform _slotContainer;
 
@@ -68,20 +68,28 @@ public class SkillUpgradePanelUI : MonoBehaviour
             return;
         }
 
-        for (int i = 0; i < _upgradeCatalog.Count; i++)
+        for (int i = 0; i < _statUpgrades.Count; i++)
         {
-            SkillUpgradeDefinition definition = _upgradeCatalog[i];
-            if (definition == null || string.IsNullOrEmpty(definition.skillId))
-                continue;
-
-            bool alreadyUpgraded = SkillUpgradeManager.Instance != null
-                && SkillUpgradeManager.Instance.IsUpgraded(definition.skillId);
-
-            SkillUpgradeSlotUI slot = Instantiate(_slotPrefab, _slotContainer);
-            slot.Setup(definition, alreadyUpgraded, this);
-            _spawnedSlots.Add(slot);
+            if (_statUpgrades[i] != null)
+                AddSlot(UpgradeOption.FromStat(_statUpgrades[i]));
         }
+
+        PlayerSkillPool pool = PlayerSkillPool.Instance;
+        for (int i = 0; pool != null && i < pool.Owned.Count; i++)
+            AddSlot(UpgradeOption.FromSkill(pool.Owned[i]));
     }
+
+    private void AddSlot(UpgradeOption option)
+    {
+        if (option == null)
+            return;
+
+        bool alreadyUpgraded = SkillUpgradeManager.Instance != null && SkillUpgradeManager.Instance.IsUpgraded(option.Id);
+        SkillUpgradeSlotUI slot = Instantiate(_slotPrefab, _slotContainer);
+        slot.Setup(option, alreadyUpgraded, this);
+        _spawnedSlots.Add(slot);
+    }
+
 
     private void ClearSlots()
     {
@@ -94,9 +102,9 @@ public class SkillUpgradePanelUI : MonoBehaviour
         _spawnedSlots.Clear();
     }
 
-    public void TryUpgrade(SkillUpgradeDefinition definition, SkillUpgradeSlotUI slot)
+    public void TryUpgrade(UpgradeOption option, SkillUpgradeSlotUI slot)
     {
-        if (definition == null || _usedThisVisit)
+        if (option == null || _usedThisVisit)
             return;
 
         if (SkillUpgradeManager.Instance == null)
@@ -105,7 +113,7 @@ public class SkillUpgradePanelUI : MonoBehaviour
             return;
         }
 
-        if (!SkillUpgradeManager.Instance.TryUpgrade(definition.skillId))
+        if (!SkillUpgradeManager.Instance.TryUpgrade(option.Id))
         {
             if (_resultText != null)
                 _resultText.text = "這個技能已經強化過了";
@@ -119,7 +127,7 @@ public class SkillUpgradePanelUI : MonoBehaviour
             _spawnedSlots[i]?.LockForThisVisit();
 
         if (_resultText != null)
-            _resultText.text = $"「{definition.displayName}」已強化";
+            _resultText.text = $"「{option.DisplayName}」已強化";
 
         _owner?.NotifyMeditateUsed();
     }

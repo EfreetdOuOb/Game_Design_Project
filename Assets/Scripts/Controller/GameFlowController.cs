@@ -17,6 +17,8 @@ public class GameFlowController : MonoBehaviour
     [SerializeField] private NodeContentManager _nodeContentManager;
     [SerializeField] private MapController _mapController;
     [SerializeField] private BossVictoryFlowController _bossVictoryFlowController;
+    [Tooltip("一般戰鬥勝利後的技能獎勵面板（Boss 戰不會出現）")]
+    [SerializeField] private SkillRewardPanelUI _skillRewardPanel;
 
     private void Awake()
     {
@@ -78,6 +80,8 @@ public class GameFlowController : MonoBehaviour
         }
 
         SetActiveRoots(map: false, battle: false, victory: true, defeat: false);
+        if (_skillRewardPanel != null)
+            _skillRewardPanel.Open();
     }
 
     private void EnterBossVictory(List<DialogueLine> lines)

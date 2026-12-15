@@ -26,7 +26,7 @@ MonoBehaviour:
   role: 3
   designPurpose: "\u5169\u4E0B\u7684\u653B\u64CA\u3002\u539F\u672C 10\xD72 \u6C92\u6709\u689D\u4EF6\u5C31\u6700\u5F37\uFF0C\u7B49\u65BC\u6C92\u6709\u9078\u64C7\uFF1B\u964D\u5230
     8\xD72 \u5F8C\u4ECD\u9AD8\u65BC\u653B\u64CA\u9EDE\uFF0C\u5F37\u5EA6\u6539\u7531\u78E8\u5203\u5E36\u8D77\u4F86\u3002"
-  damage: 10
+  damage: 8
   scaleWithCasterAttackPower: 0
   hitCount: 2
   hitsAllEnemies: 0

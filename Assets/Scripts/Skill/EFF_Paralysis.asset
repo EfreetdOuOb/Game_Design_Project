@@ -12,6 +12,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a46400379c566e944ab43fb5ebd49828, type: 3}
   m_Name: EFF_Paralysis
   m_EditorClassIdentifier: Assembly-CSharp::ParalysisEffectDefinition
-  chance: 0.35
+  stacks: 1
   stunTurns: 1
-  upgradedBonusChance: 0.25

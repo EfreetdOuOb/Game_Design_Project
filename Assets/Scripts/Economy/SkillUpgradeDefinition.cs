@@ -1,14 +1,14 @@
 using UnityEngine;
 
 /// <summary>
-/// 冥想面板上一個「可升級項目」的顯示資料。
-/// skillId 要對上：一般技能填技能資產的 skillId；攻擊／防禦填
-/// SkillUpgradeManager.AttackUpgradeId / DefenseUpgradeId。
+/// 冥想面板上「技能以外」的可升級項目（攻擊、防禦）的顯示資料。
+/// skillId 填 SkillUpgradeManager.AttackUpgradeId / DefenseUpgradeId。
+/// 一般技能不需要這個資產，強化內容直接取自技能資產。
 /// </summary>
 [CreateAssetMenu(menuName = "Game/Skill Upgrade", fileName = "SkillUpgrade_")]
 public class SkillUpgradeDefinition : ScriptableObject
 {
-    [Tooltip("對應 SkillUpgradeManager 的旗標 id，也對應技能資產的 skillId")]
+    [Tooltip("對應 SkillUpgradeManager 的旗標 id")]
     public string skillId;
 
     public string displayName;
