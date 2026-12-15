@@ -39,6 +39,10 @@ public class GestureCombatActionHandler : MonoBehaviour, IGestureActionHandler
         skillSlotProvider = skillSlotProviderBehaviour as ISkillSlotProvider;
         if (self == null)
             self = GetComponent<CombatActor>();
+
+        // 多個敵人時，標示目前選取誰的箭頭（預設版本；想換圖就自己在玩家身上掛這個元件）
+        if (GetComponent<TargetMarker>() == null)
+            gameObject.AddComponent<TargetMarker>();
     }
 
     private void OnEnable()

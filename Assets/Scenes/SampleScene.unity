@@ -17713,6 +17713,7 @@ MonoBehaviour:
   _enemySpawnRoot: {fileID: 1736986727}
   _enemySpawnPoints:
   - {fileID: 1736986727}
+  - {fileID: 1721208694}
   _battleController: {fileID: 1386121414}
   _playerActor: {fileID: 2124156217}
   _playerGestureHandler: {fileID: 2124156218}
@@ -18509,6 +18510,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerActionAnimationSequence
   playerAnimator: {fileID: 2124156216}
+  retargetDelay: 0.35
 --- !u!114 &2124156215
 MonoBehaviour:
   m_ObjectHideFlags: 0

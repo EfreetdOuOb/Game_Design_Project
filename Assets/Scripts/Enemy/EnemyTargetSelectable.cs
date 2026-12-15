@@ -36,7 +36,6 @@ public class EnemyTargetSelectable : MonoBehaviour
             return;
         }
 
-        playerHandler.SetTarget(enemyActor);
-        Debug.Log($"[Target] 已選取敵人：{enemyActor.actorId}");
+        playerHandler.TrySelectTarget(enemyActor);
     }
 }

@@ -4,6 +4,8 @@ using UnityEngine;
 public class PlayerActionAnimationSequence : MonoBehaviour
 {
     [SerializeField] private PlayerAnimator playerAnimator;
+    [Tooltip("目標倒下、自動換到下一個敵人時停頓多久，讓玩家看到箭頭移動（秒）")]
+    [SerializeField, Min(0f)] private float retargetDelay = 0.35f;
 
     private void Awake()
     {
@@ -61,9 +63,15 @@ public class PlayerActionAnimationSequence : MonoBehaviour
 
             actionDispatcher?.Dispatch(singleResult);
 
-            // 目標倒下就結束這一筆。死亡動畫由 EnemyDead 自己在角色死亡時播放，這裡不用等。
-            if (combat != null && !combat.HasValidTarget())
+            // 目標倒下：還有其他敵人就換過去、這一筆繼續；全部倒下才結束。
+            // 死亡動畫由 EnemyDead 自己在角色死亡時播放，這裡不用等。
+            if (combat == null || combat.HasValidTarget())
+                continue;
+
+            if (!combat.EnsureTarget())
                 break;
+
+            yield return new WaitForSeconds(retargetDelay);
         }
 
         combat?.EndStroke();

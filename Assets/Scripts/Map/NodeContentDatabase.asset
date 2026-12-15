@@ -19,6 +19,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 9bac8b94b99211642ac2052a5429b63f, type: 2}
   - {fileID: 11400000, guid: 94d58065feabaa7439527f58ee925aa3, type: 2}
   - {fileID: 11400000, guid: 7aa8530add674fb45a30c21d252c1341, type: 2}
+  - {fileID: 11400000, guid: 04b9e18ed93b42041b987ec6df79c429, type: 2}
   nodeRewards:
   - {fileID: 11400000, guid: 6f940511b1958004b82ad5194420cfbc, type: 2}
   eventDefinitions:

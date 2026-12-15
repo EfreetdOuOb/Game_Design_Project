@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// 戰鬥資訊 UI 用的簡單圖形（護盾），用程式畫好後快取，不需要美術資源。
+/// 戰鬥資訊 UI 用的簡單圖形（護盾、目標箭頭），用程式畫好後快取，不需要美術資源。
 /// 圖形本身是灰階，實際顏色由 Image.color 決定（邊框會比內部暗一階，所以上色後有層次）。
 /// </summary>
 public static class CombatUiSprites
@@ -9,15 +9,20 @@ public static class CombatUiSprites
     private const int Size = 128;
 
     private static Sprite shield;
+    private static Sprite arrowDown;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetCache()
     {
         shield = null;
+        arrowDown = null;
     }
 
     /// <summary>盾牌（上寬下尖），邊框較暗、內部較亮</summary>
     public static Sprite Shield => shield != null ? shield : shield = BuildShield();
+
+    /// <summary>朝下的箭頭，標示目前選取的敵人</summary>
+    public static Sprite ArrowDown => arrowDown != null ? arrowDown : arrowDown = BuildArrowDown();
 
     private static Sprite BuildShield()
     {
@@ -33,9 +38,30 @@ public static class CombatUiSprites
         for (int i = 0; i < outer.Length; i++)
             inner[i] = center + (outer[i] - center) * 0.78f;
 
+        return BuildSprite("ShieldRuntime", outer, inner);
+    }
+
+    private static Sprite BuildArrowDown()
+    {
+        Vector2[] outer =
+        {
+            new Vector2(0.34f, 0.97f), new Vector2(0.66f, 0.97f), new Vector2(0.66f, 0.54f),
+            new Vector2(0.95f, 0.54f), new Vector2(0.50f, 0.03f), new Vector2(0.05f, 0.54f), new Vector2(0.34f, 0.54f)
+        };
+        Vector2[] inner =
+        {
+            new Vector2(0.40f, 0.91f), new Vector2(0.60f, 0.91f), new Vector2(0.60f, 0.48f),
+            new Vector2(0.82f, 0.48f), new Vector2(0.50f, 0.12f), new Vector2(0.18f, 0.48f), new Vector2(0.40f, 0.48f)
+        };
+
+        return BuildSprite("ArrowDownRuntime", outer, inner, 40f);
+    }
+
+    private static Sprite BuildSprite(string spriteName, Vector2[] outer, Vector2[] inner, float borderGray = 150f)
+    {
         Texture2D texture = new Texture2D(Size, Size, TextureFormat.RGBA32, false)
         {
-            name = "ShieldRuntime",
+            name = spriteName,
             filterMode = FilterMode.Bilinear,
             wrapMode = TextureWrapMode.Clamp
         };
@@ -64,8 +90,8 @@ public static class CombatUiSprites
                     }
                 }
 
-                // 內部亮（255）、邊框暗（150）
-                byte gray = (byte)Mathf.RoundToInt(Mathf.Lerp(150f, 255f, innerCover / Mathf.Max(0.0001f, outerCover)));
+                // 內部亮（255）、邊框暗
+                byte gray = (byte)Mathf.RoundToInt(Mathf.Lerp(borderGray, 255f, innerCover / Mathf.Max(0.0001f, outerCover)));
                 pixels[y * Size + x] = new Color32(gray, gray, gray, (byte)Mathf.RoundToInt(outerCover * 255f));
             }
         }
