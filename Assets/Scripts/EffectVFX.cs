@@ -25,13 +25,6 @@ public class EffectVFX : MonoBehaviour
         public Vector3 localEulerAnglesOffset;
     }
 
-    [Serializable]
-    public class SkillEffectBinding
-    {
-        public List<string> skillIds = new List<string>();
-        public SkillEffectTarget target = SkillEffectTarget.Self;
-        public EffectPrefab effect = new EffectPrefab();
-    }
 
     [Serializable]
     public class ActionEffectBinding
@@ -49,8 +42,7 @@ public class EffectVFX : MonoBehaviour
         public EffectPrefab defenseEffect = new EffectPrefab();
         [Header("受擊特效")]
         public EffectPrefab hitEffect = new EffectPrefab();
-        [Header("技能特效")]
-        public List<SkillEffectBinding> skillEffects = new List<SkillEffectBinding>();
+
         [Header("敵人行動特效")]
         public List<ActionEffectBinding> actionEffects = new List<ActionEffectBinding>();
     }
@@ -125,47 +117,26 @@ public class EffectVFX : MonoBehaviour
         }
     }
 
-    public void PlaySkillEffect(string skillId, Transform enemyTarget = null)
+    /// <summary>播放技能的施放特效；特效設定寫在技能資產上（SkillDefinition 的「演出」）。</summary>
+    public void PlaySkillEffect(SkillDefinition skill, Transform enemyTarget)
     {
-        if (string.IsNullOrEmpty(skillId) || ActiveEffects == null)
+        if (skill == null || skill.castEffect == null || skill.castEffect.prefab == null)
             return;
 
-        List<SkillEffectBinding> bindings = ActiveEffects.skillEffects;
-        for (int i = 0; bindings != null && i < bindings.Count; i++)
+        if (skill.castEffectTarget == SkillEffectTarget.Self)
         {
-            SkillEffectBinding binding = bindings[i];
-            if (binding == null || binding.skillIds == null)
-                continue;
-
-            for (int j = 0; j < binding.skillIds.Count; j++)
-            {
-                if (binding.skillIds[j] == skillId)
-                {
-                    Transform origin = transform;
-                    if (binding.target == SkillEffectTarget.Enemy)
-                    {
-                        if (enemyTarget == null)
-                        {
-                            Debug.LogWarning($"[EffectVFX] 技能 {skillId} 設為敵方目標，但沒有有效目標，略過特效。", this);
-                            return;
-                        }
-
-                        EffectVFX targetVfx = enemyTarget.GetComponent<EffectVFX>();
-                        if (targetVfx == null)
-                            targetVfx = enemyTarget.GetComponentInParent<EffectVFX>();
-
-                        origin = targetVfx != null ? targetVfx.EffectOrigin : enemyTarget;
-                    }
-                    else
-                    {
-                        origin = EffectOrigin;
-                    }
-
-                    SpawnEffect(binding.effect, origin);
-                    return;
-                }
-            }
+            SpawnEffect(skill.castEffect);
+            return;
         }
+
+        if (enemyTarget == null)
+            return;
+
+        EffectVFX targetVfx = enemyTarget.GetComponent<EffectVFX>();
+        if (targetVfx == null)
+            targetVfx = enemyTarget.GetComponentInParent<EffectVFX>();
+
+        SpawnEffect(skill.castEffect, targetVfx != null ? targetVfx.EffectOrigin : enemyTarget);
     }
 
     private Transform EffectOrigin => effectSpawnPoint != null ? effectSpawnPoint : transform;
@@ -193,12 +164,6 @@ public class EffectVFX : MonoBehaviour
         Transform origin = originOverride != null ? originOverride : EffectOrigin;
         Vector3 position = origin.TransformPoint(effect.localPositionOffset);
         Quaternion rotation = origin.rotation * Quaternion.Euler(effect.localEulerAnglesOffset);
-        GameObject instance = Instantiate(effect.prefab, position, rotation);
-
-        ParticleSystem[] particleSystems = instance.GetComponentsInChildren<ParticleSystem>(true);
-        for (int i = 0; i < particleSystems.Length; i++)
-            particleSystems[i].Play(true);
-
-        Destroy(instance, Mathf.Max(0.1f, effect.lifetime));
+        VfxPool.Play(effect.prefab, position, rotation, Mathf.Max(0.1f, effect.lifetime));
     }
 }

@@ -49,7 +49,7 @@ public class EffectVFXEditor : Editor
         EditorGUILayout.PropertyField(playerEffects.FindPropertyRelative("attackEffect"), true);
         EditorGUILayout.PropertyField(playerEffects.FindPropertyRelative("defenseEffect"), true);
         EditorGUILayout.PropertyField(playerEffects.FindPropertyRelative("hitEffect"), true);
-        EditorGUILayout.PropertyField(playerEffects.FindPropertyRelative("skillEffects"), true);
+        EditorGUILayout.HelpBox("技能特效設定在各個技能資產的「演出」欄位。", MessageType.Info);
     }
 
     private void DrawEnemyEffects()

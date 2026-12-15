@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f11d39da9dd3f7647a7033057d9acc66, type: 3}
+  m_Name: ST_Weak
+  m_EditorClassIdentifier: Assembly-CSharp::StatusDefinition
+  statusId: Weak
+  displayName: "\u865B\u5F31"
+  icon: {fileID: -206022845, guid: 374e605cd0d15214fb443e58beb20d6d, type: 3}
+  maxStacks: 2
+  persistent: 0

@@ -81,24 +81,13 @@ public class GesturePointTooltips : MonoBehaviour
 
     private SkillDefinition FindShownSkill(int slotIndex)
     {
-        if (controller == null || controller.gestureRouter == null || controller.所有技能 == null)
+        if (controller == null || controller.gestureRouter == null)
             return null;
 
         var shown = controller.gestureRouter.ShownSkills;
         if (shown == null || slotIndex < 0 || slotIndex >= shown.Count)
             return null;
 
-        string skillId = shown[slotIndex];
-        if (string.IsNullOrEmpty(skillId))
-            return null;
-
-        for (int i = 0; i < controller.所有技能.Length; i++)
-        {
-            SkillDefinition skill = controller.所有技能[i];
-            if (skill != null && skill.skillId == skillId)
-                return skill;
-        }
-
-        return null;
+        return CombatCatalog.FindSkill(shown[slotIndex]);
     }
 }

@@ -11,7 +11,8 @@ public class GestureActionRouter : MonoBehaviour, IGestureActionHandler, IGestur
     public UnityEvent onTransform;
 
     [Header("Skill Pool")]
-    public List<string> ownedSkillPool = new List<string>();
+    [Tooltip("玩家擁有的技能。留空時自動使用場景裡的 PlayerSkillPool。")]
+    [SerializeField] private PlayerSkillPool skillPool;
     [SerializeField] private List<string> shownSkills = new List<string>();
     public bool enableDebugLogs = false;
 
@@ -185,7 +186,15 @@ public bool IsSlotLocked(int slotIndex) => lockedSlots.Contains(slotIndex);
         shownSkills[kv.Key] = kv.Value;
 
     // 候選池排除已鎖定的技能（避免重複抽到同一張）
-    List<string> candidates = new List<string>(ownedSkillPool);
+    if (skillPool == null)
+        skillPool = PlayerSkillPool.Instance;
+
+    List<string> candidates = new List<string>();
+    if (skillPool != null)
+        skillPool.CollectSkillIds(candidates);
+    else
+        Debug.LogWarning("[GestureActionRouter] 找不到 PlayerSkillPool，抽不到技能");
+
     foreach (var kv in preserved)
         candidates.Remove(kv.Value);
 

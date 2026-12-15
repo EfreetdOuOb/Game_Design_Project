@@ -12,6 +12,9 @@ public class SkillExecutionContext
 
     // 場上所有存活的敵人，供群體（AoE）技能使用；單體技能忽略即可
     public System.Collections.Generic.IReadOnlyList<CombatActor> allEnemies;
+
+    // 這一筆的上下文（前面打中幾下、過轉換點沒…）；不是在一筆手勢中施放時是 null
+    public StrokeContext stroke;
 }
 
 public class SkillExecutionReport
@@ -27,7 +30,24 @@ public abstract class SkillDefinition : ScriptableObject
     public string skillId;
     public string displayName;
 
+    [Tooltip("留空時，法陣點位和獎勵卡片會改顯示技能名稱")]
     public Sprite icon;
+
+    [Header("演出")]
+    [Tooltip("玩家 Animator 的狀態名稱；留空就用 PlayerAnimator 的預設技能動畫")]
+    public string animationStateName;
+    [Tooltip("施放特效出現在誰身上")]
+    public EffectVFX.SkillEffectTarget castEffectTarget = EffectVFX.SkillEffectTarget.Enemy;
+    [Tooltip("施放特效；不放 prefab 就沒有")]
+    public EffectVFX.EffectPrefab castEffect = new EffectVFX.EffectPrefab();
+
+    [Header("流派設計")]
+    [Tooltip("所屬流派（可多選）。不選 = 不會出現在戰鬥獎勵裡。")]
+    public SkillArchetype archetype = SkillArchetype.None;
+    [Tooltip("在流派裡負責什麼")]
+    public SkillRole role = SkillRole.Bridge;
+    [TextArea(2, 4), Tooltip("設計目的：這個技能逼玩家做什麼選擇、為什麼需要它（給開發者看，不會顯示在遊戲裡）")]
+    public string designPurpose;
 
     public abstract void Execute(SkillExecutionContext context);
 

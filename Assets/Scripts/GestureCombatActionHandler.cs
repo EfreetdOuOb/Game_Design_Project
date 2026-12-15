@@ -11,7 +11,7 @@ public class GestureCombatActionHandler : MonoBehaviour, IGestureActionHandler
     [Header("Dependencies")]
     public CombatActor self;
     public CombatActor target;
-    public SkillLibrary skillLibrary;
+
     public MonoBehaviour skillSlotProviderBehaviour;
     public PlayerAnimator playerAnimator;
 
@@ -28,6 +28,11 @@ public class GestureCombatActionHandler : MonoBehaviour, IGestureActionHandler
 
     private ISkillSlotProvider skillSlotProvider;
     private int currentTurnAttackPointCount = 0;
+    private StrokeContext activeStroke;
+    private readonly System.Collections.Generic.List<CombatActor> aliveEnemies = new System.Collections.Generic.List<CombatActor>();
+
+    /// <summary>目前選取的敵人改變時觸發（可能是 null）</summary>
+    public event System.Action<CombatActor> OnTargetChanged;
 
     private void Awake()
     {
@@ -46,6 +51,27 @@ public class GestureCombatActionHandler : MonoBehaviour, IGestureActionHandler
     {
         if (TurnManager.Instance != null)
             TurnManager.Instance.OnPlayerTurnStart -= HandlePlayerTurnStart;
+
+        EndStroke();
+    }
+
+    // ---- 一筆的生命週期：由 PlayerActionAnimationSequence 在結算整條手勢時呼叫 ----
+
+    public void BeginStroke()
+    {
+        EndStroke();
+        activeStroke = new StrokeContext(self);
+    }
+
+    public void NotifyStrokeCenter()
+    {
+        activeStroke?.EnterCenter();
+    }
+
+    public void EndStroke()
+    {
+        activeStroke?.End();
+        activeStroke = null;
     }
 
     private void Start()
@@ -62,27 +88,51 @@ public class GestureCombatActionHandler : MonoBehaviour, IGestureActionHandler
             AutoSelectFirstAliveEnemy();
     }
 
+    /// <summary>玩家點選敵人。一筆正在結算時不能換目標，不然同一筆可以邊打邊改對象。</summary>
+    public bool TrySelectTarget(CombatActor newTarget)
+    {
+        if (activeStroke != null || !CombatTargetQuery.IsAlive(newTarget))
+            return false;
+
+        SetTarget(newTarget);
+        return true;
+    }
+
     public void SetTarget(CombatActor newTarget)
     {
-        if (newTarget == null)
+        if (!CombatTargetQuery.IsAlive(newTarget))
             return;
 
-        if (newTarget.currentHp <= 0)
-            return;
-
-        target = newTarget;
-        Debug.Log($"[Target] 目前目標 => {target.actorId}");
+        ChangeTarget(newTarget);
     }
 
     public void ClearTarget()
     {
-        target = null;
-        Debug.Log("[Target] 目前目標已清空");
+        ChangeTarget(null);
+    }
+
+    private void ChangeTarget(CombatActor newTarget)
+    {
+        if (target == newTarget)
+            return;
+
+        target = newTarget;
+        Debug.Log($"[Target] 目前目標 => {(target != null ? target.actorId : "無")}");
+        OnTargetChanged?.Invoke(target);
+    }
+
+    /// <summary>目前目標倒下時換成下一個存活的敵人；場上沒有敵人時回傳 false。</summary>
+    public bool EnsureTarget()
+    {
+        if (!HasValidTarget())
+            AutoSelectFirstAliveEnemy();
+
+        return HasValidTarget();
     }
 
     public bool HasValidTarget()
     {
-        return target != null && target.currentHp > 0;
+        return CombatTargetQuery.IsAlive(target);
     }
 
     public CombatActor CurrentTarget => target;
@@ -108,24 +158,11 @@ public class GestureCombatActionHandler : MonoBehaviour, IGestureActionHandler
 
     public void AutoSelectFirstAliveEnemy()
     {
-        EnemyCombatAI[] enemies = Object.FindObjectsByType<EnemyCombatAI>(FindObjectsInactive.Exclude);
-
-        for (int i = 0; i < enemies.Length; i++)
-        {
-            if (enemies[i] == null)
-                continue;
-
-            if (enemies[i].enemyActor == null)
-                continue;
-
-            if (enemies[i].enemyActor.currentHp <= 0)
-                continue;
-
-            SetTarget(enemies[i].enemyActor);
-            return;
-        }
-
-        ClearTarget();
+        CombatTargetQuery.CollectAliveEnemies(aliveEnemies);
+        if (aliveEnemies.Count > 0)
+            SetTarget(aliveEnemies[0]);
+        else
+            ClearTarget();
     }
 
     public void OnGestureResolved(GestureResult result)
@@ -257,18 +294,14 @@ public class GestureCombatActionHandler : MonoBehaviour, IGestureActionHandler
             return report;
         }
 
-        if (skillLibrary == null)
+        SkillDefinition skill = CombatCatalog.FindSkill(skillId);
+        if (skill == null)
         {
-            Debug.LogWarning("[戰鬥] 缺少 SkillLibrary 參考。");
+            Debug.LogWarning($"[戰鬥] 找不到技能：{skillId}");
             return report;
         }
 
-        if (!skillLibrary.TryGet(skillId, out SkillDefinition skill))
-        {
-            Debug.LogWarning($"[戰鬥] 技能庫中找不到技能：{skillId}");
-            return report;
-        }
-
+        CombatTargetQuery.CollectAliveEnemies(aliveEnemies);
         SkillExecutionContext context = new SkillExecutionContext
         {
             self = self,
@@ -276,29 +309,14 @@ public class GestureCombatActionHandler : MonoBehaviour, IGestureActionHandler
             gestureResult = result,
             report = report,
             skillUpgraded = SkillUpgradeManager.Instance != null && SkillUpgradeManager.Instance.IsUpgraded(skillId),
-            allEnemies = GetAliveEnemyActors()
+            allEnemies = aliveEnemies,
+            stroke = activeStroke
         };
 
         skill.Execute(context);
         return report;
     }
 
-    private System.Collections.Generic.List<CombatActor> GetAliveEnemyActors()
-    {
-        System.Collections.Generic.List<CombatActor> result = new System.Collections.Generic.List<CombatActor>();
-        EnemyCombatAI[] enemies = Object.FindObjectsByType<EnemyCombatAI>(FindObjectsInactive.Exclude);
-        for (int i = 0; i < enemies.Length; i++)
-        {
-            if (enemies[i] == null || enemies[i].enemyActor == null)
-                continue;
-            if (enemies[i].enemyActor.currentHp <= 0)
-                continue;
-
-            result.Add(enemies[i].enemyActor);
-        }
-
-        return result;
-    }
 
     private string ResolveSkillId(GestureResult result)
     {

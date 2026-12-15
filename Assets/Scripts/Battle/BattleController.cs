@@ -33,6 +33,8 @@ public class BattleController : MonoBehaviour
         _isRunningEnemyTurn = false;
         _enemies.Clear();
         BindPlayer(playerActor);
+        if (playerActor != null)
+            playerActor.ResetBattleBuffs();
 
         foreach (EnemyDead enemy in enemies)
         {

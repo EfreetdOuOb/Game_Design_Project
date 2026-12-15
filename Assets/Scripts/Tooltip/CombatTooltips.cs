@@ -16,6 +16,8 @@ public static class CombatTooltips
 
         bool upgraded = SkillUpgradeManager.Instance != null && SkillUpgradeManager.Instance.IsUpgraded(skill.skillId);
         TooltipContent content = new TooltipContent(skill.displayName + (upgraded ? "（已強化）" : string.Empty));
+        if (skill.archetype != SkillArchetype.None)
+            content.Line(TooltipText.Dim(SkillArchetypes.DisplayName(skill.archetype) + "流・" + SkillArchetypes.DisplayName(skill.role)));
         content.Lines(skill.DescribeLines(upgraded));
 
         if (!upgraded)
@@ -39,7 +41,10 @@ public static class CombatTooltips
     {
         TooltipContent content = new TooltipContent("攻擊點");
         if (player != null)
-            content.Line("對目標造成 " + TooltipText.Damage(player.EffectiveAttackPower) + " 點傷害");
+        {
+            string bonus = player.HitDamageBonus > 0 ? TooltipText.Dim("（含磨刃 +" + player.HitDamageBonus + "）") : string.Empty;
+            content.Line("對目標造成 " + TooltipText.Damage(player.AttackPointDamage) + " 點傷害" + bonus);
+        }
 
         GestureCombatActionHandler handler = Object.FindAnyObjectByType<GestureCombatActionHandler>();
         int perPoise = handler != null ? handler.AttackPointsPerPoiseDamage : 3;
@@ -238,13 +243,22 @@ public static class CombatTooltips
             content = new TooltipContent("虛弱 ×" + state.stacks)
                 .Line("造成的傷害 -" + TooltipText.Shield(percent + "%"));
         }
+        else if (CombatCatalog.GetStatus(debuffId).persistent)
+        {
+            StatusDefinition status = CombatCatalog.GetStatus(debuffId);
+            return new TooltipContent(status.displayName + " " + state.stacks + "/" + status.maxStacks)
+                .Line("再累積 " + TooltipText.Keyword(status.maxStacks - state.stacks) + " 層就會"
+                    + TooltipText.Keyword("暈眩") + "，跳過行動")
+                .Line(TooltipText.Dim("層數不會隨回合消失，暈眩後歸零"));
+        }
         else
         {
-            content = new TooltipContent(debuffId + " ×" + state.stacks);
+            content = new TooltipContent(CombatCatalog.GetStatus(debuffId).displayName + " ×" + state.stacks);
         }
 
         content.Line("剩餘 " + TooltipText.Keyword(state.remainingTurns) + " 回合");
-        content.Line(TooltipText.Dim("同一種狀態再次施加，層數會疊加、持續回合取較長的"));
+        int maxStacks = CombatCatalog.GetStatus(debuffId).maxStacks;
+        content.Line(TooltipText.Dim("再次施加時層數會疊加" + (maxStacks > 0 ? "（最多 " + maxStacks + " 層）" : string.Empty) + "、持續回合取較長的"));
         return content;
     }
 
@@ -273,7 +287,9 @@ public static class CombatTooltips
         }
 
         content.Gap();
-        content.Line("每個攻擊點 " + TooltipText.Damage(player.EffectiveAttackPower) + " 傷害　每個防禦點 " + TooltipText.Shield(player.EffectiveDefensePower) + " 護盾");
+        if (player.HitDamageBonus > 0)
+            content.Line("磨刃：本場戰鬥每一下攻擊傷害 +" + TooltipText.Damage(player.HitDamageBonus));
+        content.Line("每個攻擊點 " + TooltipText.Damage(player.AttackPointDamage) + " 傷害　每個防禦點 " + TooltipText.Shield(player.EffectiveDefensePower) + " 護盾");
         return content;
     }
 
@@ -318,15 +334,6 @@ public static class CombatTooltips
             }
 
             return stat;
-        }
-
-        // 一般技能：直接用技能的完整說明（含「強化後會多出什麼」）
-        SkillLibrary library = Object.FindAnyObjectByType<SkillLibrary>();
-        if (library != null && library.TryGet(definition.skillId, out SkillDefinition skill))
-        {
-            TooltipContent content = ForSkill(skill);
-            if (content != null)
-                return content;
         }
 
         return new TooltipContent(definition.displayName).Line(definition.upgradeDescription);

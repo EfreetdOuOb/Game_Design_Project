@@ -12,12 +12,16 @@ public class DamageSkillDefinition : SkillDefinition
     public int hitCount = 1;
     [Tooltip("是否對場上所有敵人生效（群體技能）")]
     public bool hitsAllEnemies = false;
+    [Tooltip("多段攻擊途中目標死亡時，剩下的攻擊轉向下一個敵人（三連刺）")]
+    public bool overflowToNextEnemy = false;
     [Tooltip("造成傷害後額外執行的效果（虛弱、麻痺、群體的易傷…）")]
     public List<SkillEffectDefinition> extraEffects = new List<SkillEffectDefinition>();
 
     [Header("條件加成")]
     [Tooltip("目標處於暈眩或有任何 debuff（易傷、虛弱…）時，傷害乘上這個倍率（背刺用）。1 = 沒有加成。")]
     public float afflictedTargetMultiplier = 1f;
+    [Tooltip("依戰況增加傷害的零件（目標狀態層數、這一筆打中幾下、是否過轉換點…）")]
+    public List<DamageBonusDefinition> damageBonuses = new List<DamageBonusDefinition>();
 
     [Header("升級")]
     [Tooltip("升級後每次攻擊額外增加的傷害")]
@@ -53,20 +57,15 @@ public class DamageSkillDefinition : SkillDefinition
         context.target = originalTarget;
     }
 
-    // 暈眩（麻痺、韌性歸零）或身上有任何 debuff
-    private static bool IsAfflicted(CombatActor target)
+    private static CombatActor FindNextAlive(IReadOnlyList<CombatActor> enemies)
     {
-        if (target == null)
-            return false;
+        for (int i = 0; enemies != null && i < enemies.Count; i++)
+        {
+            if (CombatTargetQuery.IsAlive(enemies[i]))
+                return enemies[i];
+        }
 
-        if (target.ActiveDebuffs != null && target.ActiveDebuffs.Count > 0)
-            return true;
-
-        EnemyPoise poise = target.GetComponent<EnemyPoise>();
-        if (poise == null)
-            poise = target.GetComponentInParent<EnemyPoise>();
-
-        return poise != null && poise.IsStunned;
+        return null;
     }
 
     private void ExecuteOnCurrentTarget(SkillExecutionContext context)
@@ -80,15 +79,30 @@ public class DamageSkillDefinition : SkillDefinition
         if (scaleWithCasterAttackPower && self != null)
             perHit += self.EffectiveAttackPower;
 
+        // 加成在出手前算一次，多段攻擊的每一下用同一個數字，玩家才算得出來
+        for (int i = 0; i < damageBonuses.Count; i++)
+        {
+            if (damageBonuses[i] != null)
+                perHit += damageBonuses[i].Evaluate(context);
+        }
+
         int hits = Mathf.Max(1, hitCount + (context.skillUpgraded ? upgradedBonusHits : 0));
 
-        float multiplier = IsAfflicted(target) ? afflictedTargetMultiplier : 1f;
+        // 暈眩（麻痺、韌性歸零）或身上有任何負面狀態
+        float multiplier = CombatTargetQuery.CountAfflictionStacks(target) > 0 ? afflictedTargetMultiplier : 1f;
 
         int totalActual = 0;
         for (int i = 0; i < hits; i++)
         {
-            if (target.currentHp <= 0)
-                break;
+            if (!CombatTargetQuery.IsAlive(target))
+            {
+                CombatActor next = overflowToNextEnemy ? FindNextAlive(context.allEnemies) : null;
+                if (next == null)
+                    break;
+
+                target = next;
+                context.target = next;
+            }
 
             totalActual += DamageCalculator.Deal(new DamageRequest(self, target, perHit, multiplier)).HpLoss;
         }
@@ -130,6 +144,16 @@ public class DamageSkillDefinition : SkillDefinition
                 + "（每次 " + TooltipText.Damage(Mathf.RoundToInt(perHit * afflictedTargetMultiplier)) + "）");
         }
 
+        for (int i = 0; i < damageBonuses.Count; i++)
+        {
+            string text = damageBonuses[i] != null ? damageBonuses[i].Describe(upgraded) : null;
+            if (!string.IsNullOrEmpty(text))
+                lines.Add(text);
+        }
+
+        if (overflowToNextEnemy)
+            lines.Add("目標倒下時，剩下的攻擊轉向下一個敵人");
+
         for (int i = 0; i < extraEffects.Count; i++)
         {
             string text = extraEffects[i] != null ? extraEffects[i].Describe(upgraded) : null;
@@ -147,6 +171,13 @@ public class DamageSkillDefinition : SkillDefinition
             lines.Add("每次傷害 +" + TooltipText.Keyword(upgradedBonusDamage));
         if (upgradedBonusHits > 0)
             lines.Add("攻擊次數 +" + TooltipText.Keyword(upgradedBonusHits));
+
+        for (int i = 0; i < damageBonuses.Count; i++)
+        {
+            string text = damageBonuses[i] != null ? damageBonuses[i].DescribeUpgrade() : null;
+            if (!string.IsNullOrEmpty(text))
+                lines.Add(text);
+        }
 
         for (int i = 0; i < extraEffects.Count; i++)
         {

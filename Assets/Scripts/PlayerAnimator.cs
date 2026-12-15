@@ -1,23 +1,12 @@
 using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public class PlayerAnimator : MonoBehaviour
 {
-    [System.Serializable]
-    public class SkillAnimationBinding
-    {
-        public List<string> skillIds = new List<string>();
-        public string animationStateName;
-
-        [HideInInspector]
-        public string skillId;
-    }
-
     [SerializeField] private Animator animator;
     [Header("Skill Animations")]
-    [Tooltip("Add one or more skill IDs that should use the assigned Animator state.")]
-    public List<SkillAnimationBinding> skillAnimations = new List<SkillAnimationBinding>();
+    [Tooltip("技能動畫設定在各個技能資產的「演出」欄位；技能沒有指定時播這個")]
+    public string defaultSkillAnimationStateName = "try";
     [Header("Basic Animations")]
     public string attackAnimationStateName = "rig|攻擊";
     public string defenseAnimationStateName = "";
@@ -165,7 +154,8 @@ public class PlayerAnimator : MonoBehaviour
 
     public IEnumerator PlaySkillAnimationAndWait(string skillId)
     {
-        if (string.IsNullOrEmpty(skillId))
+        SkillDefinition skill = CombatCatalog.FindSkill(skillId);
+        if (skill == null)
             yield break;
 
         if (effectVFX != null)
@@ -173,13 +163,13 @@ public class PlayerAnimator : MonoBehaviour
             Transform enemyTarget = combatActionHandler != null && combatActionHandler.CurrentTarget != null
                 ? combatActionHandler.CurrentTarget.transform
                 : null;
-            effectVFX.PlaySkillEffect(skillId, enemyTarget);
+            effectVFX.PlaySkillEffect(skill, enemyTarget);
         }
 
         if (animator == null || !animator.isActiveAndEnabled)
             yield break;
 
-        string stateName = FindSkillAnimationState(skillId);
+        string stateName = string.IsNullOrEmpty(skill.animationStateName) ? defaultSkillAnimationStateName : skill.animationStateName;
         if (string.IsNullOrEmpty(stateName))
             yield break;
 
@@ -197,28 +187,6 @@ public class PlayerAnimator : MonoBehaviour
         }
 
         PlayIdleAnimation();
-    }
-
-    private string FindSkillAnimationState(string skillId)
-    {
-        for (int i = 0; i < skillAnimations.Count; i++)
-        {
-            SkillAnimationBinding binding = skillAnimations[i];
-            if (binding == null)
-                continue;
-
-            if (binding.skillId == skillId)
-                return binding.animationStateName;
-
-            for (int j = 0; binding.skillIds != null && j < binding.skillIds.Count; j++)
-            {
-                if (binding.skillIds[j] == skillId)
-                    return binding.animationStateName;
-            }
-        }
-
-        Debug.LogWarning($"[PlayerAnimator] 找不到技能動畫對應：{skillId}");
-        return string.Empty;
     }
 
     private void PlayIdleAnimation()

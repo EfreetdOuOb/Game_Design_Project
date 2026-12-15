@@ -50,6 +50,7 @@ public class CombatFeedbackPresenter : MonoBehaviour
         actor.OnShieldGained += HandleShieldGained;
         actor.OnShieldExpired += HandleShieldExpired;
         actor.OnDebuffApplied += HandleDebuff;
+        actor.OnHitDamageBonusGained += HandleHitDamageBonus;
 
         if (poise != null)
             poise.OnPoiseReduced += HandlePoiseReduced;
@@ -64,6 +65,7 @@ public class CombatFeedbackPresenter : MonoBehaviour
             actor.OnShieldGained -= HandleShieldGained;
             actor.OnShieldExpired -= HandleShieldExpired;
             actor.OnDebuffApplied -= HandleDebuff;
+            actor.OnHitDamageBonusGained -= HandleHitDamageBonus;
         }
 
         if (poise != null)
@@ -101,7 +103,13 @@ public class CombatFeedbackPresenter : MonoBehaviour
 
     private void HandleDebuff(string debuffId, int addedStacks, int remainingTurns)
     {
-        Popup(DebuffName(debuffId) + " +" + addedStacks, _debuffColor, _smallSize);
+        string statusName = CombatCatalog.GetStatus(debuffId).displayName;
+        Popup(addedStacks > 0 ? statusName + " +" + addedStacks : statusName + " 已達上限", _debuffColor, _smallSize);
+    }
+
+    private void HandleHitDamageBonus(int amount)
+    {
+        Popup("每擊傷害 +" + amount, CombatPalette.Keyword, _smallSize);
     }
 
     private void HandlePoiseReduced(int amount)
@@ -109,15 +117,6 @@ public class CombatFeedbackPresenter : MonoBehaviour
         Popup("韌性 -" + amount, _poiseColor, _smallSize);
     }
 
-    private static string DebuffName(string debuffId)
-    {
-        switch (debuffId)
-        {
-            case CombatActor.VulnerableDebuffId: return "易傷";
-            case CombatActor.WeakDebuffId: return "虛弱";
-            default: return debuffId;
-        }
-    }
 
     // ---- 跳字 ----
 

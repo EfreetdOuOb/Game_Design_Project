@@ -129,6 +129,7 @@ public class GameFlowController : MonoBehaviour
         PlayerCurrency.Instance?.ResetForNewRun();
         RelicManager.Instance?.ResetForNewRun();
         SkillUpgradeManager.Instance?.ResetForNewRun();
+        PlayerSkillPool.Instance?.ResetForNewRun();
         ReturnToMap();
     }
 

@@ -54,7 +54,7 @@ public readonly struct DamageResult
 
 /// <summary>
 /// 全遊戲唯一的傷害計算入口（普攻、技能、敵人攻擊、炸彈都走這裡）。
-/// 固定順序：基礎傷害 × 招式倍率 × 來源的虛弱 × 目標的易傷 → 護盾吸收 → 剩下的扣血。
+/// 固定順序：（基礎傷害 + 來源的每擊加成）× 招式倍率 × 這一筆的出手倍率 × 來源的虛弱 × 目標的易傷 → 護盾吸收 → 剩下的扣血。
 /// 之後要加傷害規則（暴擊、遺物加成、穿透…）只需要改這一個檔案。
 /// </summary>
 public static class DamageCalculator
@@ -69,9 +69,13 @@ public static class DamageCalculator
         if (target == null || target.IsDead)
             return 0;
 
-        float amount = request.baseAmount * request.multiplier;
+        float amount = request.baseAmount;
+        // 基礎傷害是 0 的（純施加狀態的技能）不算攻擊，不吃每擊加成
+        if (request.source != null && request.baseAmount > 0)
+            amount += request.source.HitDamageBonus;
+        amount *= request.multiplier;
         if (request.source != null)
-            amount *= request.source.GetOutgoingDamageMultiplier();
+            amount *= request.source.ActionMultiplier * request.source.GetOutgoingDamageMultiplier();
         amount *= target.GetDamageMultiplierFromDebuffs();
 
         return Mathf.Max(0, Mathf.RoundToInt(amount));
@@ -96,6 +100,8 @@ public static class DamageCalculator
 
         DamageResult result = new DamageResult(calculated, absorbed, hpLoss);
         target.NotifyDamageResolved(result);
+        if (calculated > 0 && request.source != null)
+            request.source.NotifyHitDealt(result);
         return result;
     }
 }

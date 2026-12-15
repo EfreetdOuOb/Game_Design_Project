@@ -23,6 +23,8 @@ public class PlayerActionAnimationSequence : MonoBehaviour
             yield break;
 
         IsPlaying = true;
+        GestureCombatActionHandler combat = playerAnimator.combatActionHandler;
+        combat?.BeginStroke();
 
         for (int i = 0; i < result.pointSnapshots.Count; i++)
         {
@@ -30,7 +32,13 @@ public class PlayerActionAnimationSequence : MonoBehaviour
             if (snapshot == null)
                 continue;
 
-            if (snapshot.finalFunction == PointFunction.None || snapshot.finalFunction == PointFunction.Transform)
+            if (snapshot.finalFunction == PointFunction.Transform)
+            {
+                combat?.NotifyStrokeCenter();
+                continue;
+            }
+
+            if (snapshot.finalFunction == PointFunction.None)
                 continue;
 
             GestureResult singleResult = new GestureResult
@@ -47,46 +55,18 @@ public class PlayerActionAnimationSequence : MonoBehaviour
             }
             else if (snapshot.finalFunction == PointFunction.Skill)
             {
-                GestureCombatActionHandler combat = playerAnimator.combatActionHandler;
                 string skillId = combat != null ? combat.ResolveSkillIdForAnimation(snapshot) : snapshot.resolvedSkillId;
                 yield return playerAnimator.PlaySkillAnimationAndWait(skillId);
             }
 
             actionDispatcher?.Dispatch(singleResult);
 
-            if (snapshot.finalFunction == PointFunction.Attack && IsCurrentTargetDead())
-            {
-                yield return PlayTargetDeathAnimationAndWait();
+            // 目標倒下就結束這一筆。死亡動畫由 EnemyDead 自己在角色死亡時播放，這裡不用等。
+            if (combat != null && !combat.HasValidTarget())
                 break;
-            }
-            else if (snapshot.finalFunction == PointFunction.Skill && IsCurrentTargetDead())
-            {
-                yield return PlayTargetDeathAnimationAndWait();
-                break;
-            }
-
         }
 
+        combat?.EndStroke();
         IsPlaying = false;
-    }
-
-    private bool IsCurrentTargetDead()
-    {
-        GestureCombatActionHandler combat = playerAnimator.combatActionHandler;
-        return combat != null && combat.CurrentTarget != null && combat.CurrentTarget.IsDead;
-    }
-
-    private IEnumerator PlayTargetDeathAnimationAndWait()
-    {
-        GestureCombatActionHandler combat = playerAnimator.combatActionHandler;
-        if (combat == null || combat.CurrentTarget == null)
-            yield break;
-
-        EnemyDead enemyDead = combat.CurrentTarget.GetComponent<EnemyDead>();
-        if (enemyDead == null)
-            enemyDead = combat.CurrentTarget.GetComponentInParent<EnemyDead>();
-
-        if (enemyDead != null)
-            yield return enemyDead.PlayDeathAnimationAndWait();
     }
 }

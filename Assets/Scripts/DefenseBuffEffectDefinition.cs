@@ -12,12 +12,12 @@ public class DefenseBuffEffectDefinition : SkillEffectDefinition
             return;
         }
 
-        context.self.AddShield(defenseBonus);
+        int added = CombatActionResolver.GrantShield(context.self, defenseBonus);
         if (context.report != null)
         {
-            context.report.totalDefenseAdded += defenseBonus;
+            context.report.totalDefenseAdded += added;
         }
-        Debug.Log($"[技能效果] 防禦增益效果觸發，增加 {defenseBonus}。");
+        Debug.Log($"[技能效果] 防禦增益效果觸發，增加 {added}。");
     }
 
     public override string Describe(bool upgraded)

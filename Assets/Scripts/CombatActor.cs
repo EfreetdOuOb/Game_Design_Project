@@ -6,6 +6,7 @@ public class CombatActor : MonoBehaviour
 {
     public const string VulnerableDebuffId = "Vulnerable";
     public const string WeakDebuffId = "Weak";
+    public const string ParalysisDebuffId = "Paralysis";
     /// <summary>每一層易傷讓受到的傷害增加的比例</summary>
     public const float VulnerableBonusPerStack = 0.2f;
 
@@ -13,6 +14,7 @@ public class CombatActor : MonoBehaviour
     {
         public string debuffId;
         public int stacks;
+        /// <summary>剩餘回合；不會到期的狀態固定為 0</summary>
         public int remainingTurns;
     }
 
@@ -64,6 +66,32 @@ public class CombatActor : MonoBehaviour
         OnAttackBuffed?.Invoke(amount);
     }
 
+    /// <summary>
+    /// 這一筆手勢的出手倍率（傷害與護盾共用），由 <see cref="StrokeContext"/> 在一筆之內設定，平常是 1。
+    /// </summary>
+    public float ActionMultiplier { get; set; } = 1f;
+
+    /// <summary>本場戰鬥每一下攻擊額外增加的基礎傷害（磨刃），戰鬥開始時歸零</summary>
+    public int HitDamageBonus { get; private set; }
+
+    /// <summary>一個攻擊點實際打多少（還沒吃倍率），畫面上的數字用這個</summary>
+    public int AttackPointDamage => EffectiveAttackPower + HitDamageBonus;
+
+    public void AddHitDamageBonus(int amount, int cap)
+    {
+        int before = HitDamageBonus;
+        HitDamageBonus = Mathf.Max(before, Mathf.Min(cap, before + Mathf.Max(0, amount)));
+        if (HitDamageBonus > before)
+            OnHitDamageBonusGained?.Invoke(HitDamageBonus - before);
+    }
+
+    /// <summary>戰鬥開始時呼叫：清掉只在單場戰鬥有效的增益</summary>
+    public void ResetBattleBuffs()
+    {
+        HitDamageBonus = 0;
+        ActionMultiplier = 1f;
+    }
+
     // 有效攻擊／防禦 = 基礎數值 + 戰鬥中的強化 + 所有加成來源（技能升級、遺物…）。戰鬥結算一律用這兩個
     public int EffectiveAttackPower
     {
@@ -112,6 +140,16 @@ public class CombatActor : MonoBehaviour
     public event Action<int> OnShieldExpired;
     /// <summary>被施加 debuff：id、這次增加的層數、施加後剩餘回合</summary>
     public event Action<string, int, int> OnDebuffApplied;
+    /// <summary>每一下攻擊的傷害提高了多少（磨刃）</summary>
+    public event Action<int> OnHitDamageBonusGained;
+    /// <summary>自己打中別人一下（含被護盾擋掉的），帶結算結果</summary>
+    public event Action<DamageResult> OnHitDealt;
+
+    /// <summary>只給 DamageCalculator 呼叫：自己出手打中目標後通知外界。</summary>
+    public void NotifyHitDealt(DamageResult result)
+    {
+        OnHitDealt?.Invoke(result);
+    }
 
     /// <summary>只給 DamageCalculator 呼叫：傷害結算完成後通知外界。</summary>
     public void NotifyDamageResolved(DamageResult result)
@@ -192,6 +230,7 @@ public class CombatActor : MonoBehaviour
         currentHp = maxHp;
         shield = 0;
         attackBuff = 0;
+        ResetBattleBuffs();
         debuffs.Clear();
         regens.Clear();
     }
@@ -280,34 +319,47 @@ public class CombatActor : MonoBehaviour
             return;
         }
 
-        DebuffState state = null;
-        for (int i = 0; i < debuffs.Count; i++)
-        {
-            if (debuffs[i].debuffId == debuffId)
-            {
-                state = debuffs[i];
-                break;
-            }
-        }
+        StatusDefinition rule = CombatCatalog.GetStatus(debuffId);
+        DebuffState state = FindDebuff(debuffId);
+        int stacksBefore = state != null ? state.stacks : 0;
 
         if (state == null)
         {
             state = new DebuffState
             {
                 debuffId = debuffId,
-                stacks = Mathf.Max(1, stacks),
-                remainingTurns = Mathf.Max(1, durationTurns)
+                stacks = rule.ClampStacks(Mathf.Max(1, stacks)),
+                remainingTurns = rule.persistent ? 0 : Mathf.Max(1, durationTurns)
             };
             debuffs.Add(state);
         }
         else
         {
-            state.stacks += Mathf.Max(1, stacks);
-            state.remainingTurns = Mathf.Max(state.remainingTurns, durationTurns);
+            state.stacks = rule.ClampStacks(state.stacks + Mathf.Max(1, stacks));
+            if (!rule.persistent)
+                state.remainingTurns = Mathf.Max(state.remainingTurns, durationTurns);
         }
 
         Debug.Log($"[戰鬥] {actorId} 被施加 Debuff：{debuffId}，層數={state.stacks}，剩餘回合={state.remainingTurns}");
-        OnDebuffApplied?.Invoke(debuffId, Mathf.Max(1, stacks), state.remainingTurns);
+        OnDebuffApplied?.Invoke(debuffId, state.stacks - stacksBefore, state.remainingTurns);
+    }
+
+    public void RemoveDebuff(string debuffId)
+    {
+        DebuffState state = FindDebuff(debuffId);
+        if (state != null)
+            debuffs.Remove(state);
+    }
+
+    private DebuffState FindDebuff(string debuffId)
+    {
+        for (int i = 0; i < debuffs.Count; i++)
+        {
+            if (debuffs[i] != null && debuffs[i].debuffId == debuffId)
+                return debuffs[i];
+        }
+
+        return null;
     }
 
     public bool HasDebuff(string debuffId)
@@ -374,6 +426,9 @@ public class CombatActor : MonoBehaviour
     {
         for (int i = debuffs.Count - 1; i >= 0; i--)
         {
+            if (CombatCatalog.GetStatus(debuffs[i].debuffId).persistent)
+                continue;
+
             debuffs[i].remainingTurns--;
             if (debuffs[i].remainingTurns <= 0)
             {

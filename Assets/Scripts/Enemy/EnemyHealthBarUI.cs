@@ -5,12 +5,6 @@ using UnityEngine.UI;
 
 public class EnemyHealthBarUI : MonoBehaviour
 {
-    [Serializable]
-    public class DebuffIconEntry
-    {
-        public string debuffId;
-        public Sprite sprite;
-    }
 
     public CombatActor enemyActor;
     public Slider hpSlider;
@@ -25,7 +19,7 @@ public class EnemyHealthBarUI : MonoBehaviour
     [Header("Debuff display")]
     public Transform debuffContainer;
     public GameObject debuffSlotPrefab;
-    public List<DebuffIconEntry> debuffSprites = new List<DebuffIconEntry>();
+
     public int maxDebuffSlots = 6;
 
     public float smoothSpeed = 8f;
@@ -41,7 +35,7 @@ public class EnemyHealthBarUI : MonoBehaviour
         public string badge;
     }
 
-    /// <summary>暈眩（麻痺／韌性歸零）在狀態欄上用的 id；想換圖就在 debuffSprites 加一筆這個 id。</summary>
+    /// <summary>暈眩（麻痺／韌性歸零）在狀態欄上用的 id；想顯示圖示就建一個這個 id 的 StatusDefinition 資產。</summary>
     public const string StunDebuffId = "Stun";
 
     /// <summary>敵人攻擊力強化（強化招式）在狀態欄上用的 id；沒有回合限制，右下角顯示累積的攻擊增加量。</summary>
@@ -50,7 +44,7 @@ public class EnemyHealthBarUI : MonoBehaviour
     private readonly Dictionary<string, DebuffSlotView> debuffSlots = new Dictionary<string, DebuffSlotView>(StringComparer.Ordinal);
     private readonly List<DebuffDisplay> debuffDisplayBuffer = new List<DebuffDisplay>();
     private readonly HashSet<string> usedDebuffIds = new HashSet<string>(StringComparer.Ordinal);
-    private readonly Dictionary<string, Sprite> debuffSpriteLookup = new Dictionary<string, Sprite>(StringComparer.Ordinal);
+
     private string lastDebuffSignature = string.Empty;
 
     private void Start()
@@ -71,7 +65,7 @@ public class EnemyHealthBarUI : MonoBehaviour
         if (GetComponent<EnemyInfoTooltips>() == null)
             gameObject.AddComponent<EnemyInfoTooltips>();
 
-        RebuildDebuffSpriteLookup();
+
         RefreshImmediate();
     }
 
@@ -271,7 +265,14 @@ public class EnemyHealthBarUI : MonoBehaviour
                 if (state == null)
                     continue;
 
-                debuffDisplayBuffer.Add(new DebuffDisplay { id = state.debuffId, stacks = state.stacks, turns = state.remainingTurns });
+                debuffDisplayBuffer.Add(new DebuffDisplay
+                {
+                    id = state.debuffId,
+                    stacks = state.stacks,
+                    turns = state.remainingTurns,
+                    // 累積到滿才發作的狀態（麻痺）沒有回合數，右下角改顯示累積進度
+                    badge = ProgressBadge(state)
+                });
             }
         }
 
@@ -280,6 +281,12 @@ public class EnemyHealthBarUI : MonoBehaviour
 
         if (enemyActor.AttackBuff > 0)
             debuffDisplayBuffer.Add(new DebuffDisplay { id = AttackUpDebuffId, stacks = 1, turns = 0, badge = "+" + enemyActor.AttackBuff });
+    }
+
+    private static string ProgressBadge(CombatActor.DebuffState state)
+    {
+        StatusDefinition status = CombatCatalog.GetStatus(state.debuffId);
+        return status.persistent ? state.stacks + "/" + status.maxStacks : null;
     }
 
     // 每種狀態固定用同一個格子（用 id 對應），這樣其他狀態到期、格子順序變動時，不會讓留著的圖示重播進場動畫
@@ -291,8 +298,8 @@ public class EnemyHealthBarUI : MonoBehaviour
         for (int i = 0; i < shown; i++)
         {
             DebuffDisplay display = debuffDisplayBuffer[i];
-            // 沒有設定圖示的狀態（例如暈眩、強化）不佔狀態列，只靠特效表現；之後在 debuffSprites 加圖就會自動出現
-            Sprite sprite = GetDebuffSprite(display.id);
+            // 沒有設定圖示的狀態（例如暈眩、強化）不佔狀態列，只靠特效表現；之後在狀態資產放圖就會自動出現
+            Sprite sprite = CombatCatalog.GetStatus(display.id).icon;
             if (sprite == null)
                 continue;
 
@@ -373,31 +380,5 @@ public class EnemyHealthBarUI : MonoBehaviour
         }
 
         return builder.ToString();
-    }
-
-    private Sprite GetDebuffSprite(string debuffId)
-    {
-        if (string.IsNullOrEmpty(debuffId))
-        {
-            return null;
-        }
-
-        debuffSpriteLookup.TryGetValue(debuffId, out Sprite sprite);
-        return sprite;
-    }
-
-    private void RebuildDebuffSpriteLookup()
-    {
-        debuffSpriteLookup.Clear();
-        for (int i = 0; i < debuffSprites.Count; i++)
-        {
-            var entry = debuffSprites[i];
-            if (entry == null || string.IsNullOrEmpty(entry.debuffId))
-            {
-                continue;
-            }
-
-            debuffSpriteLookup[entry.debuffId] = entry.sprite;
-        }
     }
 }

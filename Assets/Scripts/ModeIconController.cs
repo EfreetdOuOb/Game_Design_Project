@@ -22,9 +22,6 @@ public class ModeSwitchImageController : MonoBehaviour
     public ui_thread uiThread;  // UI绘制线程控制器
     public GestureActionRouter gestureRouter;  // 手势路由器（获取技能）
     
-    [Header("▶ 技能字典")]
-    public SkillDefinition[] 所有技能 = new SkillDefinition[0];  // 技能列表（直接在Inspector中指派）
-    
     #endregion
 
     #region ========== 常量定义 ==========
@@ -42,7 +39,7 @@ public class ModeSwitchImageController : MonoBehaviour
     private HashSet<int> usedAttackPoints = new HashSet<int>();  // 已使用过的攻击点位（需要固定）
     private List<int> previousPointIds = new List<int>();  // 上一帧的点位列表（用于历史追踪）
     private bool isDefenseMode = false;  // 当前是否为防御模式
-    private Dictionary<string, Sprite> 技能图片缓存 = new Dictionary<string, Sprite>();  // 技能ID -> 图片的缓存
+    private readonly Text[] skillNameLabels = new Text[4];  // 沒有圖示的技能，用文字顯示名稱
     
     #endregion
 
@@ -108,11 +105,6 @@ public class ModeSwitchImageController : MonoBehaviour
         {
             Debug.LogWarning("[模式切换控制器] gestureRouter 未指派！技能显示功能将不可用");
         }
-
-        if (所有技能 == null || 所有技能.Length == 0)
-        {
-            //Debug.LogWarning("[模式切换控制器] 所有技能 未在Inspector中指派！");
-        }
     }
 
     /// <summary>
@@ -123,7 +115,6 @@ public class ModeSwitchImageController : MonoBehaviour
         isDefenseMode = false;
         usedAttackPoints.Clear();
         previousPointIds.Clear();
-        技能图片缓存.Clear();
         刷新所有Image();
     }
 
@@ -197,19 +188,60 @@ public class ModeSwitchImageController : MonoBehaviour
         {
             if (skillImages[i] == null) continue;
 
-            string 技能ID = 技能列表[i];
-            
-            // 获取技能对象和对应的图片
-            if (获取技能图片(技能ID, out Sprite 技能精灵))
-            {
-                skillImages[i].sprite = 技能精灵;
-                //Debug.Log($"[技能显示] 点 {5 + i}：{技能ID}");
-            }
-            else
-            {
-                skillImages[i].sprite = null;
-            }
+            // 圖片與名稱都直接取自技能資產，新增技能不用在這裡登記
+            SkillDefinition 技能 = CombatCatalog.FindSkill(技能列表[i]);
+            skillImages[i].sprite = 技能 != null ? 技能.icon : null;
+            显示技能名称(i, 技能 != null && 技能.icon == null ? 技能.displayName : null);
         }
+    }
+
+    /// <summary>
+    /// 技能還沒有圖示時，點位上改顯示技能名稱（空的 Image 會變成白色方塊，所以把圖隱藏、只留文字）。
+    /// 圖片仍保留原本的射線偵測，手勢照樣連得到。skillName 傳 null = 有圖，正常顯示。
+    /// </summary>
+    private void 显示技能名称(int index, string skillName)
+    {
+        bool showName = !string.IsNullOrEmpty(skillName);
+        skillImages[index].canvasRenderer.SetAlpha(skillImages[index].sprite != null ? 1f : 0f);
+
+        if (skillNameLabels[index] == null)
+        {
+            if (!showName)
+                return;
+            skillNameLabels[index] = 建立技能名称文字(skillImages[index]);
+        }
+
+        Text label = skillNameLabels[index];
+        if (label.enabled != showName)
+            label.enabled = showName;
+        if (showName && label.text != skillName)
+            label.text = skillName;
+    }
+
+    private static Text 建立技能名称文字(Image image)
+    {
+        GameObject go = new GameObject("SkillName", typeof(RectTransform), typeof(Text), typeof(Outline));
+        go.layer = image.gameObject.layer;
+        RectTransform rect = (RectTransform)go.transform;
+        rect.SetParent(image.transform, false);
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = Vector2.zero;
+        rect.offsetMax = Vector2.zero;
+
+        Text label = go.GetComponent<Text>();
+        label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        label.fontSize = Mathf.RoundToInt(((RectTransform)image.transform).rect.height * 0.32f);
+        label.fontStyle = FontStyle.Bold;
+        label.alignment = TextAnchor.MiddleCenter;
+        label.horizontalOverflow = HorizontalWrapMode.Overflow;
+        label.verticalOverflow = VerticalWrapMode.Overflow;
+        label.raycastTarget = false;
+
+        Outline outline = go.GetComponent<Outline>();
+        outline.effectColor = new Color(0f, 0f, 0f, 0.95f);
+        outline.effectDistance = new Vector2(2f, -2f);
+        return label;
     }
     
     #endregion
@@ -283,70 +315,6 @@ public class ModeSwitchImageController : MonoBehaviour
     
     #endregion
 
-    #region ========== 技能管理 ==========
-    
-    /// <summary>
-    /// 根据技能 ID 获取技能的图片
-    /// </summary>
-    private bool 获取技能图片(string 技能ID, out Sprite 技能精灵)
-    {
-        技能精灵 = null;
-
-        if (string.IsNullOrEmpty(技能ID))
-        {
-            return false;
-        }
-
-        // 检查缓存中是否已有
-        if (技能图片缓存.ContainsKey(技能ID))
-        {
-            技能精灵 = 技能图片缓存[技能ID];
-            return 技能精灵 != null;
-        }
-
-        // 检查是否指派了技能
-        if (所有技能 == null || 所有技能.Length == 0)
-        {
-            //Debug.LogWarning("[技能显示] 未在Inspector中指派任何技能！");
-            return false;
-        }
-
-        //Debug.Log($"[技能显示] 已加载 {所有技能.Length} 个技能，正在查找技能 ID: {技能ID}");
-
-        // 在指派的技能中查找匹配的 skillId
-        foreach (SkillDefinition 技能 in 所有技能)
-        {
-            if (技能 == null)
-            {
-                //Debug.LogWarning("[技能显示] 发现空的技能对象！");
-                continue;
-            }
-
-            // 缓存此技能以加快查询
-            if (!string.IsNullOrEmpty(技能.skillId))
-            {
-                if (!技能图片缓存.ContainsKey(技能.skillId))
-                {
-                    技能图片缓存[技能.skillId] = 技能.icon;
-                }
-            }
-
-            // 检查是否是要找的技能
-            if (技能.skillId == 技能ID)
-            {
-                技能精灵 = 技能.icon;
-                //Debug.Log($"[技能显示] 成功找到技能: {技能ID}，icon: {(技能精灵 != null ? 技能精灵.name : "null")}");
-                return 技能精灵 != null;
-            }
-        }
-
-        //Debug.LogWarning($"[技能显示] 找不到技能 ID: {技能ID}");
-        //Debug.Log($"[技能显示] 已有的技能 ID 列表: {string.Join(", ", System.Linq.Enumerable.Select(所有技能, t => t?.skillId))}");
-        return false;
-    }
-    
-    #endregion
-
     #region ========== 点位记录 ==========
     
     /// <summary>
@@ -396,7 +364,6 @@ public class ModeSwitchImageController : MonoBehaviour
     {
         usedAttackPoints.Clear();
         previousPointIds.Clear();
-        技能图片缓存.Clear();
         isDefenseMode = false;
         刷新所有Image();
         

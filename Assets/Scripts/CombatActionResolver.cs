@@ -25,8 +25,17 @@ public static class CombatActionResolver
         if (defender == null || times <= 0)
             return 0;
 
-        int total = defender.EffectiveDefensePower * times;
-        defender.AddShield(total);
+        return GrantShield(defender, defender.EffectiveDefensePower * times);
+    }
+
+    /// <summary>給自己護盾（防禦點、技能共用），會吃這一筆的出手倍率；回傳實際增加的量。</summary>
+    public static int GrantShield(CombatActor actor, int amount)
+    {
+        if (actor == null || amount <= 0)
+            return 0;
+
+        int total = Mathf.RoundToInt(amount * actor.ActionMultiplier);
+        actor.AddShield(total);
         return total;
     }
 }

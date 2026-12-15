@@ -44,7 +44,7 @@ public class GesturePointValueLabels : MonoBehaviour
 
             if (image.sprite != null && image.sprite == controller.attackSprite)
             {
-                labels[i].text = player.EffectiveAttackPower.ToString();
+                labels[i].text = player.AttackPointDamage.ToString();
                 labels[i].color = CombatPalette.Damage;
             }
             else if (image.sprite != null && image.sprite == controller.defenseSprite)
