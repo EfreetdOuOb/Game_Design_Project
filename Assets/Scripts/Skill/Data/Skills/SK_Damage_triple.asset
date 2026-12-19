@@ -14,9 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DamageSkillDefinition
   skillId: "\u4E09\u9023\u523A"
   displayName: "\u4E09\u9023\u523A"
-  icon: {fileID: 0}
-  description: "\u9020\u6210 {\u50B7\u5BB3} \u9EDE\u50B7\u5BB3 {\u653B\u64CA\u6B21\u6578} \u6B21\u3002\n\u76EE\u6A19\u5012\u4E0B\u6642\uFF0C\u5269\u4E0B\u7684\u653B\u64CA\u6703\u6253\u5411\u4E0B\u4E00\u500B\u6575\u4EBA\u3002"
-  upgradedDescription: ""
+  icon: {fileID: -755561857, guid: 9685dfce8a83af54aa2e7841a37883c7, type: 3}
+  description: "\u9020\u6210 {\u50B7\u5BB3} \u9EDE\u50B7\u5BB3 {\u653B\u64CA\u6B21\u6578}
+    \u6B21\u3002\n\u76EE\u6A19\u5012\u4E0B\u6642\uFF0C\u5269\u4E0B\u7684\u653B\u64CA\u6703\u6253\u5411\u4E0B\u4E00\u500B\u6575\u4EBA\u3002"
+  upgradedDescription: 
   animationStateName: "\u96D9\u64CA"
   castEffectTarget: 1
   castEffect:
@@ -24,6 +25,8 @@ MonoBehaviour:
     lifetime: 1.7
     localPositionOffset: {x: 0, y: 0, z: 0}
     localEulerAnglesOffset: {x: 0, y: 0, z: 0}
+  useMultipleAnimationStages: 0
+  animationStages: []
   archetype: 4
   role: 1
   designPurpose: "\u6C92\u6709\u78E8\u5203\u6642\u6BD4\u96D9\u64CA\u5DEE\u4E00\u9EDE\uFF0C\u78E8\u5203\u5F8C\u53CD\u904E\u4F86\u8D0F\uFF0C\u5169\u62DB\u5F37\u5F31\u6703\u96A8\u69CB\u7BC9\u7FFB\u8F49\u3002\u591A\u6575\u6642\u5269\u4E0B\u7684\u653B\u64CA\u6703\u8F49\u5411\uFF0C\u4E0D\u6D6A\u8CBB\u3002"

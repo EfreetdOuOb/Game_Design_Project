@@ -6133,7 +6133,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 21851019713912, guid: 32933eb4ac983104bb40b72fd3d1fa63, type: 3}
       propertyPath: m_AnchoredPosition.x
-      value: -62.571
+      value: -62.571045
       objectReference: {fileID: 0}
     - target: {fileID: 21851019713912, guid: 32933eb4ac983104bb40b72fd3d1fa63, type: 3}
       propertyPath: m_AnchoredPosition.y
@@ -6704,7 +6704,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: -1498796953, guid: 488f1eee5d812d4438800be051697cf1, type: 3}
+  m_Sprite: {fileID: 1266621723, guid: 025d6776b0685784ea81fcf3879cf93e, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -10009,7 +10009,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 199.07858, y: -0.9}
+  m_AnchoredPosition: {x: 246, y: -0.9}
   m_SizeDelta: {x: 344.1097, y: 31.072}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &988808370
@@ -13585,7 +13585,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 426.1, y: -0.8999878}
+  m_AnchoredPosition: {x: 473.02142, y: -0.8999878}
   m_SizeDelta: {x: 51.9288, y: 31.072}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1362121038
@@ -19228,7 +19228,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 0.6886792, g: 0.6886792, b: 0.6886792, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1

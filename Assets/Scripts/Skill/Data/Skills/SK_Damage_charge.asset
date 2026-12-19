@@ -14,9 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DamageSkillDefinition
   skillId: "\u84C4\u52E2"
   displayName: "\u84C4\u52E2"
-  icon: {fileID: 0}
-  description: "\u9020\u6210 {\u50B7\u5BB3} \u9EDE\u50B7\u5BB3\u3002\n\u5728\u8F49\u63DB\u9EDE\u4E4B\u524D\u4F7F\u7528\uFF1A\u9019\u4E00\u7B46\u7D93\u904E\u8F49\u63DB\u9EDE\u5F8C\uFF0C\u50B7\u5BB3\u548C\u8B77\u76FE\u589E\u52A0 {\u84C4\u52E2\u52A0\u6210}\u3002"
-  upgradedDescription: ""
+  icon: {fileID: 1208199037, guid: c4a10bb26e46c3c41a9ea6d67cc6d0c8, type: 3}
+  description: "\u9020\u6210 {\u50B7\u5BB3} \u9EDE\u50B7\u5BB3\u3002\n\u5728\u8F49\u63DB\u9EDE\u4E4B\u524D\u4F7F\u7528\uFF1A\u9019\u4E00\u7B46\u7D93\u904E\u8F49\u63DB\u9EDE\u5F8C\uFF0C\u50B7\u5BB3\u548C\u8B77\u76FE\u589E\u52A0
+    {\u84C4\u52E2\u52A0\u6210}\u3002"
+  upgradedDescription: 
   animationStateName: debuff
   castEffectTarget: 1
   castEffect:
@@ -24,6 +25,8 @@ MonoBehaviour:
     lifetime: 1.7
     localPositionOffset: {x: 0, y: 0, z: 0}
     localEulerAnglesOffset: {x: 0, y: 0, z: 0}
+  useMultipleAnimationStages: 0
+  animationStages: []
   archetype: 32
   role: 0
   designPurpose: "\u628A\u300C\u904E\u4E2D\u5FC3\u300D\u5F9E\u63DB\u6210\u9632\u79A6\u8B8A\u6210\u5F15\u7206\u9EDE\uFF1A\u6562\u5148\u5728\u524D\u9762\u82B1
