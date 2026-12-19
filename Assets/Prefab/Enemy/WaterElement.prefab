@@ -1247,7 +1247,9 @@ MonoBehaviour:
     attackPowerIncrease: 0
     damageMultiplier: 1
     hitCount: 1
-    hitAnimationStateNames: []
+    hitAnimationStateNames:
+    - "\u653B\u64CA-1"
+    finishAnimationStateName: "\u653B\u64CA-2"
   - actionType: 1
     animationStateName: "\u56DE\u8840"
     animationDuration: 0.3
@@ -1257,6 +1259,7 @@ MonoBehaviour:
     damageMultiplier: 1
     hitCount: 1
     hitAnimationStateNames: []
+    finishAnimationStateName: 
   - actionType: 4
     animationStateName: "\u56DE\u8840"
     animationDuration: 0.3
@@ -1266,6 +1269,7 @@ MonoBehaviour:
     damageMultiplier: 1
     hitCount: 1
     hitAnimationStateNames: []
+    finishAnimationStateName: 
   canPlaceBomb: 0
   bombPlacementChance: 0
   bombInitialTurns: 2
@@ -1306,11 +1310,6 @@ MonoBehaviour:
   protectIntent: {fileID: 6029969600773433937}
   debuffContainer: {fileID: 6396283427942256247}
   debuffSlotPrefab: {fileID: 5477580273698351961, guid: 7add07ebf0ccbf249bf02a2308eee8f1, type: 3}
-  debuffSprites:
-  - debuffId: Vulnerable
-    sprite: {fileID: -1708121119, guid: 6049020b2cab69f4e816d272cdf7a150, type: 3}
-  - debuffId: Weak
-    sprite: {fileID: -206022845, guid: 374e605cd0d15214fb443e58beb20d6d, type: 3}
   maxDebuffSlots: 6
   smoothSpeed: 100
 --- !u!114 &4769224476888689624
@@ -1443,7 +1442,6 @@ MonoBehaviour:
       lifetime: 2
       localPositionOffset: {x: 0, y: 0, z: 0}
       localEulerAnglesOffset: {x: 0, y: 0, z: 0}
-    skillEffects: []
     actionEffects: []
   enemyEffects:
     attackEffect:
@@ -1461,7 +1459,6 @@ MonoBehaviour:
       lifetime: 1
       localPositionOffset: {x: 0, y: 0, z: 0}
       localEulerAnglesOffset: {x: 0, y: 0, z: 0}
-    skillEffects: []
     actionEffects:
     - actionType: 0
       effect:
@@ -1482,6 +1479,7 @@ MonoBehaviour:
         localPositionOffset: {x: 0, y: 0, z: 0}
         localEulerAnglesOffset: {x: 0, y: 0, z: 0}
   effectSpawnPoint: {fileID: 226446587715912570}
+  attackEffectGap: 0.5
 --- !u!95 &6180156038178003200 stripped
 Animator:
   m_CorrespondingSourceObject: {fileID: 5866666021909216657, guid: 19e5e26e43c5e8943b618f7b4b001ed7, type: 3}

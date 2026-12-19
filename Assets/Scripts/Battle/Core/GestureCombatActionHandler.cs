@@ -8,6 +8,13 @@ using UnityEngine;
 /// </summary>
 public class GestureCombatActionHandler : MonoBehaviour, IGestureActionHandler
 {
+    public sealed class StagedSkillAnimationExecution
+    {
+        internal DamageSkillDefinition skill;
+        internal DamageSkillDefinition.AnimationExecution damageExecution;
+        internal SkillExecutionReport report;
+    }
+
     [Header("Dependencies")]
     public CombatActor self;
     public CombatActor target;
@@ -171,6 +178,11 @@ public class GestureCombatActionHandler : MonoBehaviour, IGestureActionHandler
 
     public void OnGestureResolved(GestureResult result)
     {
+        OnGestureResolved(result, null);
+    }
+
+    private void OnGestureResolved(GestureResult result, SkillExecutionReport stagedSkillReport)
+    {
         if (result == null)
             return;
 
@@ -199,7 +211,7 @@ public class GestureCombatActionHandler : MonoBehaviour, IGestureActionHandler
         int totalAttackDamage = ExecuteAttack(attackCount);
         int totalDefenseAdded = ExecuteDefense(defenseCount);
         AccumulateAttackPointsAndApplyPoise(attackCount);
-        SkillExecutionReport skillReport = ExecuteSkill(result, skillCount);
+        SkillExecutionReport skillReport = stagedSkillReport ?? ExecuteSkill(result, skillCount);
 
         LogTurnSummary(result, attackCount, defenseCount, skillCount, totalAttackDamage, totalDefenseAdded, skillReport);
 
@@ -210,6 +222,40 @@ public class GestureCombatActionHandler : MonoBehaviour, IGestureActionHandler
             else
                 CombatUI.Instance?.AppendBattleLog("玩家有攻擊點，但目前沒有可攻擊的敵人");
         }
+    }
+
+    public StagedSkillAnimationExecution BeginStagedSkillAnimation(string skillId, GestureResult result)
+    {
+        if (string.IsNullOrEmpty(skillId) || result == null)
+            return null;
+
+        DamageSkillDefinition skill = CombatCatalog.FindSkill(skillId) as DamageSkillDefinition;
+        if (skill == null)
+            return null;
+
+        SkillExecutionReport report = new SkillExecutionReport();
+        SkillExecutionContext context = CreateSkillExecutionContext(skillId, result, report);
+        return new StagedSkillAnimationExecution
+        {
+            skill = skill,
+            report = report,
+            damageExecution = skill.BeginAnimationExecution(context)
+        };
+    }
+
+    public void ApplyStagedSkillAnimationDamage(StagedSkillAnimationExecution execution)
+    {
+        if (execution != null)
+            execution.skill.ExecuteAnimationDamageHit(execution.damageExecution);
+    }
+
+    public void CompleteStagedSkillAnimation(StagedSkillAnimationExecution execution, GestureResult result)
+    {
+        if (execution == null || result == null)
+            return;
+
+        execution.skill.CompleteAnimationExecution(execution.damageExecution);
+        OnGestureResolved(result, execution.report);
     }
 
     private int ExecuteAttack(int attackCount)
@@ -305,8 +351,15 @@ public class GestureCombatActionHandler : MonoBehaviour, IGestureActionHandler
             return report;
         }
 
+        SkillExecutionContext context = CreateSkillExecutionContext(skillId, result, report);
+        skill.Execute(context);
+        return report;
+    }
+
+    private SkillExecutionContext CreateSkillExecutionContext(string skillId, GestureResult result, SkillExecutionReport report)
+    {
         CombatTargetQuery.CollectAliveEnemies(aliveEnemies);
-        SkillExecutionContext context = new SkillExecutionContext
+        return new SkillExecutionContext
         {
             self = self,
             target = target,
@@ -316,9 +369,6 @@ public class GestureCombatActionHandler : MonoBehaviour, IGestureActionHandler
             allEnemies = aliveEnemies,
             stroke = activeStroke
         };
-
-        skill.Execute(context);
-        return report;
     }
 
 

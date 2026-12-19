@@ -7,6 +7,11 @@ public class GestureActionDispatcher : MonoBehaviour
 
     public void Dispatch(GestureResult result)
     {
+        DispatchExcept(result, null);
+    }
+
+    public void DispatchExcept(GestureResult result, MonoBehaviour excludedHandler)
+    {
         if (result == null || result.resolvedFunction == PointFunction.None)
         {
             return;
@@ -14,6 +19,9 @@ public class GestureActionDispatcher : MonoBehaviour
 
         for (int i = 0; i < actionHandlers.Count; i++)
         {
+            if (actionHandlers[i] == excludedHandler)
+                continue;
+
             IGestureActionHandler handler = actionHandlers[i] as IGestureActionHandler;
             if (handler == null)
             {

@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 public class PlayerAnimator : MonoBehaviour
 {
@@ -8,8 +9,12 @@ public class PlayerAnimator : MonoBehaviour
     [Tooltip("技能動畫設定在各個技能資產的「演出」欄位；技能沒有指定時播這個")]
     public string defaultSkillAnimationStateName = "try";
     [Header("Basic Animations")]
-    public string attackAnimationStateName = "rig|攻擊";
-    public string defenseAnimationStateName = "";
+    [FormerlySerializedAs("attackAnimationStateName")]
+    public string attackFirstAnimationStateName = "Attack1";
+    public string attackSecondAnimationStateName = "Attack2";
+    [FormerlySerializedAs("defenseAnimationStateName")]
+    public string defenseFirstAnimationStateName = "上盾1";
+    public string defenseSecondAnimationStateName = "上盾2";
     public string hitAnimationStateName = "Hit";
     public string idleAnimationStateName = "rig|idle";
     public GestureCombatActionHandler combatActionHandler;
@@ -79,32 +84,21 @@ public class PlayerAnimator : MonoBehaviour
 
     public IEnumerator PlayAttackAnimationAndWait()
     {
+        yield return PlayAttackFirstStageAndWait();
+        yield return PlayAttackSecondStageAndWait();
+    }
+
+    public IEnumerator PlayAttackFirstStageAndWait()
+    {
         if (effectVFX != null)
             effectVFX.PlayAttackEffect(CurrentEnemy);
 
-        if (animator == null || !animator.isActiveAndEnabled)
-            yield break;
+        yield return PlayAnimationStateAndWait(attackFirstAnimationStateName, attackAnimationDuration);
+    }
 
-        if (!string.IsNullOrEmpty(attackAnimationStateName))
-        {
-            animator.Play(attackAnimationStateName, 0, 0f);
-            yield return null;
-
-            AnimatorStateInfo state = animator.GetCurrentAnimatorStateInfo(0);
-            if (state.IsName(attackAnimationStateName) && state.length > 0f)
-            {
-                yield return new WaitForSeconds(state.length);
-            }
-            else
-            {
-                yield return new WaitForSeconds(attackAnimationDuration);
-            }
-
-            PlayIdleAnimation();
-            yield break;
-        }
-
-        yield return new WaitForSeconds(attackAnimationDuration);
+    public IEnumerator PlayAttackSecondStageAndWait()
+    {
+        yield return PlayAnimationStateAndWait(attackSecondAnimationStateName, attackAnimationDuration);
         PlayIdleAnimation();
     }
 
@@ -123,32 +117,21 @@ public class PlayerAnimator : MonoBehaviour
 
     public IEnumerator PlayDefenseAnimationAndWait()
     {
+        yield return PlayDefenseFirstStageAndWait();
+        yield return PlayDefenseSecondStageAndWait();
+    }
+
+    public IEnumerator PlayDefenseFirstStageAndWait()
+    {
         if (effectVFX != null)
             effectVFX.PlayDefenseEffect();
 
-        if (animator == null || !animator.isActiveAndEnabled)
-            yield break;
+        yield return PlayAnimationStateAndWait(defenseFirstAnimationStateName, defenseAnimationDuration);
+    }
 
-        if (!string.IsNullOrEmpty(defenseAnimationStateName))
-        {
-            animator.Play(defenseAnimationStateName, 0, 0f);
-            yield return null;
-
-            AnimatorStateInfo state = animator.GetCurrentAnimatorStateInfo(0);
-            if (state.IsName(defenseAnimationStateName) && state.length > 0f)
-            {
-                yield return new WaitForSeconds(state.length);
-            }
-            else
-            {
-                yield return new WaitForSeconds(defenseAnimationDuration);
-            }
-
-            PlayIdleAnimation();
-            yield break;
-        }
-
-        yield return new WaitForSeconds(defenseAnimationDuration);
+    public IEnumerator PlayDefenseSecondStageAndWait()
+    {
+        yield return PlayAnimationStateAndWait(defenseSecondAnimationStateName, defenseAnimationDuration);
         PlayIdleAnimation();
     }
 
@@ -184,6 +167,31 @@ public class PlayerAnimator : MonoBehaviour
         PlayIdleAnimation();
     }
 
+    public IEnumerator PlaySkillAnimationStageAndWait(
+        SkillDefinition skill,
+        SkillDefinition.AnimationStage stage,
+        bool isFirstStage)
+    {
+        if (skill == null || stage == null)
+            yield break;
+
+        if (isFirstStage && effectVFX != null)
+            effectVFX.PlaySkillEffect(skill, CurrentEnemy);
+
+        string stateName = string.IsNullOrEmpty(stage.animationStateName)
+            ? skill.animationStateName
+            : stage.animationStateName;
+        if (string.IsNullOrEmpty(stateName))
+            stateName = defaultSkillAnimationStateName;
+
+        yield return PlayAnimationStateAndWait(stateName, skillAnimationDuration);
+    }
+
+    public void FinishSkillAnimation()
+    {
+        PlayIdleAnimation();
+    }
+
     private Transform CurrentEnemy => combatActionHandler != null && combatActionHandler.CurrentTarget != null
         ? combatActionHandler.CurrentTarget.transform
         : null;
@@ -194,6 +202,27 @@ public class PlayerAnimator : MonoBehaviour
             return;
 
         animator.Play(idleAnimationStateName, 0, 0f);
+    }
+
+    private IEnumerator PlayAnimationStateAndWait(string stateName, float fallbackDuration)
+    {
+        if (animator == null || !animator.isActiveAndEnabled)
+            yield break;
+
+        if (!string.IsNullOrEmpty(stateName))
+        {
+            animator.Play(stateName, 0, 0f);
+            yield return null;
+
+            AnimatorStateInfo state = animator.GetCurrentAnimatorStateInfo(0);
+            if (state.IsName(stateName) && state.length > 0f)
+            {
+                yield return new WaitForSeconds(state.length);
+                yield break;
+            }
+        }
+
+        yield return new WaitForSeconds(fallbackDuration);
     }
 
     private void HandleDamaged(int damage)

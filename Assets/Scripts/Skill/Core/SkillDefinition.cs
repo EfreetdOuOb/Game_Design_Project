@@ -28,6 +28,13 @@ public class SkillExecutionReport
 
 public abstract class SkillDefinition : ScriptableObject
 {
+    [System.Serializable]
+    public class AnimationStage
+    {
+        public string animationStateName;
+        public bool dealDamageAtEnd;
+    }
+
     public string skillId;
     public string displayName;
 
@@ -47,6 +54,10 @@ public abstract class SkillDefinition : ScriptableObject
     public EffectVFX.SkillEffectTarget castEffectTarget = EffectVFX.SkillEffectTarget.Enemy;
     [Tooltip("施放特效；不放 prefab 就沒有")]
     public EffectVFX.EffectPrefab castEffect = new EffectVFX.EffectPrefab();
+    [Tooltip("啟用時依序播放下方多段動畫；需至少兩段且每段都設定動畫狀態名稱。")]
+    public bool useMultipleAnimationStages;
+    [Tooltip("每段動畫可選擇是否在結束時造成一次技能傷害。")]
+    public List<AnimationStage> animationStages = new List<AnimationStage>();
 
     [Header("流派設計（開發用，不會顯示在遊戲裡）")]
     [Tooltip("所屬流派（可多選），影響獎勵出現的機率。不選 = 不會出現在隨機獎勵裡。")]

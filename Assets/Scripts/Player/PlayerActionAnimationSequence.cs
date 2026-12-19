@@ -50,18 +50,57 @@ public class PlayerActionAnimationSequence : MonoBehaviour
                 pointSnapshots = new System.Collections.Generic.List<GesturePointSnapshot> { snapshot }
             };
 
-            if (snapshot.finalFunction == PointFunction.Attack ||
-                snapshot.finalFunction == PointFunction.Defense)
+            if (snapshot.finalFunction == PointFunction.Attack)
             {
-                yield return playerAnimator.PlayActionAnimationAndWait(snapshot);
+                yield return playerAnimator.PlayAttackFirstStageAndWait();
+                actionDispatcher?.Dispatch(singleResult);
+                yield return playerAnimator.PlayAttackSecondStageAndWait();
+            }
+            else if (snapshot.finalFunction == PointFunction.Defense)
+            {
+                yield return playerAnimator.PlayDefenseFirstStageAndWait();
+                actionDispatcher?.Dispatch(singleResult);
+                yield return playerAnimator.PlayDefenseSecondStageAndWait();
             }
             else if (snapshot.finalFunction == PointFunction.Skill)
             {
                 string skillId = combat != null ? combat.ResolveSkillIdForAnimation(snapshot) : snapshot.resolvedSkillId;
-                yield return playerAnimator.PlaySkillAnimationAndWait(skillId);
-            }
+                SkillDefinition skill = CombatCatalog.FindSkill(skillId);
+                if (combat != null && skill is DamageSkillDefinition && HasConfiguredAnimationStages(skill))
+                {
+                    GestureCombatActionHandler.StagedSkillAnimationExecution stagedExecution =
+                        combat.BeginStagedSkillAnimation(skillId, singleResult);
 
-            actionDispatcher?.Dispatch(singleResult);
+                    if (stagedExecution != null)
+                    {
+                        for (int stageIndex = 0; stageIndex < skill.animationStages.Count; stageIndex++)
+                        {
+                            SkillDefinition.AnimationStage stage = skill.animationStages[stageIndex];
+                            yield return playerAnimator.PlaySkillAnimationStageAndWait(
+                                skill,
+                                stage,
+                                stageIndex == 0);
+
+                            if (stage.dealDamageAtEnd)
+                                combat.ApplyStagedSkillAnimationDamage(stagedExecution);
+                        }
+
+                        combat.CompleteStagedSkillAnimation(stagedExecution, singleResult);
+                        actionDispatcher?.DispatchExcept(singleResult, combat);
+                        playerAnimator.FinishSkillAnimation();
+                    }
+                    else
+                    {
+                        yield return playerAnimator.PlaySkillAnimationAndWait(skillId);
+                        actionDispatcher?.Dispatch(singleResult);
+                    }
+                }
+                else
+                {
+                    yield return playerAnimator.PlaySkillAnimationAndWait(skillId);
+                    actionDispatcher?.Dispatch(singleResult);
+                }
+            }
 
             // 目標倒下：還有其他敵人就等牠走上來、這一筆繼續；全部倒下才結束。
             // 死亡動畫由 EnemyDead 自己在角色死亡時播放，這裡不用等。
@@ -79,5 +118,19 @@ public class PlayerActionAnimationSequence : MonoBehaviour
 
         combat?.EndStroke();
         IsPlaying = false;
+    }
+
+    private static bool HasConfiguredAnimationStages(SkillDefinition skill)
+    {
+        if (skill == null || !skill.useMultipleAnimationStages || skill.animationStages == null || skill.animationStages.Count < 2)
+            return false;
+
+        for (int i = 0; i < skill.animationStages.Count; i++)
+        {
+            if (skill.animationStages[i] == null || string.IsNullOrEmpty(skill.animationStages[i].animationStateName))
+                return false;
+        }
+
+        return true;
     }
 }

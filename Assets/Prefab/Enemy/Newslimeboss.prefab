@@ -1265,7 +1265,9 @@ MonoBehaviour:
     attackPowerIncrease: 0
     damageMultiplier: 1
     hitCount: 1
-    hitAnimationStateNames: []
+    hitAnimationStateNames:
+    - "\u653B\u64CA-1"
+    finishAnimationStateName: "\u653B\u64CA-2"
   - actionType: 1
     animationStateName: 1
     animationDuration: 0.3
@@ -1275,6 +1277,7 @@ MonoBehaviour:
     damageMultiplier: 1
     hitCount: 1
     hitAnimationStateNames: []
+    finishAnimationStateName: 
   canPlaceBomb: 1
   bombPlacementChance: 0.5
   bombInitialTurns: 3
@@ -1332,11 +1335,6 @@ MonoBehaviour:
   protectIntent: {fileID: 157939724132707781}
   debuffContainer: {fileID: 6625112883710793123}
   debuffSlotPrefab: {fileID: 5477580273698351961, guid: 7add07ebf0ccbf249bf02a2308eee8f1, type: 3}
-  debuffSprites:
-  - debuffId: Vulnerable
-    sprite: {fileID: -1708121119, guid: 6049020b2cab69f4e816d272cdf7a150, type: 3}
-  - debuffId: Weak
-    sprite: {fileID: -206022845, guid: 374e605cd0d15214fb443e58beb20d6d, type: 3}
   maxDebuffSlots: 6
   smoothSpeed: 100
 --- !u!114 &9126553737628740528
@@ -1440,7 +1438,6 @@ MonoBehaviour:
       lifetime: 2
       localPositionOffset: {x: 0, y: 0, z: 0}
       localEulerAnglesOffset: {x: 0, y: 0, z: 0}
-    skillEffects: []
     actionEffects: []
   enemyEffects:
     attackEffect:
@@ -1458,7 +1455,6 @@ MonoBehaviour:
       lifetime: 1
       localPositionOffset: {x: 0, y: 0, z: 0}
       localEulerAnglesOffset: {x: 0, y: 0, z: 0}
-    skillEffects: []
     actionEffects:
     - actionType: 1
       effect:
@@ -1467,6 +1463,7 @@ MonoBehaviour:
         localPositionOffset: {x: 0, y: 0, z: 0}
         localEulerAnglesOffset: {x: 0, y: 0, z: 0}
   effectSpawnPoint: {fileID: 4713306644768822159}
+  attackEffectGap: 0.5
 --- !u!1001 &8843956499228555625
 PrefabInstance:
   m_ObjectHideFlags: 0

@@ -29,6 +29,9 @@ public class EnemyActionStep
     [Min(1)] public int hitCount = 1;
     [Tooltip("逐下指定攻擊動畫；第 N 格對應第 N 下。未填或超出列表時沿用上方動畫。")]
     public List<string> hitAnimationStateNames = new List<string>();
+    [Header("攻擊收尾動畫（選填）")]
+    [Tooltip("所有攻擊段落完成後播放；留空時沿用原本最後一下後回 idle 的行為。")]
+    public string finishAnimationStateName = "";
 }
 
 /// <summary>一個敵人招式「實際會發生什麼」的數值整理，給意圖數字與懸浮說明共用。</summary>
@@ -366,14 +369,16 @@ public class EnemyCombatAI : MonoBehaviour
         int hits = Mathf.Max(1, actionStep.hitCount);
         float multiplier = Mathf.Max(0f, actionStep.damageMultiplier);
         string actionName = GetStrikeName(actionStep.actionType);
+        bool hasFinishAnimation = !string.IsNullOrEmpty(actionStep.finishAnimationStateName);
         bool attackAnimationReturnedToIdle = true;
+        int completedHits = 0;
 
         for (int i = 0; i < hits; i++)
         {
             if (playerActor == null || playerActor.IsDead || (enemyPoise != null && enemyPoise.IsStunned))
                 break;
 
-            attackAnimationReturnedToIdle = i == hits - 1;
+            attackAnimationReturnedToIdle = i == hits - 1 && !hasFinishAnimation;
             if (effectVFX != null)
                 effectVFX.PlayActionEffect(actionStep.actionType);
 
@@ -386,13 +391,24 @@ public class EnemyCombatAI : MonoBehaviour
                 break;
 
             DealDamage(multiplier, hits > 1 ? $"{actionName} ({i + 1}/{hits})" : actionName);
+            completedHits++;
         }
 
-        if (!attackAnimationReturnedToIdle && animationController != null)
-            animationController.ReturnToIdle();
-
         if (enemyPoise != null && enemyPoise.IsStunned)
+        {
+            if (!attackAnimationReturnedToIdle && animationController != null)
+                animationController.ReturnToIdle();
             yield break;
+        }
+
+        if (hasFinishAnimation && completedHits == hits)
+        {
+            yield return PlayActionAnimation(actionStep, actionStep.finishAnimationStateName);
+        }
+        else if (!attackAnimationReturnedToIdle && animationController != null)
+        {
+            animationController.ReturnToIdle();
+        }
 
         yield return new WaitForSeconds(actionDelay);
     }

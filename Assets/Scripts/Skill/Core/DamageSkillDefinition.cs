@@ -4,6 +4,18 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "GestureCombat/Skills/Damage Skill", fileName = "SK_Damage")]
 public class DamageSkillDefinition : SkillDefinition
 {
+    public sealed class AnimationExecution
+    {
+        internal SkillExecutionContext context;
+        internal int baseHitCount;
+        internal int upgradedBonusHitCount;
+        internal int hitsApplied;
+        internal int baseHitsApplied;
+        internal int damagePerHit;
+        internal float damageMultiplier;
+        internal int totalDamage;
+    }
+
     public int damage = 20;
     public bool scaleWithCasterAttackPower = false;
 
@@ -55,6 +67,93 @@ public class DamageSkillDefinition : SkillDefinition
         }
 
         context.target = originalTarget;
+    }
+
+    public AnimationExecution BeginAnimationExecution(SkillExecutionContext context)
+    {
+        if (context == null)
+            return null;
+
+        CombatActor target = context.target;
+        int damagePerHit = damage + (context.skillUpgraded ? upgradedBonusDamage : 0);
+        if (scaleWithCasterAttackPower && context.self != null)
+            damagePerHit += context.self.EffectiveAttackPower;
+
+        for (int i = 0; i < damageBonuses.Count; i++)
+        {
+            if (damageBonuses[i] != null)
+                damagePerHit += damageBonuses[i].Evaluate(context);
+        }
+
+        return new AnimationExecution
+        {
+            context = context,
+            baseHitCount = Mathf.Max(1, hitCount),
+            upgradedBonusHitCount = context.skillUpgraded ? upgradedBonusHits : 0,
+            damagePerHit = damagePerHit,
+            damageMultiplier = target != null && CombatTargetQuery.CountAfflictionStacks(target) > 0
+                ? afflictedTargetMultiplier
+                : 1f
+        };
+    }
+
+    public bool ExecuteAnimationDamageHit(AnimationExecution execution)
+    {
+        if (execution == null || execution.baseHitsApplied >= execution.baseHitCount)
+            return false;
+
+        if (!ApplyAnimationDamageHit(execution))
+            return false;
+
+        execution.baseHitsApplied++;
+        return true;
+    }
+
+    private bool ApplyAnimationDamageHit(AnimationExecution execution)
+    {
+        SkillExecutionContext context = execution.context;
+        CombatActor target = context.target;
+        if (!CombatTargetQuery.IsAlive(target) && overflowToNextEnemy)
+        {
+            target = FindNextAlive(context.allEnemies);
+            context.target = target;
+        }
+
+        if (!CombatTargetQuery.IsAlive(target))
+            return false;
+
+        int hpLoss = DamageCalculator.Deal(
+            new DamageRequest(context.self, target, execution.damagePerHit, execution.damageMultiplier)).HpLoss;
+        execution.totalDamage += hpLoss;
+        execution.hitsApplied++;
+        if (context.report != null)
+            context.report.totalDamageDealt += hpLoss;
+
+        return true;
+    }
+
+    public void CompleteAnimationExecution(AnimationExecution execution)
+    {
+        if (execution == null)
+            return;
+
+        for (int i = 0; i < execution.upgradedBonusHitCount; i++)
+        {
+            if (!ApplyAnimationDamageHit(execution))
+                break;
+        }
+
+        SkillExecutionContext context = execution.context;
+        for (int i = 0; i < extraEffects.Count; i++)
+            extraEffects[i]?.Apply(context);
+
+        if (execution.totalDamage > 0 || damage > 0)
+        {
+            string targetName = context.target != null ? context.target.actorId : "無目標";
+            Debug.Log($"[技能] {displayName}（{skillId}）對 {targetName} 造成 {execution.totalDamage}（{execution.hitsApplied} 次 x {execution.damagePerHit}）。");
+            if (context.self != null)
+                CombatUI.Instance?.AppendBattleLog($"{context.self.actorId} 使用 {displayName}，對 {targetName} 造成 {execution.totalDamage} 傷害");
+        }
     }
 
     private static CombatActor FindNextAlive(IReadOnlyList<CombatActor> enemies)
