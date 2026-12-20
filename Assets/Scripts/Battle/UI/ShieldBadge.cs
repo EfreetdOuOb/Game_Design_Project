@@ -5,7 +5,8 @@ using UnityEngine.UI;
 /// <summary>
 /// 血條左端的護盾徽章：盾牌圖形 + 目前護盾數字，護盾為 0 時整個隱藏。
 /// 玩家與敵人共用，只讀取 <see cref="CombatActor.shield"/>。護盾增加時彈一下，被打掉時閃紅。
-/// 由 <see cref="EnemyHealthBarUI"/> 自動掛上（玩家血條也用同一個腳本），也可以手動掛並指定欄位。
+/// 由 <see cref="EnemyHealthBarUI"/> 自動掛上，也可以手動掛並指定欄位。
+/// 想放在別的地方（例如玩家「血量」標籤的右邊），放一個空物件當 Slot，徽章就照它的位置和大小顯示。
 /// </summary>
 public class ShieldBadge : MonoBehaviour
 {
@@ -16,6 +17,8 @@ public class ShieldBadge : MonoBehaviour
     [Tooltip("要掛徽章的血條（Slider）；徽章會貼在它的 Fill Area 邊緣")]
     [SerializeField] private Slider _hpBar;
     [SerializeField] private bool _placeOnRight;
+    [Tooltip("徽章擺放的位置與大小：填一個空物件，徽章就顯示在它那裡；留空 = 自動貼在血條端")]
+    [SerializeField] private RectTransform _slot;
 
     [Header("外觀")]
     [Tooltip("徽章大小，單位是血條高度的倍數")]
@@ -95,25 +98,9 @@ public class ShieldBadge : MonoBehaviour
         if (built || _actor == null || _hpBar == null)
             return;
 
-        // 掛在 Fill Area 底下：它是血條實際可見的範圍；沒有就退而求其次用 Slider 本身
-        RectTransform target = _hpBar.fillRect != null && _hpBar.fillRect.parent is RectTransform fillArea
-            ? fillArea
-            : (RectTransform)_hpBar.transform;
-
-        float barHeight = target.rect.height > 1f ? target.rect.height : 30f;
-        float size = barHeight * _sizeRatio;
-
         GameObject go = new GameObject("ShieldBadge", typeof(RectTransform), typeof(Image));
-        go.layer = target.gameObject.layer;
         root = (RectTransform)go.transform;
-        root.SetParent(target, false);
-        float horizontalAnchor = _placeOnRight ? 1f : 0f;
-        root.anchorMin = new Vector2(horizontalAnchor, 0.5f);
-        root.anchorMax = new Vector2(horizontalAnchor, 0.5f);
-        root.pivot = new Vector2(0.5f, 0.5f);
-        root.sizeDelta = new Vector2(size, size);
-        root.anchoredPosition = new Vector2(_placeOnRight ? size * 0.25f : 0f, 0f);
-        root.SetAsLastSibling();
+        float size = _slot != null ? PlaceInSlot() : PlaceOnBar();
 
         image = go.GetComponent<Image>();
         image.sprite = CombatUiSprites.Shield;
@@ -151,5 +138,39 @@ public class ShieldBadge : MonoBehaviour
         lastShield = _actor.shield;
         label.text = lastShield.ToString();
         go.SetActive(lastShield > 0);
+    }
+
+    private float PlaceInSlot()
+    {
+        root.gameObject.layer = _slot.gameObject.layer;
+        root.SetParent(_slot, false);
+        root.anchorMin = root.anchorMax = root.pivot = new Vector2(0.5f, 0.5f);
+        root.anchoredPosition = Vector2.zero;
+
+        float size = Mathf.Max(1f, Mathf.Min(_slot.rect.width, _slot.rect.height));
+        root.sizeDelta = new Vector2(size, size);
+        return size;
+    }
+
+    private float PlaceOnBar()
+    {
+        // 掛在 Fill Area 底下：它是血條實際可見的範圍；沒有就退而求其次用 Slider 本身
+        RectTransform target = _hpBar.fillRect != null && _hpBar.fillRect.parent is RectTransform fillArea
+            ? fillArea
+            : (RectTransform)_hpBar.transform;
+
+        float barHeight = target.rect.height > 1f ? target.rect.height : 30f;
+        float size = barHeight * _sizeRatio;
+
+        root.gameObject.layer = target.gameObject.layer;
+        root.SetParent(target, false);
+        float horizontalAnchor = _placeOnRight ? 1f : 0f;
+        root.anchorMin = new Vector2(horizontalAnchor, 0.5f);
+        root.anchorMax = new Vector2(horizontalAnchor, 0.5f);
+        root.pivot = new Vector2(0.5f, 0.5f);
+        root.sizeDelta = new Vector2(size, size);
+        root.anchoredPosition = new Vector2(_placeOnRight ? size * 0.25f : 0f, 0f);
+        root.SetAsLastSibling();
+        return size;
     }
 }
