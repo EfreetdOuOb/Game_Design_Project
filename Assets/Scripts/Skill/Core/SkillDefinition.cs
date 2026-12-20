@@ -54,6 +54,8 @@ public abstract class SkillDefinition : ScriptableObject
     public EffectVFX.SkillEffectTarget castEffectTarget = EffectVFX.SkillEffectTarget.Enemy;
     [Tooltip("施放特效；不放 prefab 就沒有")]
     public EffectVFX.EffectPrefab castEffect = new EffectVFX.EffectPrefab();
+    [Tooltip("施放音效；留空 = SoundBank 的預設施法聲")]
+    public SoundCue castSound;
     [Tooltip("啟用時依序播放下方多段動畫；需至少兩段且每段都設定動畫狀態名稱。")]
     public bool useMultipleAnimationStages;
     [Tooltip("每段動畫可選擇是否在結束時造成一次技能傷害。")]

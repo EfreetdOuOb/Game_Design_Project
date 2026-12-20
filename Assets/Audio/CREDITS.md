@@ -1,0 +1,15 @@
+# 音效與音樂出處
+
+全部都是 CC0（公眾領域），可以商用、可以修改，不用標示作者。下面仍然列出作者，方便日後查找或致謝。
+
+| 用途 | 檔案 | 作者 | 出處 |
+|---|---|---|---|
+| 按鈕、面板、錯誤、法陣連點 | `SFX/select_*`、`tick_*`、`maximize_008`、`minimize_008`、`error_008`、`glass_002` | Kenney | Interface Sounds — https://kenney.nl/assets/interface-sounds |
+| 書本、金幣、刀、炸彈 | `SFX/book*`、`handleCoins*`、`knifeSlice*`、`metalLatch` | Kenney | RPG Audio — https://kenney.nl/assets/rpg-audio |
+| 打擊、腳步 | `SFX/impact*`、`footstep_concrete_*` | Kenney | Impact Sounds — https://kenney.nl/assets/impact-sounds |
+| 爆炸 | `SFX/explosionCrunch_*` | Kenney | Sci-fi Sounds — https://kenney.nl/assets/sci-fi-sounds |
+| 短旋律（勝利、失敗、取得） | `Jingles/jingles_PIZZI*` | Kenney | Music Jingles — https://kenney.nl/assets/music-jingles |
+| 魔法聲 | `SFX/magical_*` | JaggedStone | Magic Spell SFX — https://opengameart.org/content/magic-spell-sfx |
+| 地圖音樂 | `Music/GameMusic_ForestTheme_24_0.mp3` | cynicmusic | Dark Forest Theme — https://opengameart.org/content/dark-forest-theme |
+| 戰鬥音樂 | `Music/battleThemeA.mp3` | cynicmusic | Battle Theme A — https://opengameart.org/content/battle-theme-a |
+| Boss 戰音樂 | `Music/boss_battle.wav` | Juhani Junkala（SubspaceAudio） | Epic Boss Battle — https://opengameart.org/content/epic-boss-battle-0 |

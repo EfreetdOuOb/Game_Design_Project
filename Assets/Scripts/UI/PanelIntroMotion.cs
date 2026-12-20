@@ -35,6 +35,14 @@ public class PanelIntroMotion : MonoBehaviour
     [Tooltip("底圖轉多少度歸位。會自動放大到剛好蓋滿畫面，不會露出邊角")]
     [SerializeField] private float _backgroundAngle = -7f;
 
+    [Header("聲音")]
+    [Tooltip("打開時的聲音；留空 = SoundBank 的預設面板聲")]
+    [SerializeField] private SoundCue _openSound;
+    [Tooltip("關掉時的聲音；留空 = SoundBank 的預設面板聲")]
+    [SerializeField] private SoundCue _closeSound;
+    [Tooltip("勾選 = 這個面板開關都不發聲")]
+    [SerializeField] private bool _silent;
+
     private readonly List<UiPose> items = new List<UiPose>();
     private RectTransform panel;
     private UiPose panelPose;
@@ -59,6 +67,9 @@ public class PanelIntroMotion : MonoBehaviour
 
     private void OnEnable()
     {
+        if (!_silent)
+            GameAudio.Play(_openSound != null ? _openSound : GameAudio.Sounds.panelOpen);
+
         group.alpha = 0f;
         Play(group.DOFade(1f, _duration * 0.5f).SetUpdate(true).SetLink(gameObject));
 
@@ -81,6 +92,11 @@ public class PanelIntroMotion : MonoBehaviour
 
     private void OnDisable()
     {
+        // 只有自己被關掉才響；換場景時跟著父物件一起關掉的不算
+        bool closedByItself = transform.parent == null || transform.parent.gameObject.activeInHierarchy;
+        if (!_silent && closedByItself)
+            GameAudio.Play(_closeSound != null ? _closeSound : GameAudio.Sounds.panelClose);
+
         DOTween.Kill(this);
         group.alpha = 1f;
         panelPose.Restore();

@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 16704308498256147a2ef421b3df8a37, type: 3}
+  m_Name: SoundBank
+  m_EditorClassIdentifier: Assembly-CSharp::SoundBank
+  buttonClick: {fileID: 11400000, guid: be2f490e37b14c14eb0fe385a3ff19c4, type: 2}
+  buttonHover: {fileID: 11400000, guid: cec4f621870ca4e43b2a69fedd550f84, type: 2}
+  panelOpen: {fileID: 11400000, guid: c86da1e7ef776844ca15bc5485ab3508, type: 2}
+  panelClose: {fileID: 11400000, guid: fcc25c9918b8ab64ab8da55d4f3e4d07, type: 2}
+  error: {fileID: 11400000, guid: b160e7b64bba5064382555e873fdef29, type: 2}
+  mapOpen: {fileID: 11400000, guid: 8b991bb06c1d91d49a5f129e8ac07251, type: 2}
+  mapClose: {fileID: 11400000, guid: 0a876c7693105524f933c5edbdeb966d, type: 2}
+  bookOpen: {fileID: 11400000, guid: d33ae746d50a73343afad66b3fe02eaa, type: 2}
+  bookClose: {fileID: 11400000, guid: b6af33b4078611c45a88dc6a6cb86e88, type: 2}
+  pageFlip: {fileID: 11400000, guid: 38937602e70280b4798ab041a1a2d919, type: 2}
+  tutorialPopup: {fileID: 11400000, guid: 4383d24b0d5849049a9e2ca8f74b19dd, type: 2}
+  coinsGained: {fileID: 11400000, guid: 66c1481b4ce932d45821c9299b4644c9, type: 2}
+  coinsSpent: {fileID: 11400000, guid: ce765ece84bc97745af96dd3981cbe4a, type: 2}
+  skillAcquired: {fileID: 11400000, guid: 03e751b48a1b3874c96f02f77c1c2677, type: 2}
+  upgraded: {fileID: 11400000, guid: a7a165afcaf92a5489303f31ad6c727c, type: 2}
+  relicAcquired: {fileID: 11400000, guid: 29fa5331b6f48af4fab834e7644b6fcf, type: 2}
+  pointConnect: {fileID: 11400000, guid: 85b08cda4c9f68c4496883578cb33b69, type: 2}
+  transformPoint: {fileID: 11400000, guid: e4e2aa0677215364687e6dc59b348ec7, type: 2}
+  circleCollapse: {fileID: 11400000, guid: c2e6b020265553d4c9ac3463c420bf61, type: 2}
+  circleRestore: {fileID: 11400000, guid: 952419914d41d354eb42fdd547247cb7, type: 2}
+  playerAttack: {fileID: 11400000, guid: d513e0d77829f7d4f88d87920dbfb9bf, type: 2}
+  skillCast: {fileID: 11400000, guid: 1e2dbcba64c4c934e9d0e9cf29990824, type: 2}
+  enemyAttack: {fileID: 11400000, guid: 785d79302fe12f041b4ba55bfda924aa, type: 2}
+  enemyEmpower: {fileID: 11400000, guid: 17723827797664a4497a43e6a57e1a4d, type: 2}
+  hitEnemy: {fileID: 11400000, guid: 2b263f6af1ed5914889b2683df8fc7db, type: 2}
+  hitPlayer: {fileID: 11400000, guid: 488ee38a65f3c1c4285a108427e5d033, type: 2}
+  blocked: {fileID: 11400000, guid: d100bbd12ff5c0542a4ebb1e5949aa36, type: 2}
+  shieldGained: {fileID: 11400000, guid: 33232a6908bba7f4f9290e770a5ca056, type: 2}
+  healed: {fileID: 11400000, guid: e06ce034eb7e60d48bd85b51d70d8840, type: 2}
+  debuffed: {fileID: 11400000, guid: 6b092c02d50c9034f83e7061edc14ff8, type: 2}
+  poiseHit: {fileID: 11400000, guid: 6f580d9b378de3c498f825ab86cb5ba4, type: 2}
+  stunned: {fileID: 11400000, guid: a070fd188d6d0e343a5a2f21537b2889, type: 2}
+  enemyDeath: {fileID: 11400000, guid: af82f6953f1219942a3dfc5e482a97d9, type: 2}
+  playerDeath: {fileID: 11400000, guid: 3004513480e7e8b448e434ca305b3197, type: 2}
+  enemyStep: {fileID: 11400000, guid: c7533fdc8f7bd544180fe116444f0176, type: 2}
+  bombPlaced: {fileID: 11400000, guid: 62418947a12e2c0458a3e6a235b1ada6, type: 2}
+  bombTick: {fileID: 11400000, guid: 4fc8f17334296054896c142a2455d88c, type: 2}
+  bombExplode: {fileID: 11400000, guid: 0b8e517ad4155244eae8754f7202bba6, type: 2}
+  victory: {fileID: 11400000, guid: ec26e946b17305d4c808bc6030e36c1f, type: 2}
+  bossVictory: {fileID: 11400000, guid: 2416540f2de4f14438917069cfddb55f, type: 2}
+  defeat: {fileID: 11400000, guid: 3e767ebb1a28d2c42bdb738b0b91ec10, type: 2}
+  mapMusic: {fileID: 11400000, guid: 9e687bfab19a64043b668b0dd4d68bb2, type: 2}
+  battleMusic: {fileID: 11400000, guid: 3e186adbadcab1e4c9c15688dc8cbaef, type: 2}
+  bossMusic: {fileID: 11400000, guid: d18e4a7df75bd3049ba1a932d2fa48ef, type: 2}

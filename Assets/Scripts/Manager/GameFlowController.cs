@@ -1,9 +1,30 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
+
+/// <summary>遊戲目前在哪個階段（背景音樂之類的表現用）</summary>
+public enum GamePhase
+{
+    Map,
+    Battle,
+    BossBattle,
+    Victory,
+    BossVictory,
+    Defeat
+}
 
 public class GameFlowController : MonoBehaviour
 {
     public static GameFlowController Instance { get; private set; }
+
+    /// <summary>換階段時通知（地圖、戰鬥、Boss 戰、勝利、失敗）</summary>
+    public event Action<GamePhase> PhaseChanged;
+    /// <summary>重新開始一輪、各系統還沒重設之前通知</summary>
+    public event Action RunRestarting;
+
+    public GamePhase CurrentPhase { get; private set; } = GamePhase.Map;
+
+    private bool currentNodeIsBoss;
 
     [Header("Scene Roots")]
     [SerializeField] private GameObject _mapRoot;
@@ -58,6 +79,7 @@ public class GameFlowController : MonoBehaviour
             return;
         }
 
+        currentNodeIsBoss = nodeData.mapNodeType == MapNodeType.Boss;
         _nodeContentManager.EnterNode(nodeData);
 
         if (nodeData.mapNodeType is MapNodeType.Enemy or MapNodeType.Boss)
@@ -69,6 +91,7 @@ public class GameFlowController : MonoBehaviour
     public void EnterBattle()
     {
         SetActiveRoots(map: false, battle: true, victory: false, defeat: false);
+        SetPhase(currentNodeIsBoss ? GamePhase.BossBattle : GamePhase.Battle);
     }
 
     public void EnterVictory()
@@ -84,18 +107,21 @@ public class GameFlowController : MonoBehaviour
         bool rewardShown = _skillRewardPanel != null
             && _skillRewardPanel.TryOpen(encounter != null ? encounter.fixedSkillRewards : null);
         SetActiveRoots(map: false, battle: false, victory: !rewardShown, defeat: false);
+        SetPhase(GamePhase.Victory);
     }
 
     private void EnterBossVictory(List<DialogueLine> lines)
     {
         SetActiveRoots(map: false, battle: false, victory: false, defeat: false, bossVictory: true);
         _bossVictoryFlowController?.Play(lines);
+        SetPhase(GamePhase.BossVictory);
     }
 
     public void EnterDefeat()
     {
         _nodeContentManager?.ClearCurrentContent();
         SetActiveRoots(map: false, battle: false, victory: false, defeat: true);
+        SetPhase(GamePhase.Defeat);
     }
 
     public void ReturnToMap()
@@ -106,6 +132,7 @@ public class GameFlowController : MonoBehaviour
         }
 
         SetActiveRoots(map: true, battle: false, victory: false, defeat: false);
+        SetPhase(GamePhase.Map);
     }
 
     public void ProceedAfterVictory()
@@ -122,6 +149,7 @@ public class GameFlowController : MonoBehaviour
 
     public void RestartRun()
     {
+        RunRestarting?.Invoke();
         TutorialUIControl.Instance?.ResetForNewRun();
 
         if (TurnManager.Instance != null)
@@ -137,6 +165,12 @@ public class GameFlowController : MonoBehaviour
         SkillUpgradeManager.Instance?.ResetForNewRun();
         PlayerSkillPool.Instance?.ResetForNewRun();
         ReturnToMap();
+    }
+
+    private void SetPhase(GamePhase phase)
+    {
+        CurrentPhase = phase;
+        PhaseChanged?.Invoke(phase);
     }
 
     private void SetActiveRoots(bool map, bool battle, bool victory, bool defeat, bool bossVictory = false)

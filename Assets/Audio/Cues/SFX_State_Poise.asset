@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ac83ec74e3ef2214b8f8fe869e353957, type: 3}
+  m_Name: SFX_State_Poise
+  m_EditorClassIdentifier: Assembly-CSharp::SoundCue
+  clips:
+  - {fileID: 8300000, guid: 2878b0c3de2644c4293f2851e9303681, type: 3}
+  - {fileID: 8300000, guid: 93776fc8a3ec8fb44b787f89e67df8d8, type: 3}
+  - {fileID: 8300000, guid: f1c5bee5b05d92842b4fa8a7297b558c, type: 3}
+  volume: 0.49
+  pitch: 1
+  pitchVariation: 0.04
+  minInterval: 0.04

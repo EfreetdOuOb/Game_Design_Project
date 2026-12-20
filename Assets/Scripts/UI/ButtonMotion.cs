@@ -7,13 +7,20 @@ using UnityEngine.UI;
 /// <summary>
 /// 按鈕動效：游標移上去放大，按下縮小，放開彈一下。
 /// 不用手動掛：<see cref="ButtonMotionInstaller"/> 會在第一次碰到按鈕時自動加上，新做的按鈕也會有。
-/// 想讓某個按鈕的幅度不一樣，就自己先掛上這個元件調數字；關掉元件（取消勾選）就沒有動效。
+/// 想讓某個按鈕的幅度或聲音不一樣，就自己先掛上這個元件調；關掉元件（取消勾選）就沒有動效也沒有聲音。
+/// 聲音：游標移上去、按下各一聲，預設用 SoundBank 的按鈕聲。
 /// </summary>
 [DisallowMultipleComponent]
 public class ButtonMotion : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerDownHandler, IPointerUpHandler
 {
     [SerializeField, Min(0.5f)] private float _hoverScale = 1.08f;
     [SerializeField, Min(0.1f)] private float _pressScale = 0.93f;
+
+    [Header("聲音")]
+    [Tooltip("按下的聲音；留空 = SoundBank 的預設按鈕聲")]
+    [SerializeField] private SoundCue _clickSound;
+    [Tooltip("勾選 = 這個按鈕不發聲（例如自己已經有特別的聲音）")]
+    [SerializeField] private bool _silent;
 
     private Selectable selectable;
     private Vector3 homeScale;
@@ -25,6 +32,21 @@ public class ButtonMotion : MonoBehaviour, IPointerEnterHandler, IPointerExitHan
     {
         selectable = GetComponent<Selectable>();
         homeScale = transform.localScale;
+
+        if (selectable is Button button)
+            button.onClick.AddListener(PlayClick);
+    }
+
+    private void OnDestroy()
+    {
+        if (selectable is Button button)
+            button.onClick.RemoveListener(PlayClick);
+    }
+
+    private void PlayClick()
+    {
+        if (enabled && !_silent)
+            GameAudio.Play(_clickSound != null ? _clickSound : GameAudio.Sounds.buttonClick);
     }
 
     private void OnDisable()
@@ -41,6 +63,8 @@ public class ButtonMotion : MonoBehaviour, IPointerEnterHandler, IPointerExitHan
 
         hovered = true;
         ScaleTo(_hoverScale, 0.18f, Ease.OutBack);
+        if (!_silent)
+            GameAudio.Play(GameAudio.Sounds.buttonHover);
     }
 
     public void OnPointerExit(PointerEventData eventData)

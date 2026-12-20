@@ -82,6 +82,8 @@ public class EffectVFX : MonoBehaviour
     /// <param name="target">打誰。有指定時特效出現在目標身前，沒有就出現在自己前方（特效設定的位移）</param>
     public void PlayAttackEffect(Transform target = null)
     {
+        GameAudio.Play(actorSide == ActorSide.Player ? GameAudio.Sounds.playerAttack : GameAudio.Sounds.enemyAttack);
+
         if (ActiveEffects == null)
             return;
 
@@ -109,6 +111,13 @@ public class EffectVFX : MonoBehaviour
         if (actorSide != ActorSide.Enemy || ActiveEffects == null)
             return;
 
+        if (actionType == EnemyActionType.Attack
+            || actionType == EnemyActionType.HeavyAttack
+            || actionType == EnemyActionType.Combo)
+        {
+            GameAudio.Play(GameAudio.Sounds.enemyAttack, actionType == EnemyActionType.HeavyAttack ? 0.85f : 1f);
+        }
+
         List<ActionEffectBinding> bindings = ActiveEffects.actionEffects;
         for (int i = 0; bindings != null && i < bindings.Count; i++)
         {
@@ -135,6 +144,9 @@ public class EffectVFX : MonoBehaviour
     /// <summary>播放技能的施放特效；特效設定寫在技能資產上（SkillDefinition 的「演出」）。</summary>
     public void PlaySkillEffect(SkillDefinition skill, Transform enemyTarget)
     {
+        if (skill != null)
+            GameAudio.Play(skill.castSound != null ? skill.castSound : GameAudio.Sounds.skillCast);
+
         if (skill == null || skill.castEffect == null || skill.castEffect.prefab == null)
             return;
 

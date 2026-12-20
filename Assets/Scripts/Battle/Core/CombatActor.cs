@@ -167,6 +167,10 @@ public class CombatActor : MonoBehaviour
         // 傷害、回復、護盾等數值變化的跳字提示（預設版本，不用改 prefab）
         if (GetComponent<CombatFeedbackPresenter>() == null)
             gameObject.AddComponent<CombatFeedbackPresenter>();
+
+        // 受傷、護盾、回血等的聲音（預設版本，不用改 prefab）
+        if (GetComponent<CombatActorAudio>() == null)
+            gameObject.AddComponent<CombatActorAudio>();
     }
     private void Start()  
 {

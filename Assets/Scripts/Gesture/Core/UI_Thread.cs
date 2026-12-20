@@ -49,6 +49,11 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
     private bool isPlayingActionAnimations = false;
     private bool subscribedToTurnManager;
 
+    /// <summary>連到一個點（這一筆的第幾個點、點的功能），給音效之類的表現用</summary>
+    public static event Action<int, PointFunction> PointConnected;
+    /// <summary>經過轉換點、轉換生效的那一刻</summary>
+    public static event Action TransformActivated;
+
     public bool IsInputLocked { get; private set; }
     public event Action<bool> OnInputLockChanged;
 
@@ -191,6 +196,7 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
         GestureResult previewResult = BuildGestureResult(ResolveFunctionByPath());
         actionDispatcher.DispatchTransformActivated(previewResult);
         transformTriggeredThisGesture = true;
+        TransformActivated?.Invoke();
     }
 
 
@@ -300,6 +306,7 @@ private Color GetBaseColorForFunction(PointFunction func)
         }
 
         selectedPoints.Add(point);
+        PointConnected?.Invoke(selectedPointCount, pointRegistry != null ? pointRegistry.GetPointFunction(point) : PointFunction.None);
 
         if (IsMiddlePoint(point))
         {

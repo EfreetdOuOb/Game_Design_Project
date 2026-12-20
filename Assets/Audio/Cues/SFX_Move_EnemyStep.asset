@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ac83ec74e3ef2214b8f8fe869e353957, type: 3}
+  m_Name: SFX_Move_EnemyStep
+  m_EditorClassIdentifier: Assembly-CSharp::SoundCue
+  clips:
+  - {fileID: 8300000, guid: ec8044a5d1440db4ca2ea01533abb6cb, type: 3}
+  - {fileID: 8300000, guid: 9a2046f7e9418534b8249ae7982433ef, type: 3}
+  - {fileID: 8300000, guid: f09d0192e91b73944bbeb26c9a6c4a90, type: 3}
+  - {fileID: 8300000, guid: a3837c6cdbc92f7438d9d676d3d0a8c3, type: 3}
+  - {fileID: 8300000, guid: f7d0a8d5696c8f640ae63e251f853ee0, type: 3}
+  volume: 0.2
+  pitch: 1
+  pitchVariation: 0.08
+  minInterval: 0.05

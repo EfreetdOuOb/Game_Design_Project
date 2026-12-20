@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ac83ec74e3ef2214b8f8fe869e353957, type: 3}
+  m_Name: SFX_Hit_Player
+  m_EditorClassIdentifier: Assembly-CSharp::SoundCue
+  clips:
+  - {fileID: 8300000, guid: ca16be81b3df72b49a6e08df1f26461c, type: 3}
+  - {fileID: 8300000, guid: 94b0b28afabe8014d95faa081e739b35, type: 3}
+  - {fileID: 8300000, guid: dc0ef1029cb53864ebafa45487391d85, type: 3}
+  volume: 0.54
+  pitch: 1
+  pitchVariation: 0.06
+  minInterval: 0.05

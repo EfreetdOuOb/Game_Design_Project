@@ -125,6 +125,10 @@ public class BattleFormation : MonoBehaviour
 
         enemy.DOKill();
         enemy.DOJump(destination, _stepHeight, _steps, _walkDuration).SetEase(Ease.InOutSine).SetLink(enemy.gameObject);
+
+        // 每一步落地時一聲腳步
+        for (int i = 1; i <= _steps; i++)
+            DOVirtual.DelayedCall(_walkDuration * i / _steps, () => GameAudio.Play(GameAudio.Sounds.enemyStep)).SetLink(enemy.gameObject);
         return true;
     }
 }

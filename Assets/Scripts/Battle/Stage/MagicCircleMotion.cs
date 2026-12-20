@@ -53,6 +53,7 @@ public class MagicCircleMotion : MonoBehaviour
         IsCollapsed = true;
         group.blocksRaycasts = false;
         DOTween.Kill(this);
+        GameAudio.Play(GameAudio.Sounds.circleCollapse);
 
         Vector2 body = ToAnchored(screenPoint);
         Animate(body, homeScale * HiddenScale, -360f * _collapseTurns, _collapseDuration, Ease.InCubic, Ease.InBack);
@@ -69,6 +70,7 @@ public class MagicCircleMotion : MonoBehaviour
         rect.localScale = homeScale * HiddenScale;
         angle = 360f * _restoreTurns;
 
+        GameAudio.Play(GameAudio.Sounds.circleRestore);
         Play(group.DOFade(1f, _restoreDuration * 0.25f));
         Animate(home, homeScale, 0f, _restoreDuration, Ease.OutCubic, Ease.OutBack);
         yield return new WaitForSeconds(_restoreDuration);

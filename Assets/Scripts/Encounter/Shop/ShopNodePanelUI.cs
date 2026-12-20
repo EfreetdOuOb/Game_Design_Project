@@ -92,6 +92,7 @@ public class ShopNodePanelUI : MonoBehaviour
         {
             if (_resultText != null)
                 _resultText.text = "金幣不足！";
+            GameAudio.Play(GameAudio.Sounds.error);
             return;
         }
 

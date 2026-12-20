@@ -55,6 +55,7 @@ public class TutorialPageContent : MonoBehaviour
     private void OnEnable()
     {
         EnsureBuilt();
+        GameAudio.Play(GameAudio.Sounds.tutorialPopup);
     }
 
     public void SetProgress(int pageIndex, int pageTotal)
