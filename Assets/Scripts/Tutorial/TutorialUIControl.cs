@@ -201,7 +201,7 @@ public class TutorialUIControl : MonoBehaviour
     }
 
     // 炸彈是敵人在「敵人回合中」放下的。若這時馬上彈出教學，會蓋住敵人的行動與炸彈出現的動畫，
-    // 所以等回到玩家回合再彈，玩家才看得到炸彈出現在法鎮上，教學文字的說明也才對得上畫面。
+    // 所以等回到玩家回合再彈，玩家才看得到炸彈出現在法陣上，教學文字的說明也才對得上畫面。
     private bool ShouldHoldUntilPlayerTurn(TutorialMoment moment)
     {
         return moment == TutorialMoment.FirstBombPlaced
