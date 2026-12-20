@@ -13,3 +13,13 @@
 - 兩個子代理不能改同一個檔案。
 - 對話太長時主動建議我用 /handoff 開新對話。
 - 最多同時 4 個子代理；同一個問題失敗 2 次就停下來問我。
+
+## Agent skills
+
+### Issue tracker
+
+待辦和規格寫成專案裡的 Markdown，放在 `.scratch/<功能>/`。See `Docs/agents/issue-tracker.md`.
+
+### Domain docs
+
+single-context：根目錄一份 `GLOSSARY.md`，決策紀錄放在 `Docs/adr/`。See `Docs/agents/domain.md`.
