@@ -27,6 +27,7 @@ public class SkillUpgradePanelUI : MonoBehaviour
         usedThisVisit = false;
         _hintText.text = "靜下心來，選擇一項強化（每次休息一次）";
         gameObject.SetActive(true);
+        TutorialUIControl.Instance?.NotifySkillUpgradeOpened();
         Rebuild();
     }
 

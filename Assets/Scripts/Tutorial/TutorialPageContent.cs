@@ -48,9 +48,19 @@ public class TutorialPageContent : MonoBehaviour
     private const float BorderThickness = 12f;
 
     private Text _hintText;
+    private RectTransform _motionRoot;
     private bool _built;
     private int _pageIndex = 1;
     private int _pageTotal = 1;
+
+    public RectTransform MotionRoot
+    {
+        get
+        {
+            EnsureBuilt();
+            return _motionRoot;
+        }
+    }
 
     private void OnEnable()
     {
@@ -88,21 +98,26 @@ public class TutorialPageContent : MonoBehaviour
 
         Image pageImage = GetComponent<Image>();
         Font font = _font != null ? _font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        _motionRoot = CreateRect("MotionRoot", transform);
+        SetStretch(_motionRoot);
 
         if (IsPictureMode(pageImage))
         {
-            BuildPictureHint(font);
+            BuildPictureContent(pageImage, font);
             return;
         }
 
         // 文字卡片模式：這個物件本身的 Image 當作全螢幕暗色遮罩，同時負責擋住底下的點擊
+        if (pageImage == null)
+            pageImage = gameObject.AddComponent<Image>();
+
         if (pageImage != null)
             pageImage.color = _dimColor;
 
-        RectTransform border = CreateImage("Border", transform, _borderColor);
+        RectTransform border = CreateImage("Border", _motionRoot, _borderColor);
         SetCentered(border, _cardSize + new Vector2(BorderThickness * 2f, BorderThickness * 2f));
 
-        RectTransform card = CreateImage("Card", transform, _paperColor);
+        RectTransform card = CreateImage("Card", _motionRoot, _paperColor);
         SetCentered(card, _cardSize);
 
         BuildTitle(card, font);
@@ -130,13 +145,58 @@ public class TutorialPageContent : MonoBehaviour
         return sprite == null || sprite == _cardSprite || sprite.name == "Background";
     }
 
-    // 圖片模式：圖片完全交給這頁的 Image 顯示，這裡只在畫面底部疊一行描邊的提示文字
-    private void BuildPictureHint(Font font)
+    private void BuildPictureContent(Image pageImage, Font font)
+    {
+        if (pageImage == null)
+            pageImage = gameObject.AddComponent<Image>();
+
+        Sprite pageSprite = pageImage.sprite;
+        Color pageColor = pageImage.color;
+        Image.Type pageImageType = pageImage.type;
+        bool preserveAspect = pageImage.preserveAspect;
+        bool fillCenter = pageImage.fillCenter;
+        Image.FillMethod fillMethod = pageImage.fillMethod;
+        float fillAmount = pageImage.fillAmount;
+        bool fillClockwise = pageImage.fillClockwise;
+        int fillOrigin = pageImage.fillOrigin;
+        float pixelsPerUnitMultiplier = pageImage.pixelsPerUnitMultiplier;
+        Material pageMaterial = pageImage.material;
+
+        pageImage.sprite = null;
+        pageImage.color = _dimColor;
+        pageImage.type = Image.Type.Simple;
+        pageImage.raycastTarget = true;
+
+        if (pageSprite != null)
+        {
+            RectTransform artworkRect = CreateRect("Artwork", _motionRoot);
+            SetStretch(artworkRect);
+
+            Image artwork = artworkRect.gameObject.AddComponent<Image>();
+            artwork.sprite = pageSprite;
+            artwork.color = pageColor;
+            artwork.type = pageImageType;
+            artwork.preserveAspect = preserveAspect;
+            artwork.fillCenter = fillCenter;
+            artwork.fillMethod = fillMethod;
+            artwork.fillAmount = fillAmount;
+            artwork.fillClockwise = fillClockwise;
+            artwork.fillOrigin = fillOrigin;
+            artwork.pixelsPerUnitMultiplier = pixelsPerUnitMultiplier;
+            artwork.material = pageMaterial;
+            artwork.raycastTarget = false;
+        }
+
+        BuildPictureHint(font, _motionRoot);
+    }
+
+    // 圖片模式：圖片和提示文字一起移動，頁面根物件則保持為固定遮罩。
+    private void BuildPictureHint(Font font, Transform parent)
     {
         if (!_showHintOnPicture)
             return;
 
-        _hintText = CreateText("Hint", transform, string.Empty, _hintFontSize, FontStyle.Bold,
+        _hintText = CreateText("Hint", parent, string.Empty, _hintFontSize, FontStyle.Bold,
             TextAnchor.LowerCenter, Color.white, font);
 
         Outline outline = _hintText.gameObject.AddComponent<Outline>();
@@ -266,5 +326,14 @@ public class TutorialPageContent : MonoBehaviour
         rect.pivot = new Vector2(0.5f, 0.5f);
         rect.anchoredPosition = Vector2.zero;
         rect.sizeDelta = size;
+    }
+
+    private static void SetStretch(RectTransform rect)
+    {
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = Vector2.zero;
+        rect.sizeDelta = Vector2.zero;
     }
 }

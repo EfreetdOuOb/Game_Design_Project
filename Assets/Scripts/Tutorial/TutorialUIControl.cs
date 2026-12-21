@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using DG.Tweening;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -11,7 +12,12 @@ public class TutorialUIControl : MonoBehaviour
         FirstBattleStarted,
         FirstBattleSecondTurnStarted,
         SecondBattleStarted,
-        FirstBombPlaced
+        FirstBombPlaced,
+        SkillBookOpened,
+        FirstBattleSkillRewardDisplayed,
+        FirstShopOpened,
+        FirstRestOpened,
+        FirstSkillUpgradeOpened
     }
 
     [Serializable]
@@ -41,6 +47,10 @@ public class TutorialUIControl : MonoBehaviour
     [SerializeField] private Transform _popupRoot;
     [Tooltip("畫面出現後，這段時間內忽略「繼續」點擊，避免玩家剛好連點而不小心跳過教學。")]
     [SerializeField, Min(0f)] private float _continueInputDelay = 0.35f;
+    [Tooltip("教學頁從畫面下方彈入所需的時間。")]
+    [SerializeField, Min(0.01f)] private float _pageEnterDuration = 0.55f;
+    [Tooltip("教學頁關閉時向下落出所需的時間。")]
+    [SerializeField, Min(0.01f)] private float _pageExitDuration = 0.3f;
 
     private readonly Queue<PendingPage> _pendingPages = new();
     private readonly HashSet<TutorialMoment> _triggeredMoments = new();
@@ -49,6 +59,10 @@ public class TutorialUIControl : MonoBehaviour
     private int _battleCount;
     private float _pageShownTime;
     private bool _holdUntilPlayerTurn;
+    private Tween _pageTransition;
+    private RectTransform _currentMotionRoot;
+    private Vector2 _currentMotionHomePosition;
+    private bool _isTransitioning;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetInstance()
@@ -90,6 +104,7 @@ public class TutorialUIControl : MonoBehaviour
     private void OnDestroy()
     {
         UnsubscribeFromBombManager();
+        StopPageTransition();
 
         if (_continueButton != null)
             _continueButton.onClick.RemoveListener(ContinueTutorial);
@@ -125,8 +140,35 @@ public class TutorialUIControl : MonoBehaviour
             ShowNextPendingPage();
     }
 
+    public void NotifySkillBookOpened()
+    {
+        TriggerMoment(TutorialMoment.SkillBookOpened);
+    }
+
+    public void NotifySkillRewardDisplayed()
+    {
+        if (_battleCount == 1)
+            TriggerMoment(TutorialMoment.FirstBattleSkillRewardDisplayed);
+    }
+
+    public void NotifyShopOpened()
+    {
+        TriggerMoment(TutorialMoment.FirstShopOpened);
+    }
+
+    public void NotifyRestOpened()
+    {
+        TriggerMoment(TutorialMoment.FirstRestOpened);
+    }
+
+    public void NotifySkillUpgradeOpened()
+    {
+        TriggerMoment(TutorialMoment.FirstSkillUpgradeOpened);
+    }
+
     public void ResetForNewRun()
     {
+        StopPageTransition();
         _battleCount = 0;
         _holdUntilPlayerTurn = false;
         _triggeredMoments.Clear();
@@ -136,6 +178,7 @@ public class TutorialUIControl : MonoBehaviour
         {
             _currentPage.SetActive(false);
             _currentPage = null;
+            _currentMotionRoot = null;
         }
 
         SetContinueButtonVisible(false);
@@ -145,10 +188,37 @@ public class TutorialUIControl : MonoBehaviour
     public void ContinueTutorial()
     {
         // 剛彈出的前一小段時間忽略點擊，避免玩家原本在點的那下（或連點）直接把教學跳掉
-        if (_currentPage != null && Time.unscaledTime - _pageShownTime < _continueInputDelay)
+        if (_isTransitioning
+            || (_currentPage != null && Time.unscaledTime - _pageShownTime < _continueInputDelay))
             return;
 
         SetContinueButtonVisible(false);
+
+        if (_currentPage != null)
+        {
+            if (_currentMotionRoot != null)
+            {
+                _isTransitioning = true;
+                _pageTransition = _currentMotionRoot
+                    .DOAnchorPos(_currentMotionHomePosition - Vector2.up * GetPopupHeight(), _pageExitDuration)
+                    .SetEase(Ease.InCubic)
+                    .SetUpdate(true)
+                    .SetLink(_currentPage)
+                    .OnComplete(FinishClosingCurrentPage);
+                return;
+            }
+
+            _currentPage.SetActive(false);
+            _currentPage = null;
+        }
+
+        ShowNextPendingPage();
+    }
+
+    private void FinishClosingCurrentPage()
+    {
+        _pageTransition = null;
+        _isTransitioning = false;
 
         if (_currentPage != null)
         {
@@ -156,7 +226,35 @@ public class TutorialUIControl : MonoBehaviour
             _currentPage = null;
         }
 
+        RestoreCurrentMotionPosition();
+        _currentMotionRoot = null;
         ShowNextPendingPage();
+    }
+
+    private void StopPageTransition()
+    {
+        if (_pageTransition != null)
+        {
+            _pageTransition.Kill();
+            _pageTransition = null;
+        }
+
+        _isTransitioning = false;
+        RestoreCurrentMotionPosition();
+    }
+
+    private void RestoreCurrentMotionPosition()
+    {
+        if (_currentMotionRoot != null)
+            _currentMotionRoot.anchoredPosition = _currentMotionHomePosition;
+    }
+
+    private float GetPopupHeight()
+    {
+        RectTransform popupRect = _popupRoot as RectTransform;
+        return popupRect != null && popupRect.rect.height > 0f
+            ? popupRect.rect.height
+            : Screen.height;
     }
 
     private void TriggerMoment(TutorialMoment moment)
@@ -224,14 +322,37 @@ public class TutorialUIControl : MonoBehaviour
             BringPopupToFront();
 
             _currentPage = next.page;
+            TutorialPageContent content = _currentPage.GetComponent<TutorialPageContent>();
+            _currentMotionRoot = content != null ? content.MotionRoot : null;
+            if (_currentMotionRoot != null)
+            {
+                _currentMotionHomePosition = _currentMotionRoot.anchoredPosition;
+                _currentMotionRoot.anchoredPosition = _currentMotionHomePosition - Vector2.up * GetPopupHeight();
+                _isTransitioning = true;
+            }
+
             _currentPage.SetActive(true);
 
-            TutorialPageContent content = _currentPage.GetComponent<TutorialPageContent>();
             if (content != null)
                 content.SetProgress(next.index, next.total);
 
             SetContinueButtonVisible(true);
             _pageShownTime = Time.unscaledTime;
+
+            if (_currentMotionRoot != null)
+            {
+                _pageTransition = _currentMotionRoot
+                    .DOAnchorPos(_currentMotionHomePosition, _pageEnterDuration)
+                    .SetEase(Ease.OutBack)
+                    .SetUpdate(true)
+                    .SetLink(_currentPage)
+                    .OnComplete(() =>
+                    {
+                        _pageTransition = null;
+                        _isTransitioning = false;
+                    });
+            }
+
             return;
         }
     }

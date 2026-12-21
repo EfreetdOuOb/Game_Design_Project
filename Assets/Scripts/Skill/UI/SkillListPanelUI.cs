@@ -21,6 +21,7 @@ public class SkillListPanelUI : MonoBehaviour
 
         gameObject.SetActive(true);
         transform.SetAsLastSibling();
+        TutorialUIControl.Instance?.NotifySkillBookOpened();
         Rebuild(PlayerSkillPool.Instance);
     }
 

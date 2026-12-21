@@ -69,6 +69,7 @@ public class SkillRewardPanelUI : MonoBehaviour
         _continueLabel.text = "略過";
         gameObject.SetActive(true);
         transform.SetAsLastSibling();
+        TutorialUIControl.Instance?.NotifySkillRewardDisplayed();
         BuildBars(offers);
 
         if (giveDirectly)

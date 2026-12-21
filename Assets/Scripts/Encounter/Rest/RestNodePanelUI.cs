@@ -18,6 +18,7 @@ public class RestNodePanelUI : MonoBehaviour
     public void Show()
     {
         gameObject.SetActive(true);
+        TutorialUIControl.Instance?.NotifyRestOpened();
 
         if (_restButton != null)
             _restButton.interactable = true;
