@@ -61,8 +61,9 @@ public class PlayerActionAnimationSequence : MonoBehaviour
             }
             else if (snapshot.finalFunction == PointFunction.Defense)
             {
-                yield return playerAnimator.PlayDefenseFirstStageAndWait();
+                // 上盾和防守特效同一格：護盾數字、上盾聲、特效一起出現
                 actionDispatcher?.Dispatch(singleResult);
+                yield return playerAnimator.PlayDefenseFirstStageAndWait();
                 yield return playerAnimator.PlayDefenseSecondStageAndWait();
             }
             else if (snapshot.finalFunction == PointFunction.Skill)
@@ -148,14 +149,19 @@ public class PlayerActionAnimationSequence : MonoBehaviour
     private IEnumerator SkillStrike(SkillDefinition skill, GestureCombatActionHandler combat, System.Action applyDamage)
     {
         Transform target = playerAnimator.CurrentTargetTransform;
-        yield return playerAnimator.FlySkill(skill, target);
+
+        // 逐步跑而不是 yield return 整段：沒有飛行特效時，施放聲和命中在同一格（yield return 子流程至少會晚一格）
+        IEnumerator fly = playerAnimator.FlySkill(skill, target);
+        while (fly != null && fly.MoveNext())
+            yield return fly.Current;
 
         playerAnimator.PlaySkillImpactEffect(skill, target);
         applyDamage();
         yield return HitStop.Run(playerAnimator, target);
     }
 
-    // 單段技能：會打到敵人的在動畫播到出手比例時出手；其餘（回血、上盾…）照舊播完才結算
+    // 單段技能：都在動畫播到出手比例時出手。會打到敵人的走飛行 → 命中；
+    // 其餘（回血等）在出手那一刻放施放特效＋聲音並生效，不飛、不停頓
     private IEnumerator PlaySingleStageSkill(
         string skillId,
         SkillDefinition skill,
@@ -164,8 +170,9 @@ public class PlayerActionAnimationSequence : MonoBehaviour
     {
         if (!EffectVFX.SkillHitsEnemy(skill))
         {
-            yield return playerAnimator.PlaySkillAnimationAndWait(skillId);
-            actionDispatcher?.Dispatch(singleResult);
+            PendingStrike selfCast = new PendingStrike(this, () => SelfCast(skill, singleResult, actionDispatcher));
+            yield return playerAnimator.PlaySkillAnimationAndWait(skillId, selfCast.Release);
+            yield return selfCast.Finish();
             yield break;
         }
 
@@ -174,6 +181,14 @@ public class PlayerActionAnimationSequence : MonoBehaviour
             () => SkillStrike(skill, playerAnimator.combatActionHandler, () => actionDispatcher?.Dispatch(singleResult)));
         yield return playerAnimator.PlaySkillAnimationAndWait(skillId, strike.Release);
         yield return strike.Finish();
+    }
+
+    // 對自己放的技能：施放特效、施放聲、效果（回血聲、跳字）同一格
+    private IEnumerator SelfCast(SkillDefinition skill, GestureResult singleResult, GestureActionDispatcher actionDispatcher)
+    {
+        playerAnimator.PlaySkillCastEffect(skill);
+        actionDispatcher?.Dispatch(singleResult);
+        yield break;
     }
 
     private static bool HasConfiguredAnimationStages(SkillDefinition skill)

@@ -18487,9 +18487,9 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 1260114908}
   - {fileID: 1687580297}
   - {fileID: 742912671}
-  - {fileID: 1260114908}
   m_Father: {fileID: 732069550}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -21924,6 +21924,7 @@ MonoBehaviour:
   hitAnimationDuration: 0.3
   animationDelay: 1
   skillAnimationDuration: 1
+  attackReleaseRatio: 0.6
 --- !u!114 &2124156217
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -21986,6 +21987,12 @@ MonoBehaviour:
       lifetime: 1.8
       localPositionOffset: {x: 0.4, y: 0, z: 2.5}
       localEulerAnglesOffset: {x: 0, y: 0, z: 0}
+    projectileEffect:
+      prefab: {fileID: 0}
+      lifetime: 2
+      localPositionOffset: {x: 0, y: 0, z: 0}
+      localEulerAnglesOffset: {x: 0, y: 0, z: 0}
+      flightSeconds: 0
     defenseEffect:
       prefab: {fileID: 1289543790355709915, guid: f75864daf82b42f4b94032fe9efafe90, type: 3}
       lifetime: 1
@@ -22003,6 +22010,12 @@ MonoBehaviour:
       lifetime: 2
       localPositionOffset: {x: 0, y: 0, z: 0}
       localEulerAnglesOffset: {x: 0, y: 0, z: 0}
+    projectileEffect:
+      prefab: {fileID: 0}
+      lifetime: 2
+      localPositionOffset: {x: 0, y: 0, z: 0}
+      localEulerAnglesOffset: {x: 0, y: 0, z: 0}
+      flightSeconds: 0
     defenseEffect:
       prefab: {fileID: 0}
       lifetime: 2

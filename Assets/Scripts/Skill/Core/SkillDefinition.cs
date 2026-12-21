@@ -60,6 +60,12 @@ public abstract class SkillDefinition : ScriptableObject
     [Range(0f, 1f)] public float releaseNormalizedTime;
     [Tooltip("施放音效；留空 = SoundBank 的預設施法聲")]
     public SoundCue castSound;
+
+    /// <summary>
+    /// 會不會打到敵人：會的走「出手 → 飛行 → 命中（含命中停頓）」；不會的（回血等）在出手那一刻對自己生效，不停頓。
+    /// 預設看施放特效放在誰身上；傷害技能、回血技能各自覆寫，不靠資產欄位。
+    /// </summary>
+    public virtual bool HitsEnemy => castEffectTarget == EffectVFX.SkillEffectTarget.Enemy;
     [Tooltip("啟用時依序播放下方多段動畫；需至少兩段且每段都設定動畫狀態名稱。")]
     public bool useMultipleAnimationStages;
     [Tooltip("每段動畫可選擇是否在結束時造成一次技能傷害。")]

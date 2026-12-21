@@ -233,8 +233,9 @@ public class EffectVFX : MonoBehaviour
     // 施放和命中分開呼叫：放在敵人身上的特效要等到結算傷害那一格，才會跟對方的受擊動畫同步。
 
     /// <summary>
-    /// 技能開始施放時：放在自己身上的特效；不打敵人的技能也在這裡放施放聲。
-    /// 會打到敵人的技能，施放聲等到出手那一刻才放（<see cref="FlySkill"/>）。
+    /// 放在自己身上的特效；不打敵人的技能也在這裡放施放聲。
+    /// 會打到敵人的技能在動畫開始時呼叫，施放聲等到出手那一刻才放（<see cref="FlySkill"/>）；
+    /// 不打敵人的技能在出手那一刻呼叫，和效果（回血聲、跳字）同一格。
     /// </summary>
     public void PlaySkillCastEffect(SkillDefinition skill)
     {
@@ -244,7 +245,8 @@ public class EffectVFX : MonoBehaviour
         if (!SkillHitsEnemy(skill))
             GameAudio.Play(skill.castSound != null ? skill.castSound : GameAudio.Sounds.skillCast);
 
-        if (skill.castEffectTarget == SkillEffectTarget.Self)
+        // 不打敵人的技能（回血等）特效一律放在自己身上，不管資產上填的是誰
+        if (skill.castEffectTarget == SkillEffectTarget.Self || !SkillHitsEnemy(skill))
             SpawnEffect(skill.castEffect);
     }
 
@@ -257,11 +259,10 @@ public class EffectVFX : MonoBehaviour
         SpawnEffect(skill.castEffect, OriginOf(enemyTarget));
     }
 
-    /// <summary>會打到敵人的技能走「出手 → 飛行 → 命中」；其餘（回血、上盾等）照舊在動畫播完結算。</summary>
+    /// <summary>會打到敵人的技能走「出手 → 飛行 → 命中」；其餘（回血等）在出手那一刻對自己生效。見 <see cref="SkillDefinition.HitsEnemy"/>。</summary>
     public static bool SkillHitsEnemy(SkillDefinition skill)
     {
-        return skill != null
-            && (skill is DamageSkillDefinition || skill.castEffectTarget == SkillEffectTarget.Enemy);
+        return skill != null && skill.HitsEnemy;
     }
 
     private static Transform OriginOf(Transform target)

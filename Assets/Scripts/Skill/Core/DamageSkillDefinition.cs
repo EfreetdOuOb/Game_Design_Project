@@ -4,6 +4,8 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "GestureCombat/Skills/Damage Skill", fileName = "SK_Damage")]
 public class DamageSkillDefinition : SkillDefinition
 {
+    public override bool HitsEnemy => true;
+
     public sealed class AnimationExecution
     {
         internal SkillExecutionContext context;

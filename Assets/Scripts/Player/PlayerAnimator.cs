@@ -111,6 +111,13 @@ public class PlayerAnimator : MonoBehaviour
             yield return effectVFX.FlyAttack(target);
     }
 
+    /// <summary>放在自己身上的施放特效（不打敵人的技能還有施放聲）</summary>
+    public void PlaySkillCastEffect(SkillDefinition skill)
+    {
+        if (effectVFX != null)
+            effectVFX.PlaySkillCastEffect(skill);
+    }
+
     /// <summary>普攻命中特效（飛到的那一格）。</summary>
     public void PlayAttackHitEffect(Transform target)
     {
@@ -118,11 +125,13 @@ public class PlayerAnimator : MonoBehaviour
             effectVFX.PlayAttackEffect(target);
     }
 
-    /// <summary>技能出手：施放聲，有飛行特效就飛到目標才結束。</summary>
+    /// <summary>
+    /// 技能出手：施放聲，有飛行特效就飛到目標才結束。
+    /// 直接回傳 EffectVFX 的流程（不多包一層），呼叫的人用 MoveNext 逐步跑時，沒有飛行就不會多等一格。
+    /// </summary>
     public IEnumerator FlySkill(SkillDefinition skill, Transform target)
     {
-        if (effectVFX != null)
-            yield return effectVFX.FlySkill(skill, target);
+        return effectVFX != null ? effectVFX.FlySkill(skill, target) : null;
     }
 
     public float SkillReleaseRatio(SkillDefinition skill)
@@ -180,7 +189,8 @@ public class PlayerAnimator : MonoBehaviour
         if (skill == null)
             yield break;
 
-        if (effectVFX != null)
+        // 不打敵人的技能（回血等）有給出手回呼時，施放特效和聲音由呼叫的人在出手那一刻放，和效果同一格
+        if (effectVFX != null && (onRelease == null || EffectVFX.SkillHitsEnemy(skill)))
             effectVFX.PlaySkillCastEffect(skill);
 
         string stateName = string.IsNullOrEmpty(skill.animationStateName) ? defaultSkillAnimationStateName : skill.animationStateName;

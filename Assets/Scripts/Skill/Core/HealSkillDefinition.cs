@@ -14,6 +14,9 @@ public class HealSkillDefinition : SkillDefinition
     public int regenPerTurn = 10;
     public int regenTurns = 3;
 
+    // 回血只作用在自己身上；舊資產的「施放特效出現在誰身上」是預設的敵人，不能拿來判斷
+    public override bool HitsEnemy => false;
+
     public override void Execute(SkillExecutionContext context)
     {
         CombatActor self = context != null ? context.self : null;

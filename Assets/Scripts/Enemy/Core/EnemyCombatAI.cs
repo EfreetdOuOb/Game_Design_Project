@@ -177,8 +177,9 @@ public class EnemyCombatAI : MonoBehaviour
             return;
 
         defensePreparedThisTurn = false;
-        if (GetCurrentAction().actionType == EnemyActionType.Defense)
-            PrepareDefense();
+        EnemyActionStep current = GetCurrentAction();
+        if (current.actionType == EnemyActionType.Defense && PrepareDefense())
+            StartCoroutine(PlayActionAnimation(current)); // 上盾這一刻就擺出防禦動作，特效、聲音、跳字同一格
     }
 
     /// <summary>輪到自己上場了嗎；等候中的敵人不行動也不防禦</summary>
@@ -213,14 +214,7 @@ public class EnemyCombatAI : MonoBehaviour
         EnemyActionType action = actionStep.actionType;
         AdvanceActionSequence();
 
-        if (effectVFX != null
-            && action != EnemyActionType.Attack
-            && action != EnemyActionType.HeavyAttack
-            && action != EnemyActionType.Combo)
-        {
-            effectVFX.PlayActionEffect(action);
-        }
-
+        // 特效由各招式自己在生效那一格放（攻擊在命中、回血／強化在回血／加攻擊力、防禦在上盾），聲音和跳字才會同步
         switch (action)
         {
             case EnemyActionType.Defense:
@@ -356,14 +350,19 @@ public class EnemyCombatAI : MonoBehaviour
         actionSequenceIndex = (actionSequenceIndex + 1) % actionSequence.Count;
     }
 
-    private void PrepareDefense()
+    /// <summary>上盾並放防禦特效（同一格）。這回合已經上過就不動，回傳 false。</summary>
+    private bool PrepareDefense()
     {
         if (defensePreparedThisTurn || enemyActor == null)
-            return;
+            return false;
+
+        if (effectVFX != null)
+            effectVFX.PlayActionEffect(EnemyActionType.Defense);
 
         int added = CombatActionResolver.Defend(enemyActor);
         CombatUI.Instance?.AppendBattleLog($"{enemyActor.actorId} 擺出防禦姿態，+{added} 護盾");
         defensePreparedThisTurn = true;
+        return true;
     }
 
     // 攻擊類招式共用：每一下傷害 = 攻擊力 × 該招式的 damageMultiplier，打 hitCount 下。
@@ -468,23 +467,28 @@ public class EnemyCombatAI : MonoBehaviour
         return actionStep.animationStateName;
     }
 
+    // 回血、強化：特效、聲音、跳字在動作開始同一格出現，動畫照常播完
     private IEnumerator ExecuteHeal(EnemyActionStep actionStep)
     {
-        yield return PlayActionAnimation(actionStep);
-
+        if (effectVFX != null)
+            effectVFX.PlayActionEffect(EnemyActionType.Heal);
         int healAmount = Mathf.Max(0, actionStep.healAmount);
         int actualHealed = enemyActor.Heal(healAmount);
         CombatUI.Instance?.AppendBattleLog($"{enemyActor.actorId} 回血 {actualHealed} 點");
+
+        yield return PlayActionAnimation(actionStep);
         yield return new WaitForSeconds(actionDelay);
     }
 
     private IEnumerator ExecuteEmpower(EnemyActionStep actionStep)
     {
-        yield return PlayActionAnimation(actionStep);
-
+        if (effectVFX != null)
+            effectVFX.PlayActionEffect(EnemyActionType.Empower);
         int attackPowerIncrease = Mathf.Max(0, actionStep.attackPowerIncrease);
         enemyActor.AddAttackBuff(attackPowerIncrease);
         CombatUI.Instance?.AppendBattleLog($"{enemyActor.actorId} 強化攻擊力 +{attackPowerIncrease}（目前 {enemyActor.EffectiveAttackPower}）");
+
+        yield return PlayActionAnimation(actionStep);
         yield return new WaitForSeconds(actionDelay);
     }
 
@@ -540,11 +544,14 @@ public class EnemyCombatAI : MonoBehaviour
         CombatUI.Instance?.AppendBattleLog($"{enemyActor.actorId} {actionName}玩家，造成 {result.HpLoss} 傷害");
     }
 
+    // 防禦通常在玩家回合開始時就上好盾、播過動作了（見 HandlePlayerTurnStart），輪到自己時不再重播；
+    // 那時沒上到（例如剛上場）才在這裡上盾並播動作
     private IEnumerator ExecuteDefend(EnemyActionStep actionStep)
     {
-        PrepareDefense();
+        bool raisedNow = PrepareDefense();
         defensePreparedThisTurn = false;
-        yield return PlayActionAnimation(actionStep);
+        if (raisedNow)
+            yield return PlayActionAnimation(actionStep);
         yield return new WaitForSeconds(actionDelay);
     }
 
