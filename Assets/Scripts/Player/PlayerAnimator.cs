@@ -88,12 +88,16 @@ public class PlayerAnimator : MonoBehaviour
         yield return PlayAttackSecondStageAndWait();
     }
 
+    /// <summary>
+    /// 揮出去的那一段。命中特效在這段播完的那一格放：呼叫的人接著就扣血，
+    /// 特效、扣血、對方的受擊動畫才會在同一格出現。
+    /// </summary>
     public IEnumerator PlayAttackFirstStageAndWait()
     {
+        yield return PlayAnimationStateAndWait(attackFirstAnimationStateName, attackAnimationDuration);
+
         if (effectVFX != null)
             effectVFX.PlayAttackEffect(CurrentEnemy);
-
-        yield return PlayAnimationStateAndWait(attackFirstAnimationStateName, attackAnimationDuration);
     }
 
     public IEnumerator PlayAttackSecondStageAndWait()
@@ -135,6 +139,10 @@ public class PlayerAnimator : MonoBehaviour
         PlayIdleAnimation();
     }
 
+    /// <summary>
+    /// 單段技能動畫。施放聲和放在自己身上的特效在開始時出現；
+    /// 打在敵人身上的特效等動畫播完才放，呼叫的人接著就結算傷害。
+    /// </summary>
     public IEnumerator PlaySkillAnimationAndWait(string skillId)
     {
         SkillDefinition skill = CombatCatalog.FindSkill(skillId);
@@ -142,41 +150,43 @@ public class PlayerAnimator : MonoBehaviour
             yield break;
 
         if (effectVFX != null)
-            effectVFX.PlaySkillEffect(skill, CurrentEnemy);
-
-        if (animator == null || !animator.isActiveAndEnabled)
-            yield break;
+            effectVFX.PlaySkillCastEffect(skill);
 
         string stateName = string.IsNullOrEmpty(skill.animationStateName) ? defaultSkillAnimationStateName : skill.animationStateName;
-        if (string.IsNullOrEmpty(stateName))
-            yield break;
-
-        animator.Play(stateName, 0, 0f);
-        yield return null;
-
-        AnimatorStateInfo state = animator.GetCurrentAnimatorStateInfo(0);
-        if (state.IsName(stateName) && state.length > 0f)
+        if (animator != null && animator.isActiveAndEnabled && !string.IsNullOrEmpty(stateName))
         {
-            yield return new WaitForSeconds(state.length);
-        }
-        else
-        {
-            yield return new WaitForSeconds(skillAnimationDuration);
+            animator.Play(stateName, 0, 0f);
+            yield return null;
+
+            AnimatorStateInfo state = animator.GetCurrentAnimatorStateInfo(0);
+            if (state.IsName(stateName) && state.length > 0f)
+            {
+                yield return new WaitForSeconds(state.length);
+            }
+            else
+            {
+                yield return new WaitForSeconds(skillAnimationDuration);
+            }
+
+            PlayIdleAnimation();
         }
 
-        PlayIdleAnimation();
+        PlaySkillImpactEffect(skill);
     }
 
+    /// <param name="isFirstStage">第一段：放施放聲和放在自己身上的特效</param>
+    /// <param name="impactAtEnd">這段播完要結算傷害：打在敵人身上的特效在這段播完那一格放</param>
     public IEnumerator PlaySkillAnimationStageAndWait(
         SkillDefinition skill,
         SkillDefinition.AnimationStage stage,
-        bool isFirstStage)
+        bool isFirstStage,
+        bool impactAtEnd)
     {
         if (skill == null || stage == null)
             yield break;
 
         if (isFirstStage && effectVFX != null)
-            effectVFX.PlaySkillEffect(skill, CurrentEnemy);
+            effectVFX.PlaySkillCastEffect(skill);
 
         string stateName = string.IsNullOrEmpty(stage.animationStateName)
             ? skill.animationStateName
@@ -185,6 +195,16 @@ public class PlayerAnimator : MonoBehaviour
             stateName = defaultSkillAnimationStateName;
 
         yield return PlayAnimationStateAndWait(stateName, skillAnimationDuration);
+
+        if (impactAtEnd)
+            PlaySkillImpactEffect(skill);
+    }
+
+    /// <summary>技能打在敵人身上的特效；在結算傷害的那一格呼叫。</summary>
+    public void PlaySkillImpactEffect(SkillDefinition skill)
+    {
+        if (effectVFX != null)
+            effectVFX.PlaySkillImpactEffect(skill, CurrentEnemy);
     }
 
     public void FinishSkillAnimation()
@@ -230,10 +250,16 @@ public class PlayerAnimator : MonoBehaviour
         StartCoroutine(PlayHitAnimationAndWait());
     }
 
+    // 每次播受擊動畫加 1；連續被打時，舊的受擊流程不會把新的受擊動畫切回待機
+    private int hitPlayId;
+
     private IEnumerator PlayHitAnimationAndWait()
     {
         if (animator == null || !animator.isActiveAndEnabled)
             yield break;
+
+        int playId = ++hitPlayId;
+        float wait = hitAnimationDuration;
 
         if (!string.IsNullOrEmpty(hitAnimationStateName))
         {
@@ -242,15 +268,12 @@ public class PlayerAnimator : MonoBehaviour
 
             AnimatorStateInfo state = animator.GetCurrentAnimatorStateInfo(0);
             if (state.IsName(hitAnimationStateName) && state.length > 0f)
-            {
-                yield return new WaitForSeconds(state.length);
-                PlayIdleAnimation();
-                yield break;
-            }
+                wait = state.length;
         }
 
-        yield return new WaitForSeconds(hitAnimationDuration);
-        PlayIdleAnimation();
+        yield return new WaitForSeconds(wait);
+        if (playId == hitPlayId)
+            PlayIdleAnimation();
     }
 
 }

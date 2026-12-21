@@ -141,22 +141,25 @@ public class EffectVFX : MonoBehaviour
         }
     }
 
-    /// <summary>播放技能的施放特效；特效設定寫在技能資產上（SkillDefinition 的「演出」）。</summary>
-    public void PlaySkillEffect(SkillDefinition skill, Transform enemyTarget)
-    {
-        if (skill != null)
-            GameAudio.Play(skill.castSound != null ? skill.castSound : GameAudio.Sounds.skillCast);
+    // 技能特效設定寫在技能資產上（SkillDefinition 的「演出」）。
+    // 施放和命中分開呼叫：放在敵人身上的特效要等到結算傷害那一格，才會跟對方的受擊動畫同步。
 
-        if (skill == null || skill.castEffect == null || skill.castEffect.prefab == null)
+    /// <summary>技能開始施放時：施放聲，以及放在自己身上的特效。</summary>
+    public void PlaySkillCastEffect(SkillDefinition skill)
+    {
+        if (skill == null)
             return;
+
+        GameAudio.Play(skill.castSound != null ? skill.castSound : GameAudio.Sounds.skillCast);
 
         if (skill.castEffectTarget == SkillEffectTarget.Self)
-        {
             SpawnEffect(skill.castEffect);
-            return;
-        }
+    }
 
-        if (enemyTarget == null)
+    /// <summary>技能結算傷害那一格：放在敵人身上的特效。</summary>
+    public void PlaySkillImpactEffect(SkillDefinition skill, Transform enemyTarget)
+    {
+        if (skill == null || skill.castEffectTarget != SkillEffectTarget.Enemy || enemyTarget == null)
             return;
 
         SpawnEffect(skill.castEffect, OriginOf(enemyTarget));

@@ -42,14 +42,19 @@ public class EnemyHitAnimator : MonoBehaviour
             combatActor.OnDamaged -= HandleDamaged;
     }
 
+    // 每次播受擊動畫加 1；舊的受擊流程發現自己被新的接手，就安靜結束，不切回待機
+    private int hitPlayId;
+
     private void HandleDamaged(int damage)
     {
-        if (attackAnimationPlaying || hitAnimationPlaying)
+        // 自己正在出招：等招式播完再受擊（不打斷攻擊動畫）
+        if (attackAnimationPlaying)
         {
             hitAnimationPending = true;
             return;
         }
 
+        // 受擊動畫還沒播完又被打：直接從頭重播，不排隊，受擊才會跟扣血在同一格
         StartCoroutine(PlayHitAnimationAndWait());
     }
 
@@ -61,12 +66,15 @@ public class EnemyHitAnimator : MonoBehaviour
         if (animator == null || !animator.isActiveAndEnabled)
             yield break;
 
+        int playId = ++hitPlayId;
         hitAnimationPlaying = true;
 
         if (!string.IsNullOrEmpty(hitAnimationStateName))
         {
             animator.Play(hitAnimationStateName, 0, 0f);
             yield return null;
+            if (playId != hitPlayId)
+                yield break;
 
             AnimatorStateInfo state = animator.GetCurrentAnimatorStateInfo(0);
             if (state.IsName(hitAnimationStateName) && state.length > 0f)
@@ -78,6 +86,9 @@ public class EnemyHitAnimator : MonoBehaviour
                 yield return new WaitForSeconds(hitAnimationDuration);
             }
         }
+
+        if (playId != hitPlayId)
+            yield break;
 
         PlayIdleAnimation();
         hitAnimationPlaying = false;

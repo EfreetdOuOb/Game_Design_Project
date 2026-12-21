@@ -73,17 +73,25 @@ public class PlayerActionAnimationSequence : MonoBehaviour
 
                     if (stagedExecution != null)
                     {
+                        // 每一段結算傷害時都放一次命中特效，跟那一下的扣血同一格
+                        bool impactPlayed = false;
                         for (int stageIndex = 0; stageIndex < skill.animationStages.Count; stageIndex++)
                         {
                             SkillDefinition.AnimationStage stage = skill.animationStages[stageIndex];
                             yield return playerAnimator.PlaySkillAnimationStageAndWait(
                                 skill,
                                 stage,
-                                stageIndex == 0);
+                                stageIndex == 0,
+                                stage.dealDamageAtEnd);
+                            impactPlayed |= stage.dealDamageAtEnd;
 
                             if (stage.dealDamageAtEnd)
                                 combat.ApplyStagedSkillAnimationDamage(stagedExecution);
                         }
+
+                        // 沒有任何一段標「播完扣血」時，傷害在收尾一起結算
+                        if (!impactPlayed)
+                            playerAnimator.PlaySkillImpactEffect(skill);
 
                         combat.CompleteStagedSkillAnimation(stagedExecution, singleResult);
                         actionDispatcher?.DispatchExcept(singleResult, combat);

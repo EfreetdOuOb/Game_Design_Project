@@ -379,8 +379,6 @@ public class EnemyCombatAI : MonoBehaviour
                 break;
 
             attackAnimationReturnedToIdle = i == hits - 1 && !hasFinishAnimation;
-            if (effectVFX != null)
-                effectVFX.PlayActionEffect(actionStep.actionType);
 
             yield return PlayActionAnimation(
                 actionStep,
@@ -389,6 +387,10 @@ public class EnemyCombatAI : MonoBehaviour
 
             if (playerActor == null || playerActor.IsDead || (enemyPoise != null && enemyPoise.IsStunned))
                 break;
+
+            // 攻擊特效在打到的那一格放，跟扣血、玩家的受擊動畫同步
+            if (effectVFX != null)
+                effectVFX.PlayActionEffect(actionStep.actionType);
 
             DealDamage(multiplier, hits > 1 ? $"{actionName} ({i + 1}/{hits})" : actionName);
             completedHits++;
