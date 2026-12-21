@@ -409,6 +409,10 @@ public class NodeContentManager : MonoBehaviour
         _restEncounterActive = true;
         SetMapToggleButtonVisible(false);
 
+        // 休息區要露出 3D 場景讓玩家點營火、帳棚，所以把戰鬥用的法陣收起來（離開時 ClearCurrentContent 會放回來）
+        if (_magicTownPanel != null)
+            _magicTownPanel.SetActive(false);
+
         if (_restPanelUI != null)
         {
             _restPanelUI.Show();
@@ -420,6 +424,9 @@ public class NodeContentManager : MonoBehaviour
 
         Debug.Log($"休息節點開啟：contentId = {contentId}");
     }
+
+    /// <summary>休息點回復最大生命的比例（0～1），給休息區的文字提示用</summary>
+    public float RestHealPercent => _restHealPercent;
 
     // 回傳實際回復的生命值，讓 UI 可以顯示結果文字
     public int RestHealPlayer()

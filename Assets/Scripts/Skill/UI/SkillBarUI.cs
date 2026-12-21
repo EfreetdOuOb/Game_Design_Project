@@ -9,7 +9,7 @@ using UnityEngine.UI;
 /// 戰鬥獎勵、技能一覽、冥想共用；只負責顯示和動效，按下按鈕後做什麼由開啟它的畫面決定。
 /// 最外層的位置和大小交給外面排，動效只動裡面的 Content。
 /// </summary>
-public class SkillBarUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
+public class SkillBarUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler
 {
     [SerializeField] private RectTransform _content;
     [SerializeField] private CanvasGroup _group;
@@ -39,6 +39,7 @@ public class SkillBarUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
     private float highlight;
     private float restAlpha = 1f;
     private UiPose home;
+    private Action clickAction;
 
     private void Awake()
     {
@@ -77,9 +78,22 @@ public class SkillBarUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
         _buttonShape.SetInsets(0f, 0f, 0f, slant);
         _buttonLabel.text = buttonText;
 
+        clickAction = onClick;
         _button.onClick.RemoveAllListeners();
         if (onClick != null)
             _button.onClick.AddListener(() => onClick());
+    }
+
+    /// <summary>點長條的任何地方都等於按下右邊的三角形按鈕（三角形本身的點擊由 Button 處理，不會重複觸發）</summary>
+    public void OnPointerClick(PointerEventData eventData)
+    {
+        if (eventData.button != PointerEventData.InputButton.Left)
+            return;
+
+        if (clickAction == null || locked || !_button.IsInteractable())
+            return;
+
+        clickAction();
     }
 
     public void PlayEnter(float delay)
