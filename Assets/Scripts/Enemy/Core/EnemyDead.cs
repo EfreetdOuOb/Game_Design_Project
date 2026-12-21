@@ -75,11 +75,10 @@ public class EnemyDead : MonoBehaviour
                 animator.Play(deathAnimationStateName, 0, 0f);
                 yield return null;
 
-                AnimatorStateInfo state = animator.GetCurrentAnimatorStateInfo(0);
-                if (state.IsName(deathAnimationStateName) && state.length > 0f)
-                    yield return new WaitForSeconds(state.length);
-                else
-                    yield return new WaitForSeconds(deathAnimationDuration);
+                // 剛好在命中停頓裡倒下時 Animator 暫時停著，等它跑起來才讀得到長度
+                float deathLength = deathAnimationDuration;
+                yield return AnimatorTiming.ReadLength(animator, deathAnimationStateName, deathAnimationDuration, v => deathLength = v);
+                yield return new WaitForSeconds(deathLength);
             }
             else
             {

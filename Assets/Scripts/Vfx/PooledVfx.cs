@@ -27,6 +27,17 @@ public class PooledVfx : MonoBehaviour
         }
     }
 
+    /// <summary>提早收回池子（飛行特效飛到時用）</summary>
+    public void Release()
+    {
+        if (!gameObject.activeSelf)
+            return;
+
+        remaining = 0f;
+        gameObject.SetActive(false);
+        pool.Push(this);
+    }
+
     private void Update()
     {
         remaining -= Time.deltaTime;

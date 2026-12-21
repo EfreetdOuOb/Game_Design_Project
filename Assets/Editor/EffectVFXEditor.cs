@@ -49,6 +49,7 @@ public class EffectVFXEditor : Editor
     {
         EditorGUILayout.LabelField("玩家特效", EditorStyles.boldLabel);
         EditorGUILayout.PropertyField(playerEffects.FindPropertyRelative("attackEffect"), true);
+        EditorGUILayout.PropertyField(playerEffects.FindPropertyRelative("projectileEffect"), true);
         EditorGUILayout.PropertyField(attackEffectGap);
         EditorGUILayout.PropertyField(playerEffects.FindPropertyRelative("defenseEffect"), true);
         EditorGUILayout.PropertyField(playerEffects.FindPropertyRelative("hitEffect"), true);
@@ -58,6 +59,7 @@ public class EffectVFXEditor : Editor
     private void DrawEnemyEffects()
     {
         EditorGUILayout.LabelField("敵人特效", EditorStyles.boldLabel);
+        EditorGUILayout.PropertyField(enemyEffects.FindPropertyRelative("projectileEffect"), true);
         EditorGUILayout.PropertyField(enemyEffects.FindPropertyRelative("hitEffect"), true);
         EditorGUILayout.PropertyField(enemyEffects.FindPropertyRelative("actionEffects"), true);
     }

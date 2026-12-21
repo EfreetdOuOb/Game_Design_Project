@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.Serialization;
@@ -23,6 +24,9 @@ public class PlayerAnimator : MonoBehaviour
     public float hitAnimationDuration = 0.3f;
     public float animationDelay = 0.4f;
     public float skillAnimationDuration = 0.4f;
+    [Header("出手時機")]
+    [Tooltip("普攻、技能動畫播到幾成時出手（特效飛出去）。技能資產可以個別覆寫。")]
+    [Range(0.05f, 1f)] public float attackReleaseRatio = 0.6f;
 
     private CombatActor combatActor;
     private EffectVFX effectVFX;
@@ -89,15 +93,41 @@ public class PlayerAnimator : MonoBehaviour
     }
 
     /// <summary>
-    /// 揮出去的那一段。命中特效在這段播完的那一格放：呼叫的人接著就扣血，
-    /// 特效、扣血、對方的受擊動畫才會在同一格出現。
+    /// 揮出去的那一段。播到出手比例時呼叫 <paramref name="onRelease"/>（飛行、命中、扣血在那邊接手），
+    /// 這段動畫不等特效，照常播完。
     /// </summary>
-    public IEnumerator PlayAttackFirstStageAndWait()
+    public IEnumerator PlayAttackFirstStageAndWait(Action onRelease = null)
     {
-        yield return PlayAnimationStateAndWait(attackFirstAnimationStateName, attackAnimationDuration);
+        yield return PlayAnimationStateAndWait(attackFirstAnimationStateName, attackAnimationDuration, attackReleaseRatio, onRelease);
+    }
 
+    /// <summary>目前打的敵人（出手那一刻鎖定用）</summary>
+    public Transform CurrentTargetTransform => CurrentEnemy;
+
+    /// <summary>普攻出手：出手聲、飛行物飛到目標才結束。</summary>
+    public IEnumerator FlyAttack(Transform target)
+    {
         if (effectVFX != null)
-            effectVFX.PlayAttackEffect(CurrentEnemy);
+            yield return effectVFX.FlyAttack(target);
+    }
+
+    /// <summary>普攻命中特效（飛到的那一格）。</summary>
+    public void PlayAttackHitEffect(Transform target)
+    {
+        if (effectVFX != null)
+            effectVFX.PlayAttackEffect(target);
+    }
+
+    /// <summary>技能出手：施放聲，有飛行特效就飛到目標才結束。</summary>
+    public IEnumerator FlySkill(SkillDefinition skill, Transform target)
+    {
+        if (effectVFX != null)
+            yield return effectVFX.FlySkill(skill, target);
+    }
+
+    public float SkillReleaseRatio(SkillDefinition skill)
+    {
+        return skill != null && skill.releaseNormalizedTime > 0f ? skill.releaseNormalizedTime : attackReleaseRatio;
     }
 
     public IEnumerator PlayAttackSecondStageAndWait()
@@ -140,10 +170,11 @@ public class PlayerAnimator : MonoBehaviour
     }
 
     /// <summary>
-    /// 單段技能動畫。施放聲和放在自己身上的特效在開始時出現；
-    /// 打在敵人身上的特效等動畫播完才放，呼叫的人接著就結算傷害。
+    /// 單段技能動畫。放在自己身上的特效在開始時出現。
+    /// <paramref name="onRelease"/> 有給：播到出手比例時呼叫它（飛行、命中、結算傷害在那邊接手）；
+    /// 沒給：照舊，打在敵人身上的特效等動畫播完才放，呼叫的人接著結算傷害。
     /// </summary>
-    public IEnumerator PlaySkillAnimationAndWait(string skillId)
+    public IEnumerator PlaySkillAnimationAndWait(string skillId, Action onRelease = null)
     {
         SkillDefinition skill = CombatCatalog.FindSkill(skillId);
         if (skill == null)
@@ -155,32 +186,21 @@ public class PlayerAnimator : MonoBehaviour
         string stateName = string.IsNullOrEmpty(skill.animationStateName) ? defaultSkillAnimationStateName : skill.animationStateName;
         if (animator != null && animator.isActiveAndEnabled && !string.IsNullOrEmpty(stateName))
         {
-            animator.Play(stateName, 0, 0f);
-            yield return null;
-
-            AnimatorStateInfo state = animator.GetCurrentAnimatorStateInfo(0);
-            if (state.IsName(stateName) && state.length > 0f)
-            {
-                yield return new WaitForSeconds(state.length);
-            }
-            else
-            {
-                yield return new WaitForSeconds(skillAnimationDuration);
-            }
-
+            yield return PlayAnimationStateAndWait(stateName, skillAnimationDuration, SkillReleaseRatio(skill), onRelease);
             PlayIdleAnimation();
         }
 
-        PlaySkillImpactEffect(skill);
+        if (onRelease == null)
+            PlaySkillImpactEffect(skill);
     }
 
-    /// <param name="isFirstStage">第一段：放施放聲和放在自己身上的特效</param>
-    /// <param name="impactAtEnd">這段播完要結算傷害：打在敵人身上的特效在這段播完那一格放</param>
+    /// <param name="isFirstStage">第一段：放放在自己身上的特效</param>
+    /// <param name="onRelease">這段要結算傷害時給：播到出手比例就呼叫它；不給 = 這段不結算</param>
     public IEnumerator PlaySkillAnimationStageAndWait(
         SkillDefinition skill,
         SkillDefinition.AnimationStage stage,
         bool isFirstStage,
-        bool impactAtEnd)
+        Action onRelease)
     {
         if (skill == null || stage == null)
             yield break;
@@ -194,17 +214,14 @@ public class PlayerAnimator : MonoBehaviour
         if (string.IsNullOrEmpty(stateName))
             stateName = defaultSkillAnimationStateName;
 
-        yield return PlayAnimationStateAndWait(stateName, skillAnimationDuration);
-
-        if (impactAtEnd)
-            PlaySkillImpactEffect(skill);
+        yield return PlayAnimationStateAndWait(stateName, skillAnimationDuration, SkillReleaseRatio(skill), onRelease);
     }
 
     /// <summary>技能打在敵人身上的特效；在結算傷害的那一格呼叫。</summary>
-    public void PlaySkillImpactEffect(SkillDefinition skill)
+    public void PlaySkillImpactEffect(SkillDefinition skill, Transform target = null)
     {
         if (effectVFX != null)
-            effectVFX.PlaySkillImpactEffect(skill, CurrentEnemy);
+            effectVFX.PlaySkillImpactEffect(skill, target != null ? target : CurrentEnemy);
     }
 
     public void FinishSkillAnimation()
@@ -224,25 +241,34 @@ public class PlayerAnimator : MonoBehaviour
         animator.Play(idleAnimationStateName, 0, 0f);
     }
 
-    private IEnumerator PlayAnimationStateAndWait(string stateName, float fallbackDuration)
+    /// <param name="onRelease">有給就在播到 releaseRatio 時呼叫一次；動畫照常播完</param>
+    private IEnumerator PlayAnimationStateAndWait(
+        string stateName,
+        float fallbackDuration,
+        float releaseRatio = 1f,
+        Action onRelease = null)
     {
         if (animator == null || !animator.isActiveAndEnabled)
             yield break;
 
+        float length = fallbackDuration;
         if (!string.IsNullOrEmpty(stateName))
         {
             animator.Play(stateName, 0, 0f);
             yield return null;
-
-            AnimatorStateInfo state = animator.GetCurrentAnimatorStateInfo(0);
-            if (state.IsName(stateName) && state.length > 0f)
-            {
-                yield return new WaitForSeconds(state.length);
-                yield break;
-            }
+            yield return AnimatorTiming.ReadLength(animator, stateName, fallbackDuration, v => length = v);
         }
 
-        yield return new WaitForSeconds(fallbackDuration);
+        if (onRelease == null)
+        {
+            yield return new WaitForSeconds(length);
+            yield break;
+        }
+
+        float releaseAt = length * Mathf.Clamp01(releaseRatio);
+        yield return new WaitForSeconds(releaseAt);
+        onRelease();
+        yield return new WaitForSeconds(length - releaseAt);
     }
 
     private void HandleDamaged(int damage)
@@ -265,10 +291,7 @@ public class PlayerAnimator : MonoBehaviour
         {
             animator.Play(hitAnimationStateName, 0, 0f);
             yield return null;
-
-            AnimatorStateInfo state = animator.GetCurrentAnimatorStateInfo(0);
-            if (state.IsName(hitAnimationStateName) && state.length > 0f)
-                wait = state.length;
+            yield return AnimatorTiming.ReadLength(animator, hitAnimationStateName, hitAnimationDuration, v => wait = v);
         }
 
         yield return new WaitForSeconds(wait);

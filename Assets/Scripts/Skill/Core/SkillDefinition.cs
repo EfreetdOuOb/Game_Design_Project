@@ -54,6 +54,10 @@ public abstract class SkillDefinition : ScriptableObject
     public EffectVFX.SkillEffectTarget castEffectTarget = EffectVFX.SkillEffectTarget.Enemy;
     [Tooltip("施放特效；不放 prefab 就沒有")]
     public EffectVFX.EffectPrefab castEffect = new EffectVFX.EffectPrefab();
+    [Tooltip("飛行特效：出手後從玩家飛向敵人，飛到才放上面的施放特效並扣血。不放 prefab = 不飛，出手那一刻直接命中。")]
+    public EffectVFX.ProjectilePrefab flightEffect = new EffectVFX.ProjectilePrefab();
+    [Tooltip("動畫播到幾成時出手（0～1）。0 = 用 PlayerAnimator 的預設（0.6）。多段動畫時，每一段標了「結束時造成傷害」的都用這個比例。")]
+    [Range(0f, 1f)] public float releaseNormalizedTime;
     [Tooltip("施放音效；留空 = SoundBank 的預設施法聲")]
     public SoundCue castSound;
     [Tooltip("啟用時依序播放下方多段動畫；需至少兩段且每段都設定動畫狀態名稱。")]

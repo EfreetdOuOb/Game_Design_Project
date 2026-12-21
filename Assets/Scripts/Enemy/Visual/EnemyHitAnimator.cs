@@ -76,15 +76,12 @@ public class EnemyHitAnimator : MonoBehaviour
             if (playId != hitPlayId)
                 yield break;
 
-            AnimatorStateInfo state = animator.GetCurrentAnimatorStateInfo(0);
-            if (state.IsName(hitAnimationStateName) && state.length > 0f)
-            {
-                yield return new WaitForSeconds(state.length);
-            }
-            else
-            {
-                yield return new WaitForSeconds(hitAnimationDuration);
-            }
+            float hitLength = hitAnimationDuration;
+            yield return AnimatorTiming.ReadLength(animator, hitAnimationStateName, hitAnimationDuration, v => hitLength = v);
+            if (playId != hitPlayId)
+                yield break;
+
+            yield return new WaitForSeconds(hitLength);
         }
 
         if (playId != hitPlayId)
@@ -103,7 +100,9 @@ public class EnemyHitAnimator : MonoBehaviour
     public IEnumerator PlayAttackAnimationAndWait(
         string attackStateName,
         float fallbackDuration,
-        bool returnToIdle = true)
+        bool returnToIdle = true,
+        float releaseRatio = 1f,
+        System.Action onRelease = null)
     {
         while (hitAnimationPlaying)
             yield return null;
@@ -113,24 +112,25 @@ public class EnemyHitAnimator : MonoBehaviour
 
         attackAnimationPlaying = true;
 
+        float length = fallbackDuration;
         if (!string.IsNullOrEmpty(attackStateName))
         {
             animator.Play(attackStateName, 0, 0f);
             yield return null;
+            yield return AnimatorTiming.ReadLength(animator, attackStateName, fallbackDuration, v => length = v);
+        }
 
-            AnimatorStateInfo state = animator.GetCurrentAnimatorStateInfo(0);
-            if (state.IsName(attackStateName) && state.length > 0f)
-            {
-                yield return new WaitForSeconds(state.length);
-            }
-            else
-            {
-                yield return new WaitForSeconds(fallbackDuration);
-            }
+        if (onRelease == null)
+        {
+            yield return new WaitForSeconds(length);
         }
         else
         {
-            yield return new WaitForSeconds(fallbackDuration);
+            // 播到出手比例就出手（飛行、扣血在呼叫的人那邊接手），動畫照常播完
+            float releaseAt = length * Mathf.Clamp01(releaseRatio);
+            yield return new WaitForSeconds(releaseAt);
+            onRelease();
+            yield return new WaitForSeconds(length - releaseAt);
         }
 
         if (returnToIdle)

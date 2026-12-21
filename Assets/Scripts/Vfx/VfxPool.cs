@@ -14,10 +14,10 @@ public static class VfxPool
         Pools.Clear();
     }
 
-    public static void Play(GameObject prefab, Vector3 position, Quaternion rotation, float lifetime)
+    public static PooledVfx Play(GameObject prefab, Vector3 position, Quaternion rotation, float lifetime)
     {
         if (prefab == null)
-            return;
+            return null;
 
         if (!Pools.TryGetValue(prefab, out Stack<PooledVfx> pool))
             Pools[prefab] = pool = new Stack<PooledVfx>();
@@ -34,5 +34,6 @@ public static class VfxPool
         }
 
         instance.Play(position, rotation, lifetime);
+        return instance;
     }
 }

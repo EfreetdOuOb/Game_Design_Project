@@ -52,9 +52,12 @@ public class PlayerActionAnimationSequence : MonoBehaviour
 
             if (snapshot.finalFunction == PointFunction.Attack)
             {
-                yield return playerAnimator.PlayAttackFirstStageAndWait();
-                actionDispatcher?.Dispatch(singleResult);
+                // 揮到出手比例就出手：飛行 → 命中 → 扣血在背景跑，動畫照常播完
+                PendingStrike strike = new PendingStrike(this, () => AttackStrike(singleResult, actionDispatcher));
+                yield return playerAnimator.PlayAttackFirstStageAndWait(strike.Release);
                 yield return playerAnimator.PlayAttackSecondStageAndWait();
+                // 前一下飛到、扣完血，下一下才開始
+                yield return strike.Finish();
             }
             else if (snapshot.finalFunction == PointFunction.Defense)
             {
@@ -73,20 +76,24 @@ public class PlayerActionAnimationSequence : MonoBehaviour
 
                     if (stagedExecution != null)
                     {
-                        // 每一段結算傷害時都放一次命中特效，跟那一下的扣血同一格
+                        // 每一段標了「結束時造成傷害」的，在那一段播到出手比例時出手（飛行 → 命中 → 扣血）
                         bool impactPlayed = false;
                         for (int stageIndex = 0; stageIndex < skill.animationStages.Count; stageIndex++)
                         {
                             SkillDefinition.AnimationStage stage = skill.animationStages[stageIndex];
+                            PendingStrike strike = stage.dealDamageAtEnd
+                                ? new PendingStrike(this, () => SkillStrike(skill, combat, () => combat.ApplyStagedSkillAnimationDamage(stagedExecution)))
+                                : null;
+
                             yield return playerAnimator.PlaySkillAnimationStageAndWait(
                                 skill,
                                 stage,
                                 stageIndex == 0,
-                                stage.dealDamageAtEnd);
+                                strike != null ? (System.Action)strike.Release : null);
                             impactPlayed |= stage.dealDamageAtEnd;
 
-                            if (stage.dealDamageAtEnd)
-                                combat.ApplyStagedSkillAnimationDamage(stagedExecution);
+                            if (strike != null)
+                                yield return strike.Finish();
                         }
 
                         // 沒有任何一段標「播完扣血」時，傷害在收尾一起結算
@@ -99,14 +106,12 @@ public class PlayerActionAnimationSequence : MonoBehaviour
                     }
                     else
                     {
-                        yield return playerAnimator.PlaySkillAnimationAndWait(skillId);
-                        actionDispatcher?.Dispatch(singleResult);
+                        yield return PlaySingleStageSkill(skillId, skill, singleResult, actionDispatcher);
                     }
                 }
                 else
                 {
-                    yield return playerAnimator.PlaySkillAnimationAndWait(skillId);
-                    actionDispatcher?.Dispatch(singleResult);
+                    yield return PlaySingleStageSkill(skillId, skill, singleResult, actionDispatcher);
                 }
             }
 
@@ -126,6 +131,49 @@ public class PlayerActionAnimationSequence : MonoBehaviour
 
         combat?.EndStroke();
         IsPlaying = false;
+    }
+
+    // 普攻：出手聲 + 飛行 → 命中特效 + 扣血 → 命中停頓
+    private IEnumerator AttackStrike(GestureResult singleResult, GestureActionDispatcher actionDispatcher)
+    {
+        Transform target = playerAnimator.CurrentTargetTransform; // 出手那一刻鎖定目標
+        yield return playerAnimator.FlyAttack(target);
+
+        playerAnimator.PlayAttackHitEffect(target);
+        actionDispatcher?.Dispatch(singleResult);
+        yield return HitStop.Run(playerAnimator, target);
+    }
+
+    // 技能：施放聲 +（有飛行特效才飛）→ 命中特效 + 結算傷害 → 命中停頓
+    private IEnumerator SkillStrike(SkillDefinition skill, GestureCombatActionHandler combat, System.Action applyDamage)
+    {
+        Transform target = playerAnimator.CurrentTargetTransform;
+        yield return playerAnimator.FlySkill(skill, target);
+
+        playerAnimator.PlaySkillImpactEffect(skill, target);
+        applyDamage();
+        yield return HitStop.Run(playerAnimator, target);
+    }
+
+    // 單段技能：會打到敵人的在動畫播到出手比例時出手；其餘（回血、上盾…）照舊播完才結算
+    private IEnumerator PlaySingleStageSkill(
+        string skillId,
+        SkillDefinition skill,
+        GestureResult singleResult,
+        GestureActionDispatcher actionDispatcher)
+    {
+        if (!EffectVFX.SkillHitsEnemy(skill))
+        {
+            yield return playerAnimator.PlaySkillAnimationAndWait(skillId);
+            actionDispatcher?.Dispatch(singleResult);
+            yield break;
+        }
+
+        PendingStrike strike = new PendingStrike(
+            this,
+            () => SkillStrike(skill, playerAnimator.combatActionHandler, () => actionDispatcher?.Dispatch(singleResult)));
+        yield return playerAnimator.PlaySkillAnimationAndWait(skillId, strike.Release);
+        yield return strike.Finish();
     }
 
     private static bool HasConfiguredAnimationStages(SkillDefinition skill)

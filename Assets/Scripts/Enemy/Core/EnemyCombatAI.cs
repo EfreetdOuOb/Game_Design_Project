@@ -29,6 +29,8 @@ public class EnemyActionStep
     [Min(1)] public int hitCount = 1;
     [Tooltip("逐下指定攻擊動畫；第 N 格對應第 N 下。未填或超出列表時沿用上方動畫。")]
     public List<string> hitAnimationStateNames = new List<string>();
+    [Tooltip("每一下的動畫播到幾成時出手（0～1）。0 = 用敵人的「出手比例」預設。")]
+    [Range(0f, 1f)] public float releaseNormalizedTime;
     [Header("攻擊收尾動畫（選填）")]
     [Tooltip("所有攻擊段落完成後播放；留空時沿用原本最後一下後回 idle 的行為。")]
     public string finishAnimationStateName = "";
@@ -64,6 +66,8 @@ public class EnemyCombatAI : MonoBehaviour
     public string hitAnimationStateName = "Armature|受擊";
     public string idleAnimationStateName = "Armature|idle";
     public float attackAnimationDuration = 0.3f;
+    [Tooltip("攻擊動畫播到幾成時出手（特效飛出去）。每個招式可以在「行動順序」裡個別覆寫。")]
+    [Range(0.05f, 1f)] public float attackReleaseRatio = 0.6f;
 
     [Header("行動順序")]
     [Tooltip("敵人會依照列表順序行動，跑到最後一個動作後會從第一個動作重複。")]
@@ -380,20 +384,26 @@ public class EnemyCombatAI : MonoBehaviour
 
             attackAnimationReturnedToIdle = i == hits - 1 && !hasFinishAnimation;
 
+            // 揮到出手比例就出手：飛行 → 命中 → 扣血在背景跑，動畫照常播完
+            string strikeLabel = hits > 1 ? $"{actionName} ({i + 1}/{hits})" : actionName;
+            PendingStrike strike = null;
+            strike = new PendingStrike(this, () => StrikeFlow(actionStep, multiplier, strikeLabel, () => strike.Hit = true));
+
             yield return PlayActionAnimation(
                 actionStep,
                 GetStrikeAnimationStateName(actionStep, i),
-                attackAnimationReturnedToIdle);
+                attackAnimationReturnedToIdle,
+                actionStep.releaseNormalizedTime > 0f ? actionStep.releaseNormalizedTime : attackReleaseRatio,
+                strike.Release);
+
+            // 前一下飛到、扣完血，下一下才開始
+            yield return strike.Finish();
+
+            if (strike.Hit)
+                completedHits++;
 
             if (playerActor == null || playerActor.IsDead || (enemyPoise != null && enemyPoise.IsStunned))
                 break;
-
-            // 攻擊特效在打到的那一格放，跟扣血、玩家的受擊動畫同步
-            if (effectVFX != null)
-                effectVFX.PlayActionEffect(actionStep.actionType);
-
-            DealDamage(multiplier, hits > 1 ? $"{actionName} ({i + 1}/{hits})" : actionName);
-            completedHits++;
         }
 
         if (enemyPoise != null && enemyPoise.IsStunned)
@@ -413,6 +423,27 @@ public class EnemyCombatAI : MonoBehaviour
         }
 
         yield return new WaitForSeconds(actionDelay);
+    }
+
+    // 出手聲 + 飛行 → 命中特效 + 扣血 → 命中停頓。strike.Hit 讓呼叫的人知道這一下有沒有打到。
+    private IEnumerator StrikeFlow(EnemyActionStep actionStep, float multiplier, string label, System.Action markHit)
+    {
+        if (playerActor == null || playerActor.IsDead || (enemyPoise != null && enemyPoise.IsStunned))
+            yield break;
+
+        Transform target = playerActor.transform; // 出手那一刻鎖定目標
+        if (effectVFX != null)
+            yield return effectVFX.FlyAttack(target, actionStep.actionType == EnemyActionType.HeavyAttack ? 0.85f : 1f);
+
+        if (playerActor == null || playerActor.IsDead)
+            yield break;
+
+        if (effectVFX != null)
+            effectVFX.PlayActionEffect(actionStep.actionType, target);
+
+        DealDamage(multiplier, label);
+        markHit();
+        yield return HitStop.Run(this, target);
     }
 
     private static string GetStrikeName(EnemyActionType type)
@@ -460,7 +491,9 @@ public class EnemyCombatAI : MonoBehaviour
     private IEnumerator PlayActionAnimation(
         EnemyActionStep actionStep,
         string stateNameOverride = null,
-        bool returnToIdle = true)
+        bool returnToIdle = true,
+        float releaseRatio = 1f,
+        System.Action onRelease = null)
     {
         string stateName = !string.IsNullOrEmpty(stateNameOverride)
             ? stateNameOverride
@@ -475,7 +508,14 @@ public class EnemyCombatAI : MonoBehaviour
 
         if (animationController != null)
         {
-            yield return animationController.PlayAttackAnimationAndWait(stateName, duration, returnToIdle);
+            yield return animationController.PlayAttackAnimationAndWait(stateName, duration, returnToIdle, releaseRatio, onRelease);
+        }
+        else if (onRelease != null)
+        {
+            float releaseAt = duration * Mathf.Clamp01(releaseRatio);
+            yield return new WaitForSeconds(releaseAt);
+            onRelease();
+            yield return new WaitForSeconds(duration - releaseAt);
         }
         else
         {
