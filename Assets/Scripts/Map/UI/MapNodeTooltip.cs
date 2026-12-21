@@ -15,6 +15,7 @@ public class MapNodeTooltip : MonoBehaviour
     private static readonly Dictionary<MapNodeType, string> NodeNames = new Dictionary<MapNodeType, string>
     {
         { MapNodeType.Enemy, "戰鬥" },
+        { MapNodeType.Elite, "菁英" },
         { MapNodeType.Boss, "首領" },
         { MapNodeType.Shop, "商店" },
         { MapNodeType.Treasure, "寶箱" },

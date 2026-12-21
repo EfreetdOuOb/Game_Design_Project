@@ -32,7 +32,7 @@ public class MapGenerator
 
             for (int nodeIndex = 0; nodeIndex < nodeCount; nodeIndex++)
             {
-                MapNodeType nodeType = fixedEncounter != null ? fixedEncounter.nodeType : nodeTypes[nodeIndex];
+                MapNodeType nodeType = fixedEncounter != null ? fixedEncounter.NodeType : nodeTypes[nodeIndex];
                 string contentId = fixedEncounter != null
                     ? fixedEncounter.contentId
                     : GetDefaultContentId(nodeType, layerIndex, nodeIndex);
@@ -129,13 +129,18 @@ public class MapGenerator
         for (int i = 0; i < result.Length; i++)
         {
             if (result[i] != MapNodeType.None) continue;
-            result[i] = GetRandomType(ruleSetting);
+
+            // 菁英只在指定的層數範圍出現，而且同一層有上限（固定類型或必出規則放的也算）
+            bool allowElite = layerIndex >= _settings.eliteMinLayer
+                              && layerIndex <= _settings.eliteMaxLayer
+                              && result.Count(x => x == MapNodeType.Elite) < _settings.eliteMaxPerLayer;
+            result[i] = GetRandomType(ruleSetting, allowElite);
         }
 
         return result;
     }
 
-    private MapNodeType GetRandomType(LayerNodeRuleSetting ruleSetting)
+    private MapNodeType GetRandomType(LayerNodeRuleSetting ruleSetting, bool allowElite)
     {
         List<MapNodeType> pool = new List<MapNodeType>
         {
@@ -146,6 +151,9 @@ public class MapGenerator
             MapNodeType.Event
         };
 
+        if (allowElite)
+            pool.Add(MapNodeType.Elite);
+
         if (ruleSetting != null && ruleSetting.bannedNodeTypes != null)
             pool = pool.Where(x => !ruleSetting.bannedNodeTypes.Contains(x)).ToList();
 
@@ -155,7 +163,12 @@ public class MapGenerator
         if (ruleSetting != null && ruleSetting.useRuleOnly)
             return pool[Random.Range(0, pool.Count)];
 
-        float total = _settings.enemyWeight +
+        // 不能出菁英的層，菁英那份權重算回普通戰鬥（普通戰鬥 0.35 ＋ 菁英 0.1 ＝ 原本的 0.45）
+        float eliteWeight = allowElite ? _settings.eliteWeight : 0f;
+        float enemyWeight = allowElite ? _settings.enemyWeight : _settings.enemyWeight + _settings.eliteWeight;
+
+        float total = enemyWeight +
+                      eliteWeight +
                       _settings.shopWeight +
                       _settings.treasureWeight +
                       _settings.restWeight +
@@ -164,9 +177,13 @@ public class MapGenerator
         float roll = Random.value * total;
         float current = 0f;
 
-        current += _settings.enemyWeight;
+        current += enemyWeight;
         if (roll <= current && pool.Contains(MapNodeType.Enemy))
             return MapNodeType.Enemy;
+
+        current += eliteWeight;
+        if (eliteWeight > 0f && roll <= current && pool.Contains(MapNodeType.Elite))
+            return MapNodeType.Elite;
 
         current += _settings.shopWeight;
         if (roll <= current && pool.Contains(MapNodeType.Shop))
@@ -191,10 +208,13 @@ public class MapGenerator
         switch (nodeType)
         {
             case MapNodeType.Enemy:
-                return GetRandomEnemyContentId();
+                return PickBattleContentId(BattleTier.Normal, layerIndex, "battle_slime_01");
+
+            case MapNodeType.Elite:
+                return PickBattleContentId(BattleTier.Elite, layerIndex, "battle_slime_01");
 
             case MapNodeType.Boss:
-                return "battle_boss_01";
+                return PickBattleContentId(BattleTier.Boss, layerIndex, "battle_boss_01");
 
             case MapNodeType.Event:
                 return "event_default_01";
@@ -213,19 +233,27 @@ public class MapGenerator
         }
     }
 
-    private string GetRandomEnemyContentId()
+    // 從戰鬥目錄裡挑一場：分級相同、而且這一層在它的出現範圍內。挑不到就退回 fallbackId，避免地圖出現空節點
+    private string PickBattleContentId(BattleTier tier, int layerIndex, string fallbackId)
     {
-        if (_settings.enemyContentIds == null || _settings.enemyContentIds.Count == 0)
-            return "battle_slime_01";
+        NodeContentDatabase database = _settings.nodeContentDatabase;
+        if (database == null)
+        {
+            Debug.LogWarning("MapSettings 沒有指定 nodeContentDatabase，戰鬥節點改用預設戰鬥");
+            return fallbackId;
+        }
 
-        List<string> validIds = _settings.enemyContentIds
-            .Where(id => !string.IsNullOrWhiteSpace(id))
+        List<BattleEncounterDefinition> candidates = database.battleEncounters
+            .Where(x => x != null && !string.IsNullOrWhiteSpace(x.contentId) && x.tier == tier && x.IsAvailableAt(layerIndex))
             .ToList();
 
-        if (validIds.Count == 0)
-            return "battle_slime_01";
+        if (candidates.Count == 0)
+        {
+            Debug.LogWarning($"第 {layerIndex} 層找不到「{tier}」分級的戰鬥設定，改用 {fallbackId}");
+            return fallbackId;
+        }
 
-        return validIds[Random.Range(0, validIds.Count)];
+        return candidates[Random.Range(0, candidates.Count)].contentId;
     }
 
     private void GenerateConnections(MapGraphData graphData)

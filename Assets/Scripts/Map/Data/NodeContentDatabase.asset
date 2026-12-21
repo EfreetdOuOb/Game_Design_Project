@@ -33,3 +33,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: e795c345a556ab243af0ded36bd42c75, type: 2}
   - {fileID: 11400000, guid: cfd3a5ab9cb721446b02fd55f0c3833e, type: 2}
   - {fileID: 11400000, guid: fd0d25cb6044a5847a7e39430767a9ad, type: 2}
+  relics:
+  - {fileID: 11400000, guid: 06da6c4e1f321b049948ec6a1d89f0ff, type: 2}
+  - {fileID: 11400000, guid: 0d5ef2dc88f506943ad4541d8f2eb18e, type: 2}
+  - {fileID: 11400000, guid: 09784479aa4e067409ba2aaaf5d35118, type: 2}

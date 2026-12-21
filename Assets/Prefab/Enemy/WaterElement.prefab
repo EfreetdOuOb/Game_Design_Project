@@ -1238,6 +1238,7 @@ MonoBehaviour:
   hitAnimationStateName: "\u53D7\u64CA"
   idleAnimationStateName: IDLE
   attackAnimationDuration: 0.3
+  attackReleaseRatio: 0.6
   actionSequence:
   - actionType: 0
     animationStateName: "\u653B\u64CA"
@@ -1249,6 +1250,7 @@ MonoBehaviour:
     hitCount: 1
     hitAnimationStateNames:
     - "\u653B\u64CA-1"
+    releaseNormalizedTime: 0
     finishAnimationStateName: "\u653B\u64CA-2"
   - actionType: 1
     animationStateName: "\u56DE\u8840"
@@ -1259,16 +1261,18 @@ MonoBehaviour:
     damageMultiplier: 1
     hitCount: 1
     hitAnimationStateNames: []
+    releaseNormalizedTime: 0
     finishAnimationStateName: 
   - actionType: 4
     animationStateName: "\u56DE\u8840"
     animationDuration: 0.3
     intentIcon: {fileID: 2298376063024166157}
-    healAmount: 15
+    healAmount: 12
     attackPowerIncrease: 0
     damageMultiplier: 1
     hitCount: 1
     hitAnimationStateNames: []
+    releaseNormalizedTime: 0
     finishAnimationStateName: 
   canPlaceBomb: 0
   bombPlacementChance: 0
@@ -1342,10 +1346,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CombatActor
   actorId: Enemy
-  maxHp: 100
-  attackPower: 37
+  maxHp: 70
+  attackPower: 20
   defensePower: 10
-  currentHp: 100
+  currentHp: 70
   shield: 0
   weakReductionPerStack: 0.2
   weakMinMultiplier: 0.2
@@ -1432,6 +1436,12 @@ MonoBehaviour:
       lifetime: 2
       localPositionOffset: {x: 0, y: 0, z: 0}
       localEulerAnglesOffset: {x: 0, y: 0, z: 0}
+    projectileEffect:
+      prefab: {fileID: 0}
+      lifetime: 2
+      localPositionOffset: {x: 0, y: 0, z: 0}
+      localEulerAnglesOffset: {x: 0, y: 0, z: 0}
+      flightSeconds: 0
     defenseEffect:
       prefab: {fileID: 0}
       lifetime: 2
@@ -1449,6 +1459,12 @@ MonoBehaviour:
       lifetime: 2
       localPositionOffset: {x: 0, y: 0, z: 0}
       localEulerAnglesOffset: {x: 0, y: 0, z: 0}
+    projectileEffect:
+      prefab: {fileID: 0}
+      lifetime: 2
+      localPositionOffset: {x: 0, y: 0, z: 0}
+      localEulerAnglesOffset: {x: 0, y: 0, z: 0}
+      flightSeconds: 0
     defenseEffect:
       prefab: {fileID: 0}
       lifetime: 2

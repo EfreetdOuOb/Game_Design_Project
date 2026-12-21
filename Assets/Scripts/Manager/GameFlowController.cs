@@ -82,7 +82,7 @@ public class GameFlowController : MonoBehaviour
         currentNodeIsBoss = nodeData.mapNodeType == MapNodeType.Boss;
         _nodeContentManager.EnterNode(nodeData);
 
-        if (nodeData.mapNodeType is MapNodeType.Enemy or MapNodeType.Boss)
+        if (nodeData.mapNodeType is MapNodeType.Enemy or MapNodeType.Elite or MapNodeType.Boss)
         {
             EnterBattle();
         }
@@ -101,6 +101,10 @@ public class GameFlowController : MonoBehaviour
             EnterBossVictory(bossVictoryLines);
             return;
         }
+
+        // 菁英戰：技能、金幣照常，另外保證一個還沒擁有的隨機遺物
+        if (_nodeContentManager != null && _nodeContentManager.IsCurrentNodeElite)
+            _nodeContentManager.GrantEliteRelicReward();
 
         // 有技能可以選就開全螢幕的獎勵畫面，技能都拿完了才顯示一般的勝利卡片
         BattleEncounterDefinition encounter = _nodeContentManager != null ? _nodeContentManager.GetCurrentBattleEncounter() : null;

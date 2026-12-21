@@ -13,7 +13,10 @@ MonoBehaviour:
   m_Name: battle_pugilist_01
   m_EditorClassIdentifier: Assembly-CSharp::BattleEncounterDefinition
   contentId: battle_pugilist_01
-  nodeType: 1
+  tier: 1
+  minLayer: 5
+  maxLayer: 12
   enemyPrefabs:
   - {fileID: 6468006519958565659, guid: 60d11e75ee08e564cbd5fbe2618072c1, type: 3}
+  fixedSkillRewards: []
   victoryDialogueLines: []

@@ -13,9 +13,12 @@ MonoBehaviour:
   m_Name: battle_boss_01
   m_EditorClassIdentifier: Assembly-CSharp::BattleEncounterDefinition
   contentId: battle_boss_01
-  nodeType: 1
+  tier: 2
+  minLayer: 0
+  maxLayer: 99
   enemyPrefabs:
   - {fileID: 5342069358994606389, guid: 8ee6a1b2d8df74140b5372f4c9980745, type: 3}
+  fixedSkillRewards: []
   victoryDialogueLines:
   - speaker: "\u65C1\u767D"
     text: "\u4F60\u6253\u5012\u4E86\u9019\u689D\u8DEF\u7DDA\u6240\u6709\u602A\u7269"

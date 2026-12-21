@@ -13,7 +13,10 @@ MonoBehaviour:
   m_Name: battle_slime_01
   m_EditorClassIdentifier: Assembly-CSharp::BattleEncounterDefinition
   contentId: battle_slime_01
-  nodeType: 1
+  tier: 0
+  minLayer: 0
+  maxLayer: 99
   enemyPrefabs:
   - {fileID: 3427361972974959457, guid: b13a89b910b10594ebe0d1b71025308e, type: 3}
+  fixedSkillRewards: []
   victoryDialogueLines: []

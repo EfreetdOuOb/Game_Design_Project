@@ -17,17 +17,16 @@ MonoBehaviour:
   mapNodeWidth: 150
   mapNodeHeight: 200
   padding: 200
-  enemyWeight: 0.45
+  enemyWeight: 0.35
+  eliteWeight: 0.1
   shopWeight: 0.2
   treasureWeight: 0.15
   restWeight: 0.1
   eventWeight: 0.1
-  enemyContentIds:
-  - battle_slime_01
-  - battle_goblin_01
-  - battle_pugilist_01
-  - battle_waterelemt_01
-  - battle_cyclops_01
+  eliteMinLayer: 5
+  eliteMaxLayer: 12
+  eliteMaxPerLayer: 1
+  nodeContentDatabase: {fileID: 11400000, guid: 8d75555466c8e7145aef42c3b0316b4e, type: 2}
   layerNodeCountSettings:
   - layerIndex: 0
     nodeCount: 2
@@ -46,6 +45,7 @@ MonoBehaviour:
     nodeTypes: 0300000003000000
   - layerIndex: 1
     nodeTypes: 0200000001000000
+  layerFixedEncounterSettings: []
   layerNodeRuleSettings:
   - layerIndex: 6
     useRuleOnly: 1
@@ -64,4 +64,6 @@ MonoBehaviour:
     icon: {fileID: 219455427, guid: df8df3c948dfdfe49ba5ea6d37a19bd1, type: 3}
   - nodeType: 6
     icon: {fileID: -1753607782, guid: 52c707c6f898a7c48896ae40f03b39d4, type: 3}
+  - nodeType: 7
+    icon: {fileID: 21300000, guid: 078dbef2ee6c7294e943f5aa882c5cc7, type: 3}
   defaultNodeSprite: {fileID: 0}

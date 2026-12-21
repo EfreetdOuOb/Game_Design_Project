@@ -16,15 +16,25 @@ public class MapSettings : ScriptableObject
     public int padding = 50;
 
     [Header("Default Spawn Weight")]
-    [Range(0f, 1f)] public float enemyWeight = 0.45f;
+    [Range(0f, 1f)] public float enemyWeight = 0.35f;
+    [Tooltip("菁英節點的權重。只在下面「菁英出現的層數」裡才會抽到，其他層這份權重會算回普通戰鬥（所以那些層普通戰鬥是 enemyWeight＋這個值）。")]
+    [Range(0f, 1f)] public float eliteWeight = 0.10f;
     [Range(0f, 1f)] public float shopWeight = 0.20f;
     [Range(0f, 1f)] public float treasureWeight = 0.15f;
     [Range(0f, 1f)] public float restWeight = 0.10f;
     [Range(0f, 1f)] public float eventWeight = 0.10f;
 
-    [Header("Enemy Encounter Pool")]
-    [Tooltip("普通敵人節點會從這些 BattleEncounterDefinition 的 contentId 中隨機選擇。留空時使用 battle_slime_01。")]
-    public List<string> enemyContentIds = new() { "battle_slime_01" };
+    [Header("菁英出現的層數")]
+    [Tooltip("菁英節點最早出現的層（第一層是 0）")]
+    [Min(0)] public int eliteMinLayer = 5;
+    [Tooltip("菁英節點最晚出現的層（含）")]
+    [Min(0)] public int eliteMaxLayer = 12;
+    [Tooltip("同一層最多幾個菁英節點")]
+    [Min(0)] public int eliteMaxPerLayer = 1;
+
+    [Header("戰鬥怪物來源")]
+    [Tooltip("戰鬥節點會從這個目錄裡的所有 BattleEncounterDefinition 依「分級、最早／最晚出現層」自動挑選。新增戰鬥設定檔只要建資產就會自動登記並出現，不用改這裡。")]
+    public NodeContentDatabase nodeContentDatabase;
 
     [Header("Layer Count Settings")]
     public List<LayerNodeCountSetting> layerNodeCountSettings = new();

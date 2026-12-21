@@ -13,7 +13,10 @@ MonoBehaviour:
   m_Name: battle_waterelemt_01
   m_EditorClassIdentifier: Assembly-CSharp::BattleEncounterDefinition
   contentId: battle_waterelemt_01
-  nodeType: 1
+  tier: 0
+  minLayer: 5
+  maxLayer: 99
   enemyPrefabs:
   - {fileID: 607897251638434240, guid: 77bd482c6e8eca7478550c6c21fd8dea, type: 3}
+  fixedSkillRewards: []
   victoryDialogueLines: []

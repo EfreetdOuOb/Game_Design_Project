@@ -1317,16 +1317,18 @@ MonoBehaviour:
   hitAnimationStateName: "\u53D7\u64CA"
   idleAnimationStateName: IDLE
   attackAnimationDuration: 0.3
+  attackReleaseRatio: 0.6
   actionSequence:
   - actionType: 5
     animationStateName: "\u5F37\u5316"
     animationDuration: 0.3
     intentIcon: {fileID: 2651148074148647606}
     healAmount: 0
-    attackPowerIncrease: 10
+    attackPowerIncrease: 5
     damageMultiplier: 1
     hitCount: 1
     hitAnimationStateNames: []
+    releaseNormalizedTime: 0
     finishAnimationStateName: 
   - actionType: 0
     animationStateName: "\u653B\u64CA"
@@ -1338,6 +1340,7 @@ MonoBehaviour:
     hitCount: 1
     hitAnimationStateNames:
     - "\u653B\u64CA-1"
+    releaseNormalizedTime: 0
     finishAnimationStateName: "\u653B\u64CA-2"
   canPlaceBomb: 0
   bombPlacementChance: 0
@@ -1394,8 +1397,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyDead
   enemyActor: {fileID: 5701139608961779145}
-  minGoldReward: 3
-  maxGoldReward: 8
+  minGoldReward: 10
+  maxGoldReward: 16
   deathAnimationStateName: Dead
   deathAnimationDuration: 4
 --- !u!114 &5701139608961779145
@@ -1411,10 +1414,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CombatActor
   actorId: Enemy
-  maxHp: 100
-  attackPower: 25
-  defensePower: 10
-  currentHp: 100
+  maxHp: 85
+  attackPower: 14
+  defensePower: 8
+  currentHp: 85
   shield: 0
   weakReductionPerStack: 0.2
   weakMinMultiplier: 0.2
@@ -1467,8 +1470,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: aceb420c5a401d0458192329e6d994b3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyPoise
-  maxPoise: 3
-  currentPoise: 3
+  maxPoise: 4
+  currentPoise: 4
   stunTurnsOnBreak: 1
 --- !u!114 &7854714130219062985
 MonoBehaviour:
@@ -1501,6 +1504,12 @@ MonoBehaviour:
       lifetime: 2
       localPositionOffset: {x: 0, y: 0, z: 0}
       localEulerAnglesOffset: {x: 0, y: 0, z: 0}
+    projectileEffect:
+      prefab: {fileID: 0}
+      lifetime: 2
+      localPositionOffset: {x: 0, y: 0, z: 0}
+      localEulerAnglesOffset: {x: 0, y: 0, z: 0}
+      flightSeconds: 0
     defenseEffect:
       prefab: {fileID: 0}
       lifetime: 2
@@ -1518,6 +1527,12 @@ MonoBehaviour:
       lifetime: 2
       localPositionOffset: {x: 0, y: 0, z: 0}
       localEulerAnglesOffset: {x: 0, y: 0, z: 0}
+    projectileEffect:
+      prefab: {fileID: 0}
+      lifetime: 2
+      localPositionOffset: {x: 0, y: 0, z: 0}
+      localEulerAnglesOffset: {x: 0, y: 0, z: 0}
+      flightSeconds: 0
     defenseEffect:
       prefab: {fileID: 0}
       lifetime: 2

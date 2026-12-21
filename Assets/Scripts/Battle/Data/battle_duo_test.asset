@@ -13,8 +13,11 @@ MonoBehaviour:
   m_Name: battle_duo_test
   m_EditorClassIdentifier: Assembly-CSharp::BattleEncounterDefinition
   contentId: battle_duo_test
-  nodeType: 1
+  tier: 3
+  minLayer: 0
+  maxLayer: 99
   enemyPrefabs:
   - {fileID: 3427361972974959457, guid: b13a89b910b10594ebe0d1b71025308e, type: 3}
   - {fileID: 8566999659618384828, guid: 884a7b5251d931a468fd4940841916bd, type: 3}
+  fixedSkillRewards: []
   victoryDialogueLines: []

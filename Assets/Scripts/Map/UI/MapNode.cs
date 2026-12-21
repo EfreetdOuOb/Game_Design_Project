@@ -48,6 +48,21 @@ public class MapNode : MonoBehaviour
         _image.sprite = iconSprite;
         _image.enabled = iconSprite != null;
     }
+    /// <summary>
+    /// 在圖示外加一圈紅框（沿著圖案輪廓）。菁英節點還沒有專屬圖示時，用普通戰鬥圖示加這個區分；
+    /// 組員畫好專屬圖示後，不再呼叫它就好。
+    /// </summary>
+    public void SetEliteFrame()
+    {
+        if (_image == null || _image.GetComponent<UnityEngine.UI.Outline>() != null)
+            return;
+
+        UnityEngine.UI.Outline outline = _image.gameObject.AddComponent<UnityEngine.UI.Outline>();
+        outline.effectColor = new Color(0.9f, 0.1f, 0.1f, 1f);
+        outline.effectDistance = new Vector2(5f, 5f);
+        outline.useGraphicAlpha = false;
+    }
+
     public void SetState(bool unlocked, bool completed)
     {
         isUnlocked = unlocked;
@@ -106,5 +121,7 @@ public enum MapNodeType
     Treasure,
     Event,
     Rest,
-    Boss
+    Boss,
+    // 加在最後面：設定檔裡存的是數字，插在中間會讓舊資料全部錯位
+    Elite
 }

@@ -33,6 +33,7 @@ public class MapController : MonoBehaviour
     private MapProgressData _progress;
     private readonly List<MapLineView> _lineViews = new List<MapLineView>();
     private Tween _focusTween;
+    private bool _nodeInteractionLocked;
 
     private enum LineState
     {
@@ -89,6 +90,7 @@ public class MapController : MonoBehaviour
             Destroy(_mapNodeParentRect.GetChild(i).gameObject);
         }
 
+        _nodeInteractionLocked = false;
         _mapNodeArray = null;
         _mapGraphData = null;
         _progress = null;
@@ -182,6 +184,8 @@ public class MapController : MonoBehaviour
                 MapNodeData mapNodeData = layer.nodes[j];
                 mapNode.SetMapNodeType(mapNodeData);
                 mapNode.SetIcon(GetNodeSprite(mapNodeData.mapNodeType));
+                if (mapNodeData.mapNodeType == MapNodeType.Elite && !HasDedicatedSprite(MapNodeType.Elite))
+                    mapNode.SetEliteFrame();
 
                 Button button = nodeObject.GetComponent<Button>();
                 int capturedLayer = i;
@@ -273,7 +277,18 @@ public class MapController : MonoBehaviour
         if (setting != null && setting.icon != null)
             return setting.icon;
 
+        // 菁英還沒有專屬圖示時先借普通戰鬥的圖示（再由 MapNode 加紅框）
+        if (nodeType == MapNodeType.Elite)
+            return GetNodeSprite(MapNodeType.Enemy);
+
         return _mapSettings.defaultNodeSprite;
+    }
+
+    private bool HasDedicatedSprite(MapNodeType nodeType)
+    {
+        MapNodeSpriteSetting setting = _mapSettings.mapNodeSpriteSettings
+            .FirstOrDefault(x => x.nodeType == nodeType);
+        return setting != null && setting.icon != null;
     }
 
     private void InitializeProgress()
@@ -308,6 +323,9 @@ public class MapController : MonoBehaviour
 
     private void OnNodeClicked(int layerIndex, int nodeIndex)
     {
+        // 偷看地圖時節點不能選（按鈕已經停用，這裡再擋一次，程式直接觸發也不會重開節點）
+        if (_nodeInteractionLocked) return;
+
         string key = _progress.GetKey(layerIndex, nodeIndex);
 
         if (!_progress.unlockedNodes.Contains(key)) return;
@@ -387,6 +405,8 @@ public class MapController : MonoBehaviour
     // 避免玩家在偷看地圖時誤觸目前節點（例如再次打開已開過的寶箱面板）。
     public void SetNodeInteractionEnabled(bool enabled)
     {
+        _nodeInteractionLocked = !enabled;
+
         if (_mapNodeArray == null)
             return;
 

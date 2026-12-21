@@ -48,6 +48,7 @@ public class NodeContentManager : MonoBehaviour
     private bool _treasureOpened;
     private bool _restEncounterActive;
     private bool _shopEncounterActive;
+    private bool _battleEncounterActive;
 
     private bool _isPeekingMap;
     private GameObject _panelHiddenForMapPeek;
@@ -66,6 +67,7 @@ public class NodeContentManager : MonoBehaviour
         switch (nodeData.mapNodeType)
         {
             case MapNodeType.Enemy:
+            case MapNodeType.Elite:
             case MapNodeType.Boss:
                 EnterBattleNode(nodeData.contentId);
                 break;
@@ -149,7 +151,21 @@ public class NodeContentManager : MonoBehaviour
             }
         }
 
+        _battleEncounterActive = true;
         _battleController.StartBattleWithEnemies(spawnedEnemies, _playerActor);
+    }
+
+    /// <summary>目前的節點是不是菁英戰</summary>
+    public bool IsCurrentNodeElite => _currentNodeData != null && _currentNodeData.mapNodeType == MapNodeType.Elite;
+
+    /// <summary>菁英戰的保證遺物：從還沒擁有的遺物裡隨機給一個。全部都有了就沒東西可給（回傳 null）。</summary>
+    public RelicDefinition GrantEliteRelicReward()
+    {
+        RelicDefinition relic = _database != null ? _database.GetRandomUnownedRelic() : null;
+        if (relic == null || RelicManager.Instance == null)
+            return null;
+
+        return RelicManager.Instance.TryAcquireRelic(relic) ? relic : null;
     }
 
     /// <summary>目前所在戰鬥節點的設定；不在戰鬥節點時是 null</summary>
@@ -514,7 +530,9 @@ public class NodeContentManager : MonoBehaviour
             return;
         }
 
-        if (GetActiveNodePanelRoot() != null)
+        // 戰鬥中開地圖也走偷看流程（沒有面板要藏，只鎖節點）：
+        // 不然目前的戰鬥節點還是「已解鎖、未完成」，點下去會重新生成怪物、血量回滿
+        if (GetActiveNodePanelRoot() != null || _battleEncounterActive)
         {
             OnClickViewMap();
             return;
@@ -581,6 +599,7 @@ public class NodeContentManager : MonoBehaviour
         _treasureOpened = false;
         _restEncounterActive = false;
         _shopEncounterActive = false;
+        _battleEncounterActive = false;
         _isPeekingMap = false;
         _panelHiddenForMapPeek = null;
 

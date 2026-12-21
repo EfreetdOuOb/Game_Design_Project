@@ -13,7 +13,10 @@ MonoBehaviour:
   m_Name: battle_cyclops_01
   m_EditorClassIdentifier: Assembly-CSharp::BattleEncounterDefinition
   contentId: battle_cyclops_01
-  nodeType: 1
+  tier: 1
+  minLayer: 5
+  maxLayer: 12
   enemyPrefabs:
   - {fileID: 8113869715446291071, guid: 9cf0225cf9c8b614b87c278d998484d8, type: 3}
+  fixedSkillRewards: []
   victoryDialogueLines: []

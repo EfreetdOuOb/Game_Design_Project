@@ -13,7 +13,10 @@ MonoBehaviour:
   m_Name: battle_goblin_01
   m_EditorClassIdentifier: Assembly-CSharp::BattleEncounterDefinition
   contentId: battle_goblin_01
-  nodeType: 1
+  tier: 0
+  minLayer: 0
+  maxLayer: 99
   enemyPrefabs:
   - {fileID: 8566999659618384828, guid: 884a7b5251d931a468fd4940841916bd, type: 3}
+  fixedSkillRewards: []
   victoryDialogueLines: []

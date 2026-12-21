@@ -7,6 +7,18 @@ public class NodeContentDatabase : ScriptableObject
     public List<BattleEncounterDefinition> battleEncounters = new();
     public List<NodeRewardDefinition> nodeRewards = new();
     public List<EventDefinition> eventDefinitions = new();
+    [Tooltip("自動維護，不用手動編輯。菁英戰的遺物獎勵從這裡抽。")]
+    public List<RelicDefinition> relics = new();
+
+    /// <summary>從還沒擁有的遺物裡隨機抽一個；全部都有了就回傳 null</summary>
+    public RelicDefinition GetRandomUnownedRelic()
+    {
+        List<RelicDefinition> unowned = relics.FindAll(x =>
+            x != null && !string.IsNullOrEmpty(x.relicId)
+            && !(RelicManager.Instance != null && RelicManager.Instance.HasRelic(x.relicId)));
+
+        return unowned.Count == 0 ? null : unowned[Random.Range(0, unowned.Count)];
+    }
 
     public BattleEncounterDefinition GetBattleEncounter(string contentId)
     {
