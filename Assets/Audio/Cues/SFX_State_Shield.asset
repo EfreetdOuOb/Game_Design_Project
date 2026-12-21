@@ -13,10 +13,8 @@ MonoBehaviour:
   m_Name: SFX_State_Shield
   m_EditorClassIdentifier: Assembly-CSharp::SoundCue
   clips:
-  - {fileID: 8300000, guid: 5a4c7acaa5478894cb809d18733fb654, type: 3}
-  - {fileID: 8300000, guid: e95cbac3cf72ffb46b29de214cc35b8c, type: 3}
-  - {fileID: 8300000, guid: f2f368cdaf9c66e488c9ba33a3596264, type: 3}
-  volume: 0.41
+  - {fileID: 8300000, guid: 22a5a01987d9bc8439ac2ca8a6b582dd, type: 3}
+  volume: 0.38
   pitch: 1
   pitchVariation: 0.04
   minInterval: 0.04

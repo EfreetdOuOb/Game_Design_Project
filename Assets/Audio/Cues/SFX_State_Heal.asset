@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: SFX_State_Heal
   m_EditorClassIdentifier: Assembly-CSharp::SoundCue
   clips:
-  - {fileID: 8300000, guid: bb744f30c6317ac4fb37c4e9a2d217cc, type: 3}
-  volume: 0.46
+  - {fileID: 8300000, guid: 6bd8e6c4843e0e3408e1d77d8d2166ec, type: 3}
+  volume: 0.73
   pitch: 1
   pitchVariation: 0.04
   minInterval: 0.04

@@ -1,6 +1,6 @@
 # 音效與音樂出處
 
-全部都是 CC0（公眾領域），可以商用、可以修改，不用標示作者。下面仍然列出作者，方便日後查找或致謝。
+除了最後「組內提供」那幾個，全部都是 CC0（公眾領域），可以商用、可以修改，不用標示作者。下面仍然列出作者，方便日後查找或致謝。
 
 | 用途 | 檔案 | 作者 | 出處 |
 |---|---|---|---|
@@ -13,3 +13,4 @@
 | 地圖音樂 | `Music/GameMusic_ForestTheme_24_0.mp3` | cynicmusic | Dark Forest Theme — https://opengameart.org/content/dark-forest-theme |
 | 戰鬥音樂 | `Music/battleThemeA.mp3` | cynicmusic | Battle Theme A — https://opengameart.org/content/battle-theme-a |
 | Boss 戰音樂 | `Music/boss_battle.wav` | Juhani Junkala（SubspaceAudio） | Epic Boss Battle — https://opengameart.org/content/epic-boss-battle-0 |
+| 上盾、回血、debuff、防守成功（全擋）、處決技能 | `SFX/上盾.mp3`、`買到回血遺物之後能加.mp3`、`debuff.mp3`、`防守成功.mp3`、`處決.mp3` | 組內提供（12/21） | 出處和授權待補 |

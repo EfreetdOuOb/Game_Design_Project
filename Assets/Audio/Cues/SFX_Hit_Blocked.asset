@@ -13,10 +13,8 @@ MonoBehaviour:
   m_Name: SFX_Hit_Blocked
   m_EditorClassIdentifier: Assembly-CSharp::SoundCue
   clips:
-  - {fileID: 8300000, guid: c024f61604f1cde42b5f0c97b8981d96, type: 3}
-  - {fileID: 8300000, guid: 72dbc2ab0d1e6fe4ea0aac66f5dce481, type: 3}
-  - {fileID: 8300000, guid: eaa44d59395f3654dac12ede553bd7bd, type: 3}
-  volume: 0.43
+  - {fileID: 8300000, guid: b98d7b5463fc451448b9b014fddd4355, type: 3}
+  volume: 0.21
   pitch: 1
   pitchVariation: 0.04
   minInterval: 0.04

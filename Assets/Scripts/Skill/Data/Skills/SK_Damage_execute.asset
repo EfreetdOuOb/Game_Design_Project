@@ -26,6 +26,7 @@ MonoBehaviour:
     lifetime: 1.7
     localPositionOffset: {x: 0, y: 0, z: 0}
     localEulerAnglesOffset: {x: 0, y: 0, z: 0}
+  castSound: {fileID: 11400000, guid: 8d36fe50397441445898cda67644c49d, type: 2}
   useMultipleAnimationStages: 0
   animationStages: []
   archetype: 1
