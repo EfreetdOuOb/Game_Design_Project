@@ -1,5 +1,7 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using Unity.Cinemachine;
 
 public class NodeContentManager : MonoBehaviour
@@ -40,6 +42,9 @@ public class NodeContentManager : MonoBehaviour
     [SerializeField] private ShopNodePanelUI _shopPanelUI;
 
     private readonly List<GameObject> _spawnedObjects = new();
+
+    private const float ChestOpenTimeout = 3f;
+    private Coroutine _chestOpening;
 
     private MapNodeData _currentNodeData;
     private EventDefinition _currentEventDefinition;
@@ -303,6 +308,13 @@ public class NodeContentManager : MonoBehaviour
             Debug.LogWarning("TreasureChestSelectable 未指定");
         }
 
+        // 場景裡只有一個寶箱，上次開過的話還停在打開的姿勢，重置回蓋著
+        if (_treasureChestAnimator != null)
+        {
+            _treasureChestAnimator.Rebind();
+            _treasureChestAnimator.Update(0f);
+        }
+
         SetTreasureCameraActive(true);
 
         Debug.Log($"寶箱節點開啟：contentId = {contentId}");
@@ -329,22 +341,51 @@ public class NodeContentManager : MonoBehaviour
 
         _treasureOpened = true;
 
-        GrantNodeGoldReward(_currentNodeData?.contentId);
-
         if (_treasureChestSelectable != null)
         {
             _treasureChestSelectable.SetInteractable(false);
         }
 
+        // 開箱到面板出現之前不能切去看地圖，不然面板會蓋在地圖上
+        SetMapToggleButtonVisible(false);
+        _chestOpening = StartCoroutine(OpenChestThenReward());
+    }
+
+    // 先看完打開的動畫再給獎勵；等待中再點一下畫面就直接跳出來
+    private IEnumerator OpenChestThenReward()
+    {
         if (_treasureChestAnimator != null)
         {
+            int closedState = _treasureChestAnimator.GetCurrentAnimatorStateInfo(0).fullPathHash;
             _treasureChestAnimator.SetTrigger("Open");
+
+            // 保底時間：動畫狀態機之後被改掉時，面板還是會出現
+            for (float waited = 0f; waited < ChestOpenTimeout; waited += Time.deltaTime)
+            {
+                yield return null;
+
+                if (Pointer.current != null && Pointer.current.press.wasPressedThisFrame)
+                    break;
+
+                AnimatorStateInfo state = _treasureChestAnimator.GetCurrentAnimatorStateInfo(0);
+                if (state.fullPathHash != closedState && state.normalizedTime >= 1f
+                    && !_treasureChestAnimator.IsInTransition(0))
+                    break;
+            }
         }
+
+        _chestOpening = null;
+        ShowTreasureReward();
+    }
+
+    private void ShowTreasureReward()
+    {
+        // 金幣和面板同一刻出現（音效、跳字跟著金幣走）
+        GrantNodeGoldReward(_currentNodeData?.contentId);
 
         if (_treasureRewardPanelUI != null)
         {
             _treasureRewardPanelUI.ShowReward(_defaultTreasureRewardText);
-            SetMapToggleButtonVisible(false);
         }
         else
         {
@@ -567,6 +608,12 @@ public class NodeContentManager : MonoBehaviour
 
     public void ClearCurrentContent()
     {
+        if (_chestOpening != null)
+        {
+            StopCoroutine(_chestOpening);
+            _chestOpening = null;
+        }
+
         if (_eventPanelRoot != null)
         {
             _eventPanelRoot.SetActive(false);
