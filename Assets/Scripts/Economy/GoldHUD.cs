@@ -185,7 +185,7 @@ public class GoldHUD : MonoBehaviour
         }
 
         Text text = go.GetComponent<Text>();
-        text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        text.font = UiFonts.Regular;
         text.fontSize = _autoFontSize;
         text.fontStyle = FontStyle.Bold;
         text.alignment = TextAnchor.MiddleLeft;

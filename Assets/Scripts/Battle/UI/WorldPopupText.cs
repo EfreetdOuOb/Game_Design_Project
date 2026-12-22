@@ -98,7 +98,7 @@ public static class WorldPopupText
         textRect.offsetMax = Vector2.zero;
 
         Text label = textObject.GetComponent<Text>();
-        label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        label.font = UiFonts.Regular;
         label.fontSize = Mathf.RoundToInt(FontSize);
         label.fontStyle = FontStyle.Bold;
         label.alignment = TextAnchor.MiddleCenter;

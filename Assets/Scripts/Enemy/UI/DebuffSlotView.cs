@@ -130,7 +130,7 @@ public class DebuffSlotView : MonoBehaviour
             baseScaleCaptured = true;
         }
 
-        Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        Font font = UiFonts.Regular;
         Vector2 size = ((RectTransform)transform).rect.size;
         if (size.x <= 0f || size.y <= 0f)
             size = new Vector2(16f, 16f);

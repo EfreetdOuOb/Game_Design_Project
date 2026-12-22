@@ -177,7 +177,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_FontData:
-    m_Font: {fileID: 12800000, guid: 428a48b27263a07468bb7d750cee6e64, type: 3}
+    m_Font: {fileID: 12800000, guid: 9d6c03a1ec041864bb43e95fa7e3bec1, type: 3}
     m_FontSize: 32
     m_FontStyle: 0
     m_BestFit: 0
@@ -256,9 +256,9 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_FontData:
-    m_Font: {fileID: 12800000, guid: 428a48b27263a07468bb7d750cee6e64, type: 3}
+    m_Font: {fileID: 12800000, guid: 037d58b22f2bd9c40b35981387c90429, type: 3}
     m_FontSize: 36
-    m_FontStyle: 1
+    m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 10
     m_MaxSize: 40
@@ -387,6 +387,9 @@ MonoBehaviour:
   - {fileID: 6404298840188702688}
   - {fileID: 3731761701083992133}
   _backgroundAngle: -7
+  _openSound: {fileID: 0}
+  _closeSound: {fileID: 0}
+  _silent: 0
 --- !u!114 &6466910639049064600
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -977,9 +980,9 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_FontData:
-    m_Font: {fileID: 12800000, guid: 428a48b27263a07468bb7d750cee6e64, type: 3}
+    m_Font: {fileID: 12800000, guid: 037d58b22f2bd9c40b35981387c90429, type: 3}
     m_FontSize: 58
-    m_FontStyle: 1
+    m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 10
     m_MaxSize: 58

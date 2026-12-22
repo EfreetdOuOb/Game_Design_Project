@@ -752,7 +752,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -0, y: 10.8}
+  m_AnchoredPosition: {x: 0, y: 14.8}
   m_SizeDelta: {x: 160, y: 30}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1308837772295777771
@@ -784,7 +784,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_FontData:
-    m_Font: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
+    m_Font: {fileID: 12800000, guid: 9d6c03a1ec041864bb43e95fa7e3bec1, type: 3}
     m_FontSize: 14
     m_FontStyle: 0
     m_BestFit: 0
@@ -794,7 +794,7 @@ MonoBehaviour:
     m_AlignByGeometry: 0
     m_RichText: 1
     m_HorizontalOverflow: 0
-    m_VerticalOverflow: 0
+    m_VerticalOverflow: 1
     m_LineSpacing: 1
   m_Text: health
 --- !u!1001 &9044491098972211826
@@ -930,10 +930,46 @@ MonoBehaviour:
   enemyActor: {fileID: 6070616346704711866}
   playerActor: {fileID: 0}
   actionDelay: 0.4
+  stunBeatDuration: 1
   attackAnimationStateName: "Armature_002|\u653B\u64CA"
   hitAnimationStateName: "Armature_002|\u53D7\u64CA_001"
   idleAnimationStateName: Armature_002|idle
   attackAnimationDuration: 0.3
+  attackReleaseRatio: 0.6
+  actionSequence:
+  - actionType: 0
+    animationStateName: "Armature|\u653B\u64CA"
+    animationDuration: 0.3
+    intentIcon: {fileID: 0}
+    healAmount: 10
+    attackPowerIncrease: 2
+    damageMultiplier: 1
+    hitCount: 1
+    hitAnimationStateNames: []
+    releaseNormalizedTime: 0
+    finishAnimationStateName: 
+  - actionType: 1
+    animationStateName: 
+    animationDuration: 0.3
+    intentIcon: {fileID: 0}
+    healAmount: 10
+    attackPowerIncrease: 2
+    damageMultiplier: 1
+    hitCount: 1
+    hitAnimationStateNames: []
+    releaseNormalizedTime: 0
+    finishAnimationStateName: 
+  - actionType: 2
+    animationStateName: "Armature|\u653B\u64CA"
+    animationDuration: 0.3
+    intentIcon: {fileID: 0}
+    healAmount: 10
+    attackPowerIncrease: 2
+    damageMultiplier: 1
+    hitCount: 1
+    hitAnimationStateNames: []
+    releaseNormalizedTime: 0
+    finishAnimationStateName: 
   canPlaceBomb: 1
   bombPlacementChance: 0.5
   bombInitialTurns: 3
@@ -968,6 +1004,8 @@ MonoBehaviour:
   enemyActor: {fileID: 6070616346704711866}
   minGoldReward: 3
   maxGoldReward: 8
+  deathAnimationStateName: Dead
+  deathAnimationDuration: 2
 --- !u!114 &8176050822501173182
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -989,9 +1027,6 @@ MonoBehaviour:
   protectIntent: {fileID: 8133875613622166405}
   debuffContainer: {fileID: 6068889642090444359}
   debuffSlotPrefab: {fileID: 2414760941145028645, guid: 0d152a7182ebe384995ec52a3d4267cc, type: 3}
-  debuffSprites:
-  - debuffId: Vulnerable
-    sprite: {fileID: -1708121119, guid: 6049020b2cab69f4e816d272cdf7a150, type: 3}
   maxDebuffSlots: 6
   smoothSpeed: 100
 --- !u!114 &8830516170414013152
@@ -1040,7 +1075,7 @@ MonoBehaviour:
   attackPower: 25
   defensePower: 14
   currentHp: 100
-  temporaryDefenseBonus: 0
+  shield: 0
   weakReductionPerStack: 0.2
   weakMinMultiplier: 0.2
 --- !u!136 &6704112120521744254

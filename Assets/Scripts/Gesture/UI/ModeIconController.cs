@@ -230,7 +230,7 @@ public class ModeSwitchImageController : MonoBehaviour
         rect.offsetMax = Vector2.zero;
 
         Text label = go.GetComponent<Text>();
-        label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        label.font = UiFonts.Regular;
         label.fontSize = Mathf.RoundToInt(((RectTransform)image.transform).rect.height * 0.32f);
         label.fontStyle = FontStyle.Bold;
         label.alignment = TextAnchor.MiddleCenter;

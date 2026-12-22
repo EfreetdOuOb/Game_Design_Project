@@ -223,7 +223,7 @@ public class BombView : MonoBehaviour
         textRect.offsetMax = Vector2.zero;
 
         Text countdownText = textGo.AddComponent<Text>();
-        countdownText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        countdownText.font = UiFonts.Regular;
         countdownText.alignment = TextAnchor.MiddleCenter;
         countdownText.color = Color.white;
         countdownText.fontStyle = FontStyle.Bold;

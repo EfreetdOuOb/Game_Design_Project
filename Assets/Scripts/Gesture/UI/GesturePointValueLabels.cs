@@ -66,7 +66,7 @@ public class GesturePointValueLabels : MonoBehaviour
 
         Image[] images = controller.attackDefenseImages;
         labels = new Text[images.Length];
-        Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        Font font = UiFonts.Regular;
 
         for (int i = 0; i < images.Length; i++)
         {

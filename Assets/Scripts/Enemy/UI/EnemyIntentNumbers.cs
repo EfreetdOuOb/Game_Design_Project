@@ -122,7 +122,7 @@ public class EnemyIntentNumbers : MonoBehaviour
         rect.localScale = Vector3.one / TextOversample;
 
         Text text = go.GetComponent<Text>();
-        text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        text.font = UiFonts.Regular;
         text.fontSize = Mathf.RoundToInt(iconSize.y * 0.6f * TextOversample);
         text.fontStyle = FontStyle.Bold;
         text.alignment = alignment;

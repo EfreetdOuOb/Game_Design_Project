@@ -14,3 +14,8 @@
 | 戰鬥音樂 | `Music/battleThemeA.mp3` | cynicmusic | Battle Theme A — https://opengameart.org/content/battle-theme-a |
 | Boss 戰音樂 | `Music/boss_battle.wav` | Juhani Junkala（SubspaceAudio） | Epic Boss Battle — https://opengameart.org/content/epic-boss-battle-0 |
 | 上盾、回血、debuff、防守成功（全擋）、處決技能 | `SFX/上盾.mp3`、`買到回血遺物之後能加.mp3`、`debuff.mp3`、`防守成功.mp3`、`處決.mp3` | 組內提供（12/21） | 出處和授權待補 |
+
+## 字型（放在 Assets/Resources/Fonts）
+
+- 思源宋體繁中 Noto Serif TC（Medium、Bold），Adobe／Google，SIL Open Font License 1.1
+- 來源：https://github.com/notofonts/noto-cjk （Serif/SubsetOTF/TC）

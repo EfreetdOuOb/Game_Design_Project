@@ -97,7 +97,7 @@ public class TutorialPageContent : MonoBehaviour
         _built = true;
 
         Image pageImage = GetComponent<Image>();
-        Font font = _font != null ? _font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        Font font = _font != null ? _font : UiFonts.Regular;
         _motionRoot = CreateRect("MotionRoot", transform);
         SetStretch(_motionRoot);
 

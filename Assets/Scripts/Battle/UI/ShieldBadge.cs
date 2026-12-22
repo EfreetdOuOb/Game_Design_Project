@@ -119,7 +119,7 @@ public class ShieldBadge : MonoBehaviour
         textRect.anchoredPosition = new Vector2(0f, size * 0.04f);
 
         label = textObject.GetComponent<Text>();
-        label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        label.font = UiFonts.Regular;
         label.fontSize = Mathf.RoundToInt(size * 0.42f * TextOversample);
         label.fontStyle = FontStyle.Bold;
         label.alignment = TextAnchor.MiddleCenter;
