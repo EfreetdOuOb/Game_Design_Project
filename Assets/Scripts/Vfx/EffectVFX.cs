@@ -37,6 +37,9 @@ public class EffectVFX : MonoBehaviour
 
     public const float DefaultFlightSeconds = 0.25f;
 
+    // 手上發出的刀波停在敵人身前：飛到中心的話，扣血前就整個鑽進身體看不見
+    private const float WaveStopShort = 1.3f;
+
     [Serializable]
     public class ActionEffectBinding
     {
@@ -98,7 +101,7 @@ public class EffectVFX : MonoBehaviour
     private static GameObject defaultProjectile;
 
     /// <summary>沒填飛行特效時用的共用光球（Resources/Vfx/DefaultProjectile）</summary>
-    private static GameObject DefaultProjectile
+    public static GameObject DefaultProjectile
     {
         get
         {
@@ -111,13 +114,14 @@ public class EffectVFX : MonoBehaviour
     /// <summary>
     /// 普攻／敵人攻擊出手：放出手聲，再讓飛行物飛到目標。飛到才結束，呼叫的人接著放命中特效和扣血。
     /// </summary>
-    public IEnumerator FlyAttack(Transform target, float soundPitch = 1f)
+    /// <param name="startPosition">從哪裡飛出去；沒給就從特效出現點（玩家普攻給右手位置）</param>
+    public IEnumerator FlyAttack(Transform target, float soundPitch = 1f, Vector3? startPosition = null)
     {
         GameAudio.Play(actorSide == ActorSide.Player ? GameAudio.Sounds.playerAttack : GameAudio.Sounds.enemyAttack, soundPitch);
 
         ProjectilePrefab projectile = ActiveEffects != null ? ActiveEffects.projectileEffect : null;
         GameObject prefab = projectile != null && projectile.prefab != null ? projectile.prefab : DefaultProjectile;
-        yield return Fly(prefab, projectile, target);
+        yield return Fly(prefab, projectile, target, startPosition);
     }
 
     /// <summary>技能出手：放施放聲，技能有填飛行特效就飛過去，沒填就直接結束（出手瞬間命中）。</summary>
@@ -132,15 +136,24 @@ public class EffectVFX : MonoBehaviour
             yield return Fly(skill.flightEffect.prefab, skill.flightEffect, target);
     }
 
-    private IEnumerator Fly(GameObject prefab, ProjectilePrefab settings, Transform target)
+    private IEnumerator Fly(GameObject prefab, ProjectilePrefab settings, Transform target, Vector3? startPosition = null)
     {
         if (prefab == null || target == null)
             yield break;
 
         float seconds = settings != null && settings.flightSeconds > 0f ? settings.flightSeconds : DefaultFlightSeconds;
         Transform end = OriginOf(target);
+        Vector3 start = startPosition
+            ?? (settings != null ? EffectOrigin.TransformPoint(settings.localPositionOffset) : EffectOrigin.position);
+        // 從手上發出的刀波保持手的高度水平飛
         Vector3 endPosition = end.position;
-        Vector3 start = settings != null ? EffectOrigin.TransformPoint(settings.localPositionOffset) : EffectOrigin.position;
+        Vector3 stopShort = Vector3.zero;
+        if (startPosition.HasValue)
+        {
+            endPosition.y = start.y;
+            stopShort = Vector3.ProjectOnPlane(endPosition - start, Vector3.up).normalized * WaveStopShort;
+            endPosition -= stopShort;
+        }
 
         Vector3 direction = endPosition - start;
         Quaternion rotation = direction.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(direction) : EffectOrigin.rotation;
@@ -153,7 +166,14 @@ public class EffectVFX : MonoBehaviour
 
             // 出手時鎖定的是「打誰」；目標自己動了（或被銷毀）就飛向最後的位置
             if (end != null)
+            {
                 endPosition = end.position;
+                if (startPosition.HasValue)
+                {
+                    endPosition.y = start.y;
+                    endPosition -= stopShort;
+                }
+            }
 
             if (vfx != null)
                 vfx.transform.position = Vector3.Lerp(start, endPosition, Mathf.Clamp01(elapsed / seconds));

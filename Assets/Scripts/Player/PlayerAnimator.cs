@@ -27,9 +27,14 @@ public class PlayerAnimator : MonoBehaviour
     [Header("出手時機")]
     [Tooltip("普攻、技能動畫播到幾成時出手（特效飛出去）。技能資產可以個別覆寫。")]
     [Range(0.05f, 1f)] public float attackReleaseRatio = 0.6f;
+    [Tooltip("只有普攻用：播到幾成時刀波從手上飛出去")]
+    [Range(0.05f, 1f)] public float basicAttackReleaseRatio = 0.7f;
+    [Tooltip("普攻時光球停在哪根骨頭上，刀波也從這裡出發")]
+    [SerializeField] private Transform attackHand;
 
     private CombatActor combatActor;
     private EffectVFX effectVFX;
+    private PooledVfx handOrb; // 普攻出手前停在手上的光球
 
     private void Awake()
     {
@@ -71,13 +76,45 @@ public class PlayerAnimator : MonoBehaviour
         }
 
         if (combatActor != null)
+        {
             combatActor.OnDamaged += HandleDamaged;
+            combatActor.OnDeath += HideHandOrb;
+        }
     }
 
     private void OnDisable()
     {
         if (combatActor != null)
+        {
             combatActor.OnDamaged -= HandleDamaged;
+            combatActor.OnDeath -= HideHandOrb;
+        }
+
+        HideHandOrb();
+    }
+
+    // 動畫更新完才移動，光球才不會落後手一格
+    private void LateUpdate()
+    {
+        if (handOrb != null && attackHand != null)
+            handOrb.transform.position = attackHand.position;
+    }
+
+    private void ShowHandOrb()
+    {
+        HideHandOrb();
+        if (attackHand == null)
+            return;
+
+        // 不掛成骨頭的子物件（池子會重複使用），每格跟著走；秒數只是保險，正常在出手時收掉
+        handOrb = VfxPool.Play(EffectVFX.DefaultProjectile, attackHand.position, attackHand.rotation, 10f);
+    }
+
+    private void HideHandOrb()
+    {
+        if (handOrb != null)
+            handOrb.Release();
+        handOrb = null;
     }
 
     // 由 GestureCombatActionHandler 的 ExecuteAttack 直接調用
@@ -98,7 +135,13 @@ public class PlayerAnimator : MonoBehaviour
     /// </summary>
     public IEnumerator PlayAttackFirstStageAndWait(Action onRelease = null)
     {
-        yield return PlayAnimationStateAndWait(attackFirstAnimationStateName, attackAnimationDuration, attackReleaseRatio, onRelease);
+        ShowHandOrb();
+        yield return PlayAnimationStateAndWait(attackFirstAnimationStateName, attackAnimationDuration, basicAttackReleaseRatio, () =>
+        {
+            onRelease?.Invoke(); // 刀波在這裡生出來，同一格收掉手上的光球
+            HideHandOrb();
+        });
+        HideHandOrb();
     }
 
     /// <summary>目前打的敵人（出手那一刻鎖定用）</summary>
@@ -108,7 +151,7 @@ public class PlayerAnimator : MonoBehaviour
     public IEnumerator FlyAttack(Transform target)
     {
         if (effectVFX != null)
-            yield return effectVFX.FlyAttack(target);
+            yield return effectVFX.FlyAttack(target, startPosition: attackHand != null ? attackHand.position : (Vector3?)null);
     }
 
     /// <summary>放在自己身上的施放特效（不打敵人的技能還有施放聲）</summary>
@@ -283,6 +326,7 @@ public class PlayerAnimator : MonoBehaviour
 
     private void HandleDamaged(int damage)
     {
+        HideHandOrb(); // 受擊動畫打斷了普攻
         StartCoroutine(PlayHitAnimationAndWait());
     }
 

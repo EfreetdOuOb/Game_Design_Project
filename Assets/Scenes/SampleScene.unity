@@ -8763,6 +8763,11 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!4 &745431217 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2412161367050800168, guid: f410480238ac091438d2e031e7a18368, type: 3}
+  m_PrefabInstance: {fileID: 1122366225}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &756877623
 GameObject:
   m_ObjectHideFlags: 0
@@ -23738,6 +23743,8 @@ MonoBehaviour:
   animationDelay: 1
   skillAnimationDuration: 1
   attackReleaseRatio: 0.6
+  basicAttackReleaseRatio: 0.7
+  attackHand: {fileID: 745431217}
 --- !u!114 &2124156217
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -23796,12 +23803,12 @@ MonoBehaviour:
   actorSide: 0
   playerEffects:
     attackEffect:
-      prefab: {fileID: 8145502431507700120, guid: cde4bbad9f39f4a4ab72d3b5327330c0, type: 3}
+      prefab: {fileID: 0}
       lifetime: 1.8
       localPositionOffset: {x: 0.4, y: 0, z: 2.5}
       localEulerAnglesOffset: {x: 0, y: 0, z: 0}
     projectileEffect:
-      prefab: {fileID: 0}
+      prefab: {fileID: 3058614584033561421, guid: e3d6a12a9465dce41a7030f3d505be6b, type: 3}
       lifetime: 2
       localPositionOffset: {x: 0, y: 0, z: 0}
       localEulerAnglesOffset: {x: 0, y: 0, z: 0}
