@@ -26,6 +26,7 @@ public enum RestSpotState
 public class RestSpotSelectable : MonoBehaviour
 {
     private const string OutlineMaterialPath = "Rest/RestHoverOutline";
+    private const string MaskMaterialPath = "Rest/RestHoverMask";
 
     [Header("文字提示")]
     [Tooltip("一直顯示的名稱，例如「營火｜休息」")]
@@ -52,6 +53,7 @@ public class RestSpotSelectable : MonoBehaviour
     {
         public Transform transform;
         public MeshRenderer renderer;
+        public MeshRenderer mask;
         public Vector3 centerLocal;
     }
 
@@ -229,9 +231,10 @@ public class RestSpotSelectable : MonoBehaviour
             valid[i].transform.SetParent(pivot, true);
 
         Material outline = Resources.Load<Material>(OutlineMaterialPath);
-        if (outline == null)
+        Material mask = Resources.Load<Material>(MaskMaterialPath);
+        if (outline == null || mask == null)
         {
-            Debug.LogWarning($"[休息區] 找不到 Resources/{OutlineMaterialPath}，{name} 不會有發亮外框", this);
+            Debug.LogWarning($"[休息區] 找不到 Resources/{OutlineMaterialPath} 或 {MaskMaterialPath}，{name} 不會有發亮外框", this);
             return;
         }
 
@@ -241,26 +244,34 @@ public class RestSpotSelectable : MonoBehaviour
             if (filter == null || filter.sharedMesh == null)
                 continue;
 
-            GameObject go = new GameObject(valid[i].name + "_Outline");
-            go.layer = valid[i].gameObject.layer;
-            go.transform.SetParent(valid[i].transform, false);
-            go.AddComponent<MeshFilter>().sharedMesh = filter.sharedMesh;
-            MeshRenderer renderer = go.AddComponent<MeshRenderer>();
-            Material[] materials = new Material[filter.sharedMesh.subMeshCount];
-            for (int m = 0; m < materials.Length; m++)
-                materials[m] = outline;
-            renderer.sharedMaterials = materials;
-            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
-            renderer.enabled = false;
+            MeshRenderer renderer = CreateOverlay(valid[i], filter.sharedMesh, outline, "_Outline");
 
             hulls.Add(new Hull
             {
-                transform = go.transform,
+                transform = renderer.transform,
                 renderer = renderer,
+                mask = CreateOverlay(valid[i], filter.sharedMesh, mask, "_Mask"),
                 centerLocal = valid[i].transform.InverseTransformPoint(bounds.center)
             });
         }
+    }
+
+    // 疊在模型上的額外一層（外框或記號），預設不顯示
+    private static MeshRenderer CreateOverlay(Renderer source, Mesh mesh, Material material, string suffix)
+    {
+        GameObject go = new GameObject(source.name + suffix);
+        go.layer = source.gameObject.layer;
+        go.transform.SetParent(source.transform, false);
+        go.AddComponent<MeshFilter>().sharedMesh = mesh;
+        MeshRenderer renderer = go.AddComponent<MeshRenderer>();
+        Material[] materials = new Material[mesh.subMeshCount];
+        for (int m = 0; m < materials.Length; m++)
+            materials[m] = material;
+        renderer.sharedMaterials = materials;
+        renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        renderer.receiveShadows = false;
+        renderer.enabled = false;
+        return renderer;
     }
 
     private void SetGlow(float target, float duration)
@@ -278,6 +289,7 @@ public class RestSpotSelectable : MonoBehaviour
         {
             Hull hull = hulls[i];
             hull.renderer.enabled = value > 0.001f;
+            hull.mask.enabled = hull.renderer.enabled;
             hull.transform.localScale = Vector3.one * grow;
             // 以整組中心放大：位置要補償，不然會往模型原點的方向偏
             hull.transform.localPosition = hull.centerLocal * (1f - grow);

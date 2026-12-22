@@ -1,4 +1,5 @@
-// 3D 物件的「發亮外框」：把模型放大一點、只畫背面，露出輪廓外圍的一圈純色。
+// 3D 物件的「發亮外框」：把模型放大一點畫純色，但模型本體蓋到的地方不畫（由 RestHoverMask 先做記號），
+// 只露出輪廓外圍的一圈。帳篷這種薄殼模型只靠「畫背面」會整塊蓋掉正面，所以要用記號擋。
 // 放大和位置由 RestSpotSelectable 處理（以整組物件的中心放大，低面數模型的法線不連續，沿法線擠出會裂開）。
 Shader "Game/RestHoverOutline"
 {
@@ -9,13 +10,18 @@ Shader "Game/RestHoverOutline"
 
     SubShader
     {
-        Tags { "RenderType" = "Opaque" "RenderPipeline" = "UniversalPipeline" "Queue" = "Geometry+1" }
+        Tags { "RenderType" = "Opaque" "RenderPipeline" = "UniversalPipeline" "Queue" = "Geometry+2" }
 
         Pass
         {
             Name "Outline"
             Tags { "LightMode" = "UniversalForward" }
-            Cull Front
+            Cull Off
+            Stencil
+            {
+                Ref 1
+                Comp NotEqual
+            }
             ZWrite On
             ZTest LEqual
 
