@@ -37,6 +37,8 @@ public class EffectVFX : MonoBehaviour
 
     public const float DefaultFlightSeconds = 0.25f;
 
+    // 角色原點在腳底：飛行物從胸口飛到胸口
+    private const float BodyHeight = 1f;
     // 手上發出的刀波停在敵人身前：飛到中心的話，扣血前就整個鑽進身體看不見
     private const float WaveStopShort = 1.3f;
 
@@ -144,9 +146,10 @@ public class EffectVFX : MonoBehaviour
         float seconds = settings != null && settings.flightSeconds > 0f ? settings.flightSeconds : DefaultFlightSeconds;
         Transform end = OriginOf(target);
         Vector3 start = startPosition
-            ?? (settings != null ? EffectOrigin.TransformPoint(settings.localPositionOffset) : EffectOrigin.position);
+            ?? (settings != null ? EffectOrigin.TransformPoint(settings.localPositionOffset) : EffectOrigin.position)
+                + Vector3.up * BodyHeight;
         // 從手上發出的刀波保持手的高度水平飛
-        Vector3 endPosition = end.position;
+        Vector3 endPosition = end.position + Vector3.up * BodyHeight;
         Vector3 stopShort = Vector3.zero;
         if (startPosition.HasValue)
         {
@@ -167,7 +170,7 @@ public class EffectVFX : MonoBehaviour
             // 出手時鎖定的是「打誰」；目標自己動了（或被銷毀）就飛向最後的位置
             if (end != null)
             {
-                endPosition = end.position;
+                endPosition = end.position + Vector3.up * BodyHeight;
                 if (startPosition.HasValue)
                 {
                     endPosition.y = start.y;
@@ -203,7 +206,7 @@ public class EffectVFX : MonoBehaviour
             return;
         }
 
-        Vector3 hitPoint = OriginOf(target).position;
+        Vector3 hitPoint = OriginOf(target).position + AuthoredHeight(effect.prefab);
         Vector3 towardSelf = Vector3.ProjectOnPlane(EffectOrigin.position - hitPoint, Vector3.up).normalized;
         Quaternion rotation = EffectOrigin.rotation * Quaternion.Euler(effect.localEulerAnglesOffset);
         VfxPool.Play(effect.prefab, hitPoint + towardSelf * attackEffectGap, rotation, Mathf.Max(0.1f, effect.lifetime));
@@ -285,6 +288,9 @@ public class EffectVFX : MonoBehaviour
         return skill != null && skill.HitsEnemy;
     }
 
+    // 特效素材自己擺的離地高度（打擊類在身體高度、法陣類貼地）；播放時位置會被覆蓋，所以要加回來
+    private static Vector3 AuthoredHeight(GameObject prefab) => Vector3.up * prefab.transform.localPosition.y;
+
     private static Transform OriginOf(Transform target)
     {
         EffectVFX targetVfx = target.GetComponentInParent<EffectVFX>();
@@ -314,7 +320,7 @@ public class EffectVFX : MonoBehaviour
             return;
 
         Transform origin = originOverride != null ? originOverride : EffectOrigin;
-        Vector3 position = origin.TransformPoint(effect.localPositionOffset);
+        Vector3 position = origin.TransformPoint(effect.localPositionOffset) + AuthoredHeight(effect.prefab);
         Quaternion rotation = origin.rotation * Quaternion.Euler(effect.localEulerAnglesOffset);
         VfxPool.Play(effect.prefab, position, rotation, Mathf.Max(0.1f, effect.lifetime));
     }
