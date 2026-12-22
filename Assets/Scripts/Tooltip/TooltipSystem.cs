@@ -12,7 +12,7 @@ public class TooltipSystem : MonoBehaviour
 {
     private const float MinWidth = 260f;
     private const float MaxWidth = 560f;
-    private const float Padding = 16f;
+    private const float Padding = 22f;
     private const float CursorOffset = 26f;
     private const float RefreshInterval = 0.12f;
 
@@ -195,10 +195,10 @@ public class TooltipSystem : MonoBehaviour
 
     private void BuildPanel(Transform parent)
     {
-        Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        Font font = UiFonts.Regular;
 
-        GameObject panelObject = new GameObject("Panel", typeof(RectTransform), typeof(CanvasGroup), typeof(Image),
-            typeof(Outline), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
+        GameObject panelObject = new GameObject("Panel", typeof(RectTransform), typeof(CanvasGroup), typeof(UiPanelFrame),
+            typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
         panel = (RectTransform)panelObject.transform;
         panel.SetParent(parent, false);
         panel.anchorMin = new Vector2(0.5f, 0.5f);
@@ -211,16 +211,10 @@ public class TooltipSystem : MonoBehaviour
         group.blocksRaycasts = false;   // 說明框絕不能擋到游標下面的東西
         group.interactable = false;
 
-        Image background = panelObject.GetComponent<Image>();
-        background.color = new Color(UiPalette.Ink.r, UiPalette.Ink.g, UiPalette.Ink.b, 0.96f);
-        background.raycastTarget = false;
-
-        Outline outline = panelObject.GetComponent<Outline>();
-        outline.effectColor = new Color(UiPalette.Gold.r, UiPalette.Gold.g, UiPalette.Gold.b, 0.6f);
-        outline.effectDistance = new Vector2(2f, -2f);
+        panelObject.GetComponent<UiPanelFrame>().raycastTarget = false;
 
         VerticalLayoutGroup layout = panelObject.GetComponent<VerticalLayoutGroup>();
-        layout.padding = new RectOffset((int)Padding, (int)Padding, (int)Padding - 4, (int)Padding - 2);
+        layout.padding = new RectOffset((int)Padding, (int)Padding, (int)Padding - 8, (int)Padding - 6);
         layout.spacing = 6f;
         layout.childControlWidth = true;
         layout.childControlHeight = true;
@@ -231,9 +225,9 @@ public class TooltipSystem : MonoBehaviour
         fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
         fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-        titleText = CreateText("Title", panel, font, 32, FontStyle.Bold, new Color(1f, 0.88f, 0.5f, 1f));
-        bodyText = CreateText("Body", panel, font, 26, FontStyle.Normal, new Color(0.92f, 0.92f, 0.95f, 1f));
-        bodyText.lineSpacing = 1.15f;
+        titleText = CreateText("Title", panel, UiFonts.Bold, 32, FontStyle.Normal, TooltipContent.TitleColor);
+        bodyText = CreateText("Body", panel, font, 26, FontStyle.Normal, TooltipContent.BodyColor);
+        bodyText.lineSpacing = 1f;
         bodyText.supportRichText = true;
     }
 

@@ -7,8 +7,12 @@ using UnityEngine;
 /// </summary>
 public class TooltipContent
 {
+    /// <summary>說明框的預設配色：標題米白、內文淡金</summary>
+    public static readonly Color TitleColor = new Color(0.95f, 0.92f, 0.84f, 1f);
+    public static readonly Color BodyColor = new Color(0.91f, 0.84f, 0.63f, 1f);
+
     public string title;
-    public Color titleColor = new Color(1f, 0.88f, 0.5f, 1f);
+    public Color titleColor = TitleColor;
     public readonly List<string> lines = new List<string>();
 
     public TooltipContent(string title)

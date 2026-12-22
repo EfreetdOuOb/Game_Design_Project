@@ -37,7 +37,7 @@ public class MapNodeTooltip : MonoBehaviour
     /// <summary>在 parent 底下建立提示框（放在最上層）。</summary>
     public static MapNodeTooltip Create(RectTransform parent)
     {
-        GameObject go = new GameObject("MapNodeTooltip", typeof(RectTransform), typeof(CanvasGroup), typeof(Image), typeof(MapNodeTooltip));
+        GameObject go = new GameObject("MapNodeTooltip", typeof(RectTransform), typeof(CanvasGroup), typeof(UiPanelFrame), typeof(MapNodeTooltip));
         go.layer = parent.gameObject.layer;
 
         RectTransform rect = (RectTransform)go.transform;
@@ -46,11 +46,9 @@ public class MapNodeTooltip : MonoBehaviour
         rect.anchorMin = new Vector2(0.5f, 0.5f);
         rect.anchorMax = new Vector2(0.5f, 0.5f);
         rect.pivot = new Vector2(0.5f, 0f);
-        rect.sizeDelta = new Vector2(170f, 48f);
+        rect.sizeDelta = new Vector2(170f, 52f);
 
-        Image background = go.GetComponent<Image>();
-        background.color = new Color(0.07f, 0.07f, 0.1f, 0.9f);
-        background.raycastTarget = false;
+        go.GetComponent<UiPanelFrame>().raycastTarget = false;
 
         GameObject textObject = new GameObject("Label", typeof(RectTransform), typeof(Text));
         textObject.layer = go.layer;
@@ -62,11 +60,10 @@ public class MapNodeTooltip : MonoBehaviour
         textRect.offsetMax = Vector2.zero;
 
         Text text = textObject.GetComponent<Text>();
-        text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        text.font = UiFonts.Bold;
         text.fontSize = 26;
-        text.fontStyle = FontStyle.Bold;
         text.alignment = TextAnchor.MiddleCenter;
-        text.color = new Color(1f, 0.92f, 0.6f, 1f);
+        text.color = TooltipContent.TitleColor;
         text.raycastTarget = false;
 
         MapNodeTooltip tooltip = go.GetComponent<MapNodeTooltip>();
