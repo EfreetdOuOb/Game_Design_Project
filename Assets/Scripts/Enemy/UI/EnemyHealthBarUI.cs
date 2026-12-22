@@ -74,7 +74,26 @@ public class EnemyHealthBarUI : MonoBehaviour
             infoCanvas.gameObject.AddComponent<WorldInfoLayer>();
         }
 
+        SharpenHpText();
         RefreshImmediate();
+    }
+
+    // 血量字畫在世界空間的小畫布上再放大：提高字的解析度才不糊，加深色外框才不會融進背景
+    private void SharpenHpText()
+    {
+        if (hpText == null)
+            return;
+
+        CanvasScaler scaler = hpText.GetComponentInParent<CanvasScaler>(true);
+        if (scaler != null)
+            scaler.dynamicPixelsPerUnit = 8f;
+
+        hpText.color = new Color(1f, 0.96f, 0.88f);
+        Outline outline = hpText.GetComponent<Outline>();
+        if (outline == null)
+            outline = hpText.gameObject.AddComponent<Outline>();
+        outline.effectColor = new Color(0.12f, 0.03f, 0.03f, 1f);
+        outline.effectDistance = new Vector2(1f, -1f);
     }
 
     private void Update()
