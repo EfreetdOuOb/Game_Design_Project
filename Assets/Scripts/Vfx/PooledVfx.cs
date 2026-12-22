@@ -12,6 +12,20 @@ public class PooledVfx : MonoBehaviour
     {
         pool = ownerPool;
         particles = GetComponentsInChildren<ParticleSystem>(true);
+
+        // 素材多半設成循環：回收時間剛好等於或超過一輪時，打擊特效會再噴一次。
+        // 一次噴完型（只有 burst）的只播一輪；持續冒粒子的（光球、法陣火花）照樣循環。
+        for (int i = 0; i < particles.Length; i++)
+        {
+            ParticleSystem.EmissionModule emission = particles[i].emission;
+            if (emission.burstCount > 0
+                && emission.rateOverTime.constantMax <= 0f
+                && emission.rateOverDistance.constantMax <= 0f)
+            {
+                ParticleSystem.MainModule main = particles[i].main;
+                main.loop = false;
+            }
+        }
     }
 
     public void Play(Vector3 position, Quaternion rotation, float lifetime)
