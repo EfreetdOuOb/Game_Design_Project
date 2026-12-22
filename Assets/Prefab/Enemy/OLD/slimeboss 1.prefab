@@ -845,6 +845,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -1526964690268444965, guid: 9f2eb93c7e836fd4eb9ecce5cda0fa43, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: bffd707124f186e46a16b2afc8bba279, type: 2}
     - target: {fileID: 919132149155446097, guid: 9f2eb93c7e836fd4eb9ecce5cda0fa43, type: 3}
       propertyPath: m_Name
       value: slimeboss 1
