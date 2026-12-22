@@ -13796,10 +13796,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BattleActionCamera
   _moveDuration: 0.9
   _returnDuration: 0.8
-  _sideAngle: 48
-  _distance: 6
-  _height: 1.55
-  _lookHeight: 0.5
+  _sideAngle: 35
+  _distance: 7.5
+  _height: 2.3
+  _lookHeight: 1
   _focusBias: 0.4
 --- !u!114 &1141817072
 MonoBehaviour:
@@ -13825,7 +13825,7 @@ MonoBehaviour:
     LookAtTarget: {fileID: 0}
     CustomLookAtTarget: 0
   Lens:
-    FieldOfView: 48
+    FieldOfView: 43
     OrthographicSize: 5
     NearClipPlane: 0.3
     FarClipPlane: 1000
