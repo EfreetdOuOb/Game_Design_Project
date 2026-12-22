@@ -35,6 +35,9 @@ public class EnemyDead : MonoBehaviour
 
     private void Start()
     {
+        // 腳下暗影在這裡自動加，新的怪物不用另外設定
+        FootShadow.Ensure(gameObject);
+
         if (TurnManager.Instance != null)
             TurnManager.Instance.OnTurnCleanup += CheckDeath;
     }
