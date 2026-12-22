@@ -71,6 +71,7 @@ public class EnemyHealthBarUI : MonoBehaviour
         {
             gameObject.AddComponent<WaitingEnemyInfo>().Bind(enemyCombatAI, infoCanvas);
             infoCanvas.gameObject.AddComponent<FaceCamera>();
+            infoCanvas.gameObject.AddComponent<WorldInfoLayer>();
         }
 
         RefreshImmediate();

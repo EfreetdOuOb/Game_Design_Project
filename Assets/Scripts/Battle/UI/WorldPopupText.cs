@@ -109,6 +109,8 @@ public static class WorldPopupText
         Outline outline = textObject.GetComponent<Outline>();
         outline.effectDistance = new Vector2(3f, -3f);
 
+        WorldInfoLayer.Apply(root);
+
         return new Popup { root = root, rect = rect, label = label, outline = outline };
     }
 }

@@ -133,6 +133,7 @@ public class TargetMarker : MonoBehaviour
         spriteRenderer.sprite = _customSprite != null ? _customSprite : CombatUiSprites.ArrowDown;
         spriteRenderer.color = _color;
         spriteRenderer.sortingOrder = 400;
+        WorldInfoLayer.Apply(go);
         return spriteRenderer;
     }
 }
