@@ -1,0 +1,20 @@
+{
+    "name": "com.yank.avatartoolbox.runtime",
+    "rootNamespace": "",
+    "references": [],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [
+        {
+            "name": "com.vrchat.base",
+            "expression": "",
+            "define": "YANK_VRCHAT_SDK"
+        }
+    ],
+    "noEngineReferences": false
+}

@@ -297,6 +297,12 @@
       },
       "url": "https://packages.unity.com"
     },
+    "com.yank.avatartoolbox": {
+      "version": "file:com.yank.avatartoolbox",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {}
+    },
     "com.unity.modules.accessibility": {
       "version": "1.0.0",
       "depth": 0,

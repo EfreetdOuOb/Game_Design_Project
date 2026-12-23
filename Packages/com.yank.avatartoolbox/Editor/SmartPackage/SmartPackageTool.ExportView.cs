@@ -1,0 +1,540 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.UIElements;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace YanK
+{
+	public partial class SmartPackageTool
+	{
+		private const float SourceRowHeight = 22f;
+		private const int SourceRowsShown = 4;
+		// As in SmartPackage.uss.
+		private const float LayoutLabelWidth = 100f;
+		// As wide as the name a folder gets at first can be.
+		private const string LongestRootName = "YSP_Export_20260808_200808";
+
+		private VisualElement exportHead, exportEmpty, exportPage, exportFoot;
+		private ListView sourceList;
+		private Button addSources, addFirstSources, tickAll, tickNone, sortButton, resetExtensions, exportButton;
+		private ToolbarSearchField searchField;
+		private AssetTree exportTree;
+		private Label layoutTitle, rootTitle, rootBefore, noFiles, extensionCount, nameCount, rootProblem, exportTotals, missingLabel;
+		private ScrollView optionScroll;
+		private TextField extensionField, rootField;
+		private VisualElement layoutBox, choiceLine, rootLine, showGroup, typeBlock, typeRows;
+		private YanKChoice layoutChoice, showChoice;
+		// The types that have a row now, in their order.
+		private readonly List<string> shownTypes = new List<string>();
+
+		// --- Head: what is exported, and how it is laid out ---
+
+		private VisualElement BuildExportHead()
+		{
+			addSources = YanKUI.Button(null, L("yspAddSelection", "Add Selection"), AddSelection);
+			exportButton = YanKUI.Primary("export", L("yspExport", "Export…"), DoExport);
+			exportButton.AddToClassList("sp-end");
+			sourceList = YanKUI.List(pendingRootPaths, SourceRowHeight, MakeSource, BindSource);
+			sourceList.AddToClassList("sp-sources");
+			return exportHead = YanKUI.Box("sp-head",
+				YanKUI.Head(
+					Wrap(
+						addSources,
+						YanKUI.Button(null, L("yspClearSources", "Clear"), ClearSources),
+						YanKUI.Button(null, L("yspReload", "Reload"), ReloadFromSources),
+						exportButton),
+					sourceList),
+				BuildLayout());
+		}
+
+		private VisualElement MakeSource()
+		{
+			VisualElement row = YanKUI.Box("sp-source", new YanKObject());
+			row.Add(YanKUI.Button(null, L("yspRemove", "Remove"), () => RemoveSource((int)row.userData)));
+			return row;
+		}
+
+		private void BindSource(VisualElement row, int index)
+		{
+			string path = pendingRootPaths[index];
+			row.userData = index;
+			var shown = row.Q<YanKObject>();
+			shown.Set(AssetDatabase.LoadMainAssetAtPath(path));
+			shown.Q<Label>().text = path;
+			shown.tooltip = path;
+		}
+
+		private IEnumerable<string> NewSources(IEnumerable<UnityEngine.Object> objects)
+		{
+			return objects.Where(asset => asset != null)
+				.Select(asset => AssetDatabase.GetAssetPath(asset))
+				.Where(path => !string.IsNullOrEmpty(path) && !pendingRootPaths.Contains(path))
+				.Distinct();
+		}
+
+		private void AddSelection()
+		{
+			AddSources(NewSources(Selection.objects));
+		}
+
+		private void AddSources(IEnumerable<string> paths)
+		{
+			List<string> added = paths.ToList();
+			if (added.Count == 0) return;
+			pendingRootPaths.AddRange(added);
+			sourceGuids.AddRange(added.Select(path => AssetDatabase.AssetPathToGUID(path)));
+			ReloadFromSources();
+		}
+
+		private void RemoveSource(int index)
+		{
+			if (index < 0 || index >= pendingRootPaths.Count) return;
+			pendingRootPaths.RemoveAt(index);
+			sourceGuids.RemoveAt(index);
+			ReloadFromSources();
+		}
+
+		private void ClearSources()
+		{
+			pendingRootPaths.Clear();
+			sourceGuids.Clear();
+			ReloadFromSources();
+		}
+
+		private void OnSelectionChange()
+		{
+			if (IsBuilt) RefreshAddSources();
+		}
+
+		private void RefreshAddSources()
+		{
+			bool any = NewSources(Selection.objects).Any();
+			addSources.SetEnabled(any);
+			addFirstSources.SetEnabled(any);
+		}
+
+		private VisualElement BuildLayout()
+		{
+			layoutChoice = new YanKChoice(
+				L("yspCollectionKeepStructure", "Keep Structure"),
+				L("yspCollectionAutoOrganize", "Auto Organize"),
+				L("yspCollectionSingleFolder", "Single Folder"));
+			layoutChoice.At(0).tooltip = L("yspCollectionKeepStructureTip", "Every file keeps its path.");
+			layoutChoice.At(1).tooltip = L("yspCollectionAutoOrganizeTip", "One root folder, with a folder in it for each kind of file.");
+			layoutChoice.At(2).tooltip = L("yspCollectionSingleFolderTip", "Every file directly in one folder.");
+			layoutChoice.Picked += index => SetLayout((FolderCollectionMode)index);
+			layoutTitle = YanKUI.Text(L("yspExportLayout", "Export Layout"), "sp-layout__label");
+			layoutTitle.AddToClassList("yk-strong");
+			choiceLine = YanKUI.Line(layoutTitle, layoutChoice);
+
+			rootField = Field(folderCollectionRootName, SetRootName);
+			rootTitle = YanKUI.Text(L("yspCollectionRoot", "Folder name"), "sp-layout__label");
+			rootBefore = YanKUI.Text("Assets /", "sp-root__before");
+			rootLine = YanKUI.Line(rootTitle, YanKUI.Box("sp-root", rootBefore, rootField));
+			rootProblem = YanKUI.Text(null, "sp-problem");
+			rootProblem.AddToClassList("sp-layout__problem");
+			rootProblem.enableRichText = false;
+			layoutBox = YanKUI.Box("sp-layout", choiceLine, rootLine, rootProblem);
+			layoutBox.RegisterCallback<GeometryChangedEvent>(_ => FitLayout());
+			return layoutBox;
+		}
+
+		// The layouts and the folder's name stand below their titles where they do not fit behind them.
+		private void FitLayout()
+		{
+			float Wide(Label label, string text = null) => label.MeasureTextSize(text ?? label.text, 0f, VisualElement.MeasureMode.Undefined, 0f, VisualElement.MeasureMode.Undefined).x;
+			float room = layoutBox.contentRect.width;
+			// With the frames and gaps around each text.
+			float names = Mathf.Max(LayoutLabelWidth, Wide(layoutTitle)), name = Mathf.Max(LayoutLabelWidth, Wide(rootTitle)) + Wide(rootBefore) + Wide(rootTitle, LongestRootName) + 20f;
+			for (int i = 0; i < 3; i++) names += Wide(layoutChoice.At(i).Q<Label>()) + 10f;
+			choiceLine.EnableInClassList("sp-layout__line--stacked", names > room);
+			rootLine.EnableInClassList("sp-layout__line--stacked", name > room);
+			rootProblem.EnableInClassList("sp-layout__problem--stacked", name > room);
+		}
+
+		private void SetLayout(FolderCollectionMode mode)
+		{
+			settings.CollectionMode = mode;
+			settings.Save();
+			exportedFoldersDirty = true;
+			RefreshExportLayout();
+		}
+
+		private void SetRootName(string name)
+		{
+			folderCollectionRootName = name;
+			exportedNamesDirty = true;
+			RefreshExportLayout();
+		}
+
+		// --- Page ---
+
+		private VisualElement BuildExportEmpty()
+		{
+			addFirstSources = YanKUI.Button("plus", L("yspAddSelection", "Add Selection"), AddSelection);
+			return exportEmpty = YanKUI.Empty("folder", L("yspDropZone", "Drag assets / folders here"), addFirstSources);
+		}
+
+		private VisualElement BuildExportPage()
+		{
+			exportTree = new AssetTree(FillExportRows, node => StateOf(node, exportStates), BindExportRow);
+			exportTree.Ticked += () =>
+			{
+				MarkSelectionDirty();
+				RefreshExportValues();
+			};
+			noFiles = YanKUI.Text(L("yspNoFiles", "No files"), "sp-none");
+			exportPage = YanKUI.Box("yk-page",
+				BuildOptions(),
+				YanKUI.Box("sp-main", BuildTreeBar(), exportTree.View, noFiles));
+			exportPage.EnableInClassList("sp-page--wide", wide);
+			exportPage.RegisterCallback<GeometryChangedEvent>(_ => FitOptions());
+			return exportPage;
+		}
+
+		private VisualElement BuildTreeBar()
+		{
+			tickAll = YanKUI.Button(null, L("yspSelectAllShort", "All"), () => TickAll(true));
+			tickNone = YanKUI.Button(null, L("yspDeselectAllShort", "None"), () => TickAll(false));
+			searchField = YanKUI.Search(settings.SearchText, text =>
+			{
+				settings.SearchText = text;
+				InvalidateVisibility();
+				RefreshExportTree();
+			});
+			sortButton = YanKUI.Opener(null, SortName(settings.Sort), SortMenu, L("yspSort", "Sort"));
+			VisualElement files = Group(tickAll, tickNone, searchField, sortButton);
+			files.AddToClassList("sp-group--grows");
+
+			showChoice = new YanKChoice(L("yspShowOriginal", "Original"), L("yspShowExported", "Exported"));
+			showChoice.At(0).tooltip = L("yspShowOriginalTip", "The files where they are in the project.");
+			showChoice.At(1).tooltip = L("yspShowExportedTip", "The files where they will be in the package.");
+			showChoice.Picked += index => ShowOriginal(index == 0);
+			showGroup = Group(YanKUI.Text(L("yspShow", "Show")), showChoice);
+			return YanKUI.Box("sp-bar", Wrap(files, showGroup));
+		}
+
+		// What stays together where the line is broken.
+		private static VisualElement Group(params VisualElement[] children) => YanKUI.Box("sp-group", children);
+
+		private void TickAll(bool on)
+		{
+			SetAllLeaves(on);
+			RefreshExportValues();
+		}
+
+		private void ShowOriginal(bool original)
+		{
+			settings.ShowOriginal = original;
+			settings.Save();
+			RefreshExportArea();
+		}
+
+		private static string SortName(ExporterSettings.SortMode sort)
+		{
+			switch (sort)
+			{
+				case ExporterSettings.SortMode.Size: return L("yspSortSize", "Size");
+				case ExporterSettings.SortMode.Type: return L("yspSortType", "Type");
+				default: return L("yspSortName", "Name");
+			}
+		}
+
+		private GenericMenu SortMenu()
+		{
+			var menu = new GenericMenu();
+			foreach (ExporterSettings.SortMode sort in new[] { ExporterSettings.SortMode.Name, ExporterSettings.SortMode.Size, ExporterSettings.SortMode.Type })
+				menu.AddItem(YanKUI.Item(SortName(sort)), settings.Sort == sort, () => SetSort(sort, settings.Ascending));
+			menu.AddSeparator(string.Empty);
+			menu.AddItem(YanKUI.Item(L("yspSortAscending", "Ascending")), settings.Ascending, () => SetSort(settings.Sort, !settings.Ascending));
+			return menu;
+		}
+
+		private void SetSort(ExporterSettings.SortMode sort, bool ascending)
+		{
+			settings.Sort = sort;
+			settings.Ascending = ascending;
+			settings.Save();
+			RebuildSortedCache();
+			YanKUI.SetText(sortButton, SortName(sort));
+			RefreshExportArea();
+		}
+
+		private void FillExportRows(List<TreeItem> rows)
+		{
+			if (rootNode == null) return;
+			if (ShowsExported)
+			{
+				EnsureExported();
+				AddExportedRows(exportedRoot, 0, rows);
+				return;
+			}
+			foreach (PackageAssetNode child in GetSortedChildren(rootNode))
+				AddExportRows(child, 0, rows);
+		}
+
+		private void AddExportRows(PackageAssetNode node, int depth, List<TreeItem> rows)
+		{
+			if (!IsNodeVisible(node)) return;
+			rows.Add(new TreeItem { Node = node, Depth = depth });
+			if (!node.IsFolder || !node.IsExpanded) return;
+			foreach (PackageAssetNode child in GetSortedChildren(node))
+				AddExportRows(child, depth + 1, rows);
+		}
+
+		private void AddExportedRows(PackageAssetNode node, int depth, List<TreeItem> rows)
+		{
+			if (!IsFoundExported(node)) return;
+			rows.Add(new TreeItem { Node = node, Depth = depth });
+			if (!node.IsFolder || !node.IsExpanded) return;
+			foreach (PackageAssetNode child in GetSortedChildren(node))
+				AddExportedRows(child, depth + 1, rows);
+		}
+
+		// By the name it gets or the one it has.
+		private bool IsFoundExported(PackageAssetNode node)
+		{
+			if (node.IsFolder) return node.Children.Any(IsFoundExported);
+			string search = settings.SearchText;
+			return string.IsNullOrEmpty(search)
+				|| node.Name.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0
+				|| exportTargets[node].Name.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0;
+		}
+
+		private void BindExportRow(TreeRow row, TreeItem item)
+		{
+			PackageAssetNode node = item.Node;
+			ExportTarget target = null;
+			bool exported = ShowsExported;
+			if (exported && !node.IsFolder) exportTargets.TryGetValue(node, out target);
+
+			// The folders of the package are not in the project.
+			row.Picture.image = exported && node.IsFolder ? FolderIcon : GetCachedIconFor(node);
+			row.Name.text = target != null ? target.Name : node.Name;
+			row.Name.tooltip = target != null ? target.Path : node.FullPath;
+			if (target == null)
+				row.SetOrigin(null);
+			else if (target.IsRenamed)
+				row.SetOrigin(string.Format(L("yspRenamedFrom", "renamed from {0}"), WithoutAssets(node.FullPath)), node.FullPath, true);
+			else
+				row.SetOrigin(WithoutAssets(node.FullPath.Substring(0, node.FullPath.LastIndexOf('/'))), node.FullPath);
+			row.Count.text = FormatSize(node.FileSize);
+			for (int i = 0; i < TreeRow.BadgeCount; i++)
+				row.SetBadge(i, null);
+			YanKUI.Show(row.Close, false);
+		}
+
+		private static string WithoutAssets(string path)
+		{
+			return path.StartsWith("Assets/", StringComparison.Ordinal) ? path.Substring("Assets/".Length) : path;
+		}
+
+		// --- Options: beside the tree, or folded above it in a narrow window ---
+
+		private VisualElement BuildOptions()
+		{
+			optionScroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+			optionScroll.AddToClassList("sp-options__scroll");
+
+			// Toggling re-collects, so the tree is reloaded at once.
+			optionScroll.Add(YanKUI.Check(
+				L("yspIncludeDependencies", "Include Dependencies"),
+				settings.IncludeDependencies,
+				on =>
+				{
+					settings.IncludeDependencies = on;
+					settings.Save();
+					ReloadFromSources();
+				},
+				L("yspIncludeDependenciesTip", "When on, automatically collect all assets referenced by your selection. When off, export only the assets you added.")));
+
+			// With every key: taken over only when the field is left, by a press on the tree, the rows would change under the mouse.
+			extensionField = Field(settings.ExcludeExtensionsRaw, ExcludeExtensions);
+			extensionCount = YanKUI.Text(null, "sp-count");
+			resetExtensions = YanKUI.Button(null, L("yspExcludeReset", "Reset"), () => ExcludeExtensions(Prefs.DefaultExcludeExtensions));
+			nameCount = YanKUI.Text(null, "sp-count");
+			VisualElement extensionLine = YanKUI.Line(extensionField, extensionCount, resetExtensions), nameLine = YanKUI.Line(Field(settings.ExcludeNamesRaw, ExcludeNames), nameCount);
+			extensionLine.AddToClassList("sp-options__field");
+			nameLine.AddToClassList("sp-options__field");
+			optionScroll.Add(YanKUI.Title(L("yspExcludeExt", "Exclude Extensions")));
+			optionScroll.Add(extensionLine);
+			optionScroll.Add(YanKUI.Title(L("yspExcludeNamesRegex", "Exclude Names (Regex)")));
+			optionScroll.Add(nameLine);
+
+			shownTypes.Clear();
+			optionScroll.Add(typeBlock = new VisualElement());
+			typeBlock.Add(YanKUI.Title(L("yspTypeFilter", "Type Filter")));
+			typeBlock.Add(typeRows = YanKUI.Box("sp-types"));
+
+			var fold = new YanKFold(L("yspOptions", "Options"), Prefs.OptionsOpen, false);
+			fold.AddToClassList("sp-options");
+			fold.Add(optionScroll);
+			return fold;
+		}
+
+		// Above the tree, open options take half of the page at most.
+		private void FitOptions()
+		{
+			float height = exportPage.layout.height;
+			if (float.IsNaN(height) || height < 1f) return;
+			optionScroll.style.maxHeight = wide ? new StyleLength(StyleKeyword.None) : new StyleLength(Mathf.Max(80f, height * 0.5f));
+		}
+
+		private void ExcludeExtensions(string text)
+		{
+			settings.ExcludeExtensionsRaw = text;
+			settings.Save();
+			RebuildMatchers();
+			RefreshExportTree();
+		}
+
+		private void ExcludeNames(string text)
+		{
+			settings.ExcludeNamesRaw = text;
+			settings.Save();
+			RebuildMatchers();
+			RefreshExportTree();
+		}
+
+		private void ToggleType(string ext)
+		{
+			if (rootNode == null) return;
+			EnsureSelectionStats();
+			bool value = !cachedTypeCounts.TryGetValue(ext, out int[] counts) || counts[1] < counts[0];
+			foreach (PackageAssetNode leaf in EnumerateLeaves(rootNode))
+			{
+				string own = string.IsNullOrEmpty(leaf.Extension) ? "" : leaf.Extension.ToLowerInvariant();
+				if (own == ext) leaf.IsChecked = value;
+			}
+			rootNode.RecomputeFromChildren();
+			MarkSelectionDirty();
+			RefreshExportValues();
+		}
+
+		// --- Foot ---
+
+		private VisualElement BuildExportFoot()
+		{
+			exportTotals = YanKUI.Text(null, "yk-name");
+			exportTotals.AddToClassList("yk-dim");
+			missingLabel = YanKUI.Text(null, "sp-problem");
+			exportFoot = YanKUI.Foot(exportTotals, missingLabel);
+			exportFoot.AddToClassList("sp-foot");
+			return exportFoot;
+		}
+
+		// --- Keeping it up to date ---
+
+		// Other sources, and with them another tree.
+		private void RefreshExport()
+		{
+			if (!IsBuilt) return;
+			sourceList.style.height = Mathf.Clamp(pendingRootPaths.Count, 1, SourceRowsShown) * SourceRowHeight;
+			sourceList.RefreshItems();
+			RefreshAddSources();
+			ShowLayout();
+			RefreshExportTree();
+			ShowPages();
+		}
+
+		// Another layout, or another name for its folder.
+		private void RefreshExportLayout()
+		{
+			if (!IsBuilt) return;
+			ShowLayout();
+			RefreshExportArea();
+		}
+
+		private void ShowLayout()
+		{
+			bool keep = settings.CollectionMode == FolderCollectionMode.KeepStructure;
+			string problem = keep ? null : RootNameProblem();
+			layoutChoice.Set((int)settings.CollectionMode);
+			YanKUI.Show(rootLine, !keep);
+			YanKUI.Show(rootProblem, problem != null);
+			rootProblem.text = problem;
+			YanKUI.Show(showGroup, !keep);
+		}
+
+		// Other files: excluded or found otherwise.
+		private void RefreshExportTree()
+		{
+			if (!IsBuilt) return;
+			extensionField.SetValueWithoutNotify(settings.ExcludeExtensionsRaw);
+			resetExtensions.SetEnabled(settings.ExcludeExtensionsRaw != Prefs.DefaultExcludeExtensions);
+			ShowExcluded(extensionCount, excludedByExtCount);
+			ShowExcluded(nameCount, excludedByRegexCount);
+			RefreshExportValues();
+		}
+
+		private static void ShowExcluded(Label label, int count)
+		{
+			YanKUI.Show(label, count > 0);
+			label.text = count.ToString();
+			label.tooltip = string.Format(L("yspExcludedCount", "{0} excluded"), count);
+		}
+
+		// The same files, ticked otherwise: in the package that can change names, and with them what is found.
+		private void RefreshExportValues()
+		{
+			if (!IsBuilt) return;
+			RefreshExportTotals();
+			RefreshExportArea();
+		}
+
+		private void RefreshExportTotals()
+		{
+			EnsureSelectionStats();
+			tickAll.SetEnabled(cachedSelCount < cachedTotalCount);
+			tickNone.SetEnabled(cachedSelCount > 0);
+			RefreshTypes();
+
+			exportTotals.text = cachedTotalCount == 0 ? string.Empty : string.Format(
+				L("yspFooterStats", "Selected {0} / {1} — {2}"),
+				cachedSelCount, cachedTotalCount, cachedSelBytes > 0 ? FormatSize(cachedSelBytes) : "0 B");
+			string[] missing = missingDependencies ?? Array.Empty<string>();
+			YanKUI.Show(missingLabel, missing.Length > 0);
+			missingLabel.text = string.Format(L("yspMissingDepCount", "Missing: {0}"), missing.Length);
+			missingLabel.tooltip = string.Join("\n", missing.Take(20));
+			exportButton.SetEnabled(cachedSelCount > 0);
+		}
+
+		private void RefreshTypes()
+		{
+			List<string> types = assetTypeFilter.Counts.Keys.OrderBy(type => type, StringComparer.OrdinalIgnoreCase).ToList();
+			if (!types.SequenceEqual(shownTypes))
+			{
+				shownTypes.Clear();
+				shownTypes.AddRange(types);
+				typeRows.Clear();
+				foreach (string type in types)
+					typeRows.Add(YanKUI.Box("sp-type",
+						YanKUI.Check(type.Length == 0 ? L("yspTypeNone", "(none)") : type, false, _ => ToggleType(type)),
+						YanKUI.Text(null, "sp-count")));
+			}
+			for (int i = 0; i < types.Count; i++)
+			{
+				cachedTypeCounts.TryGetValue(types[i], out int[] counts);
+				int total = counts == null ? 0 : counts[0], ticked = counts == null ? 0 : counts[1];
+				SetState(typeRows[i].Q<Toggle>(), ticked == 0 ? PackageAssetNode.ToggleState.Unchecked
+					: ticked == total ? PackageAssetNode.ToggleState.Checked
+					: PackageAssetNode.ToggleState.Mixed);
+				typeRows[i].Q<Label>(className: "sp-count").text = ticked + "/" + total;
+			}
+			YanKUI.Show(typeBlock, types.Count > 0);
+		}
+
+		// The tree, or why there is none.
+		private void RefreshExportArea()
+		{
+			if (!IsBuilt) return;
+			showChoice.Set(settings.ShowOriginal ? 0 : 1);
+			exportTree.Rebuild();
+			YanKUI.Show(exportTree.View, exportTree.Count > 0);
+			YanKUI.Show(noFiles, exportTree.Count == 0 && !AwaitsTree);
+		}
+	}
+}
