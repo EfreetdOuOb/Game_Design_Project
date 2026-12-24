@@ -9,29 +9,39 @@ public class MapController : MonoBehaviour
     [Header("References")]
     [SerializeField] private MapSettings _mapSettings;
     [SerializeField] private GameObject _mapNode;
-    [SerializeField] private GameObject _nodeLine;
     [SerializeField] private RectTransform _mapNodeParentRect;
     [SerializeField] private GameObject _mapPanel;
 
-    [Header("進度提示")]
-    [Tooltip("還沒走、也還不能選的連線")]
-    [SerializeField] private Color _lineIdleColor = new Color(0f, 0f, 0f, 0.75f);
-    [Tooltip("已經走完第一步、現在可以選的連線（下一步的選項）")]
-    [SerializeField] private Color _lineAvailableColor = new Color(0.78f, 0.16f, 0.12f, 0.95f);
+    [Header("路線（虛線）")]
     [Tooltip("已經走過的路")]
-    [SerializeField] private Color _lineTraveledColor = new Color(0.62f, 0.38f, 0.08f, 1f);
-    [SerializeField, Min(1f)] private float _availableLineThickness = 1.3f;
-    [SerializeField, Min(1f)] private float _traveledLineThickness = 1.8f;
+    [SerializeField] private MapLines.Style _walkedLine = new MapLines.Style(new Color32(0xC8, 0x28, 0x1E, 0xFF), 11f, 22f, 14f);
+    [Tooltip("已經走完第一步、現在可以選的連線（下一步的選項）")]
+    [SerializeField] private MapLines.Style _availableLine = new MapLines.Style(new Color32(0x2A, 0x1D, 0x0E, 0xFF), 10f, 22f, 14f);
+    [Tooltip("還沒走、也還不能選的連線")]
+    [SerializeField] private MapLines.Style _idleLine = new MapLines.Style(new Color32(0xB9, 0x9C, 0x70, 0xFF), 6f, 14f, 14f);
+    [Tooltip("路線中段往旁邊彎多少")]
+    [SerializeField] private float _lineBend = 14f;
+    [Tooltip("線停在離節點中心多遠的地方")]
+    [SerializeField] private float _lineClearance = 60f;
+    [Tooltip("可以走的節點（有紅圈）要停得更遠")]
+    [SerializeField] private float _selectableLineClearance = 66f;
+    [Tooltip("王節點放大的倍數（點擊範圍、叉叉、紅圈一起放大）")]
+    [SerializeField] private float _bossScale = 1.6f;
+    [SerializeField] private float _bossLineClearance = 92f;
+    [SerializeField] private float _bossSelectableLineClearance = 104f;
+    // 同層節點中心至少相隔這麼遠
+    private const int MinNodeSpacing = 125;
 
     [Header("自動捲動")]
     [Tooltip("打開地圖時，自動把畫面捲到目前進度的位置")]
     [SerializeField] private bool _autoFocusProgress = true;
-    [SerializeField, Min(0f)] private float _focusDuration = 0.6f;
+    [SerializeField, Min(0f)] private float _focusDuration = 0f;
 
     private MapGraphData _mapGraphData;
     private MapNode[][] _mapNodeArray;
     private MapProgressData _progress;
     private readonly List<MapLineView> _lineViews = new List<MapLineView>();
+    private MapLines _mapLines;
     private Tween _focusTween;
     private bool _nodeInteractionLocked;
 
@@ -44,9 +54,6 @@ public class MapController : MonoBehaviour
 
     private class MapLineView
     {
-        public Image image;
-        public RectTransform rect;
-        public float baseThickness;
         public int fromLayer;
         public int fromNode;
         public int toLayer;
@@ -198,7 +205,13 @@ public class MapController : MonoBehaviour
                     button.onClick.AddListener(() => OnNodeClicked(capturedLayer, capturedNode));
                 }
 
-                int roomCross = offsetCross + Random.Range(-_mapSettings.mapNodeWidth / 8, _mapSettings.mapNodeWidth / 8);
+                if (mapNodeData.mapNodeType == MapNodeType.Boss)
+                    ((RectTransform)nodeObject.transform).sizeDelta *= _bossScale;
+
+                // 左右晃動不能大到讓同層兩個可走節點的紅圈碰在一起
+                int jitter = Mathf.Min(_mapSettings.mapNodeWidth / 8,
+                    Mathf.Max(0, (_mapSettings.mapNodeWidth - MinNodeSpacing) / 2));
+                int roomCross = offsetCross + Random.Range(-jitter, jitter);
                 int roomAlong = offsetAlong;
 
                 if (i != 0 && i != _mapSettings.layerCount - 1)
@@ -220,53 +233,50 @@ public class MapController : MonoBehaviour
 
     private void SetNodeLines()
     {
+        var linesObject = new GameObject("MapLines", typeof(RectTransform), typeof(CanvasRenderer), typeof(MapLines));
+        linesObject.layer = _mapNodeParentRect.gameObject.layer;
+
+        // 撐滿內容區、支點跟內容區一樣，線的座標就能直接用節點的 localPosition
+        RectTransform rect = (RectTransform)linesObject.transform;
+        rect.SetParent(_mapNodeParentRect, false);
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.pivot = _mapNodeParentRect.pivot;
+        rect.offsetMin = Vector2.zero;
+        rect.offsetMax = Vector2.zero;
+        // 第一個 sibling = 畫在所有節點下面
+        rect.SetAsFirstSibling();
+
+        _mapLines = linesObject.GetComponent<MapLines>();
+        _mapLines.raycastTarget = false;
+
         for (int i = 0; i < _mapGraphData.layers.Count - 1; i++)
         {
             for (int j = 0; j < _mapGraphData.layers[i].nodes.Count; j++)
             {
-                MapNode currentNodeView = _mapNodeArray[i][j];
-                MapNodeData currentNodeData = _mapGraphData.layers[i].nodes[j];
-                Vector2 startPosition = currentNodeView.transform.localPosition;
-
-                foreach (int nextIndex in currentNodeData.nextLayerConnectedNodes)
+                foreach (int nextIndex in _mapGraphData.layers[i].nodes[j].nextLayerConnectedNodes)
                 {
-                    MapNode nextNodeView = _mapNodeArray[i + 1][nextIndex];
-                    Vector2 endPosition = nextNodeView.transform.localPosition;
-
-                    GameObject nodeLine = Instantiate(_nodeLine, _mapNodeParentRect);
-                    nodeLine.SetActive(true);
-                    // Instantiate 預設把新物件加到最後一個 sibling，在 UI 裡代表畫在最上層，
-                    // 會蓋住節點按鈕。連線本來就該畫在節點下面，所以固定移到最前面的 sibling。
-                    nodeLine.transform.SetAsFirstSibling();
-                    SetNodeLinePosition(nodeLine, startPosition, endPosition);
-
-                    RectTransform lineRect = nodeLine.GetComponent<RectTransform>();
-                    _lineViews.Add(new MapLineView
-                    {
-                        image = nodeLine.GetComponent<Image>(),
-                        rect = lineRect,
-                        baseThickness = lineRect.sizeDelta.y,
-                        fromLayer = i,
-                        fromNode = j,
-                        toLayer = i + 1,
-                        toNode = nextIndex
-                    });
+                    _lineViews.Add(new MapLineView { fromLayer = i, fromNode = j, toLayer = i + 1, toNode = nextIndex });
                 }
             }
         }
     }
 
-    private void SetNodeLinePosition(GameObject nodeLine, Vector2 startPosition, Vector2 endPosition)
+    /// <summary>目前這一關在地圖上的戰鬥圖示（普通、菁英、王）；不是戰鬥關就給普通怪的圖示。</summary>
+    public Sprite CurrentBattleIcon
     {
-        RectTransform rectTransform = nodeLine.GetComponent<RectTransform>();
-        rectTransform.localPosition = startPosition;
+        get
+        {
+            MapNodeType type = MapNodeType.Enemy;
+            if (_progress != null && _progress.currentLayer >= 0 && _progress.currentNodeIndex >= 0)
+            {
+                MapNodeType current = _mapGraphData.layers[_progress.currentLayer].nodes[_progress.currentNodeIndex].mapNodeType;
+                if (current == MapNodeType.Elite || current == MapNodeType.Boss)
+                    type = current;
+            }
 
-        var size = rectTransform.sizeDelta;
-        size.x = Vector2.Distance(startPosition, endPosition);
-        rectTransform.sizeDelta = size;
-
-        Vector2 direction = endPosition - startPosition;
-        rectTransform.rotation = Quaternion.Euler(0, 0, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg);
+            return GetNodeSprite(type);
+        }
     }
 
     private Sprite GetNodeSprite(MapNodeType nodeType)
@@ -429,31 +439,45 @@ public class MapController : MonoBehaviour
 
     // ---- 進度提示 ----
 
-    // 依目前進度替每一條連線上色：走過的深琥珀色加粗、下一步的選項磚紅色、其餘維持暗色
+    // 依目前進度決定每一條路線的樣式；走過和可以走的畫在未走的上面
     private void RefreshLineStates()
     {
-        if (_progress == null)
+        if (_progress == null || _mapLines == null)
             return;
 
-        for (int i = 0; i < _lineViews.Count; i++)
+        var idle = new List<MapLines.Line>();
+        var active = new List<MapLines.Line>();
+
+        foreach (MapLineView view in _lineViews)
         {
-            MapLineView line = _lineViews[i];
-            if (line.image == null)
-                continue;
-
-            LineState state = GetLineState(line);
-            Color color = state == LineState.Traveled ? _lineTraveledColor
-                : state == LineState.Available ? _lineAvailableColor
-                : _lineIdleColor;
-            float thickness = state == LineState.Traveled ? _traveledLineThickness
-                : state == LineState.Available ? _availableLineThickness
-                : 1f;
-
-            line.image.color = color;
-            Vector2 size = line.rect.sizeDelta;
-            size.y = line.baseThickness * thickness;
-            line.rect.sizeDelta = size;
+            LineState state = GetLineState(view);
+            // 彎的方向由層和編號決定，重開地圖不會變，相鄰的線方向交錯
+            float side = (view.fromLayer + view.fromNode + view.toNode) % 2 == 0 ? 1f : -1f;
+            var line = new MapLines.Line
+            {
+                from = _mapNodeArray[view.fromLayer][view.fromNode].transform.localPosition,
+                to = _mapNodeArray[view.toLayer][view.toNode].transform.localPosition,
+                bend = _lineBend * side,
+                fromClearance = LineClearance(view.fromLayer, view.fromNode),
+                toClearance = LineClearance(view.toLayer, view.toNode),
+                style = state == LineState.Traveled ? _walkedLine
+                    : state == LineState.Available ? _availableLine
+                    : _idleLine
+            };
+            (state == LineState.Idle ? idle : active).Add(line);
         }
+
+        idle.AddRange(active);
+        _mapLines.SetLines(idle);
+    }
+
+    private float LineClearance(int layer, int node)
+    {
+        string key = _progress.GetKey(layer, node);
+        bool selectable = _progress.unlockedNodes.Contains(key) && !_progress.completedNodes.Contains(key);
+        if (_mapNodeArray[layer][node]._mapNodeType == MapNodeType.Boss)
+            return selectable ? _bossSelectableLineClearance : _bossLineClearance;
+        return selectable ? _selectableLineClearance : _lineClearance;
     }
 
     private LineState GetLineState(MapLineView line)
