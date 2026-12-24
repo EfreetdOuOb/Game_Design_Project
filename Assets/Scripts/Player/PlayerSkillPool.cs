@@ -17,11 +17,28 @@ public class PlayerSkillPool : MonoBehaviour
     private readonly List<SkillDefinition> owned = new List<SkillDefinition>();
     private readonly List<SkillDefinition> picked = new List<SkillDefinition>();
 
+    // 這一局拿到、還沒在技能書看過的技能。紅點和「新」標記都讀這裡
+    private readonly HashSet<string> unseen = new HashSet<string>();
+
     public IReadOnlyList<SkillDefinition> Owned => owned;
     /// <summary>玩家自己選進來的技能（不含起始技能），用來判斷玩家想走哪個流派</summary>
     public IReadOnlyList<SkillDefinition> Picked => picked;
 
     public event Action<SkillDefinition> OnSkillAdded;
+    /// <summary>「有沒有沒看過的技能」可能變了</summary>
+    public event Action OnUnseenChanged;
+
+    public bool HasUnseen => unseen.Count > 0;
+    public bool IsUnseen(string skillId) => unseen.Contains(skillId);
+
+    public void MarkAllSeen()
+    {
+        if (unseen.Count == 0)
+            return;
+
+        unseen.Clear();
+        OnUnseenChanged?.Invoke();
+    }
 
     private void Awake()
     {
@@ -44,6 +61,9 @@ public class PlayerSkillPool : MonoBehaviour
             if (startingSkills[i] != null && !Contains(startingSkills[i].skillId))
                 owned.Add(startingSkills[i]);
         }
+
+        unseen.Clear();
+        OnUnseenChanged?.Invoke();
     }
 
     public bool Contains(string skillId)
@@ -72,7 +92,9 @@ public class PlayerSkillPool : MonoBehaviour
         owned.Add(skill);
         if (pickedByPlayer)
             picked.Add(skill);
+        unseen.Add(skill.skillId);
         OnSkillAdded?.Invoke(skill);
+        OnUnseenChanged?.Invoke();
         return true;
     }
 }
