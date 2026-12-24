@@ -6,8 +6,9 @@ public class EventEncounterPanelUI : MonoBehaviour
     [SerializeField] private NodeContentManager _nodeContentManager;
 
     [Header("事件內容顯示")]
-    [SerializeField] private Text _eventText;
-    [SerializeField] private Image _eventIcon;
+    [SerializeField] private UiDropCapText _eventText;
+    [Tooltip("事件圖自帶白框；這裡只取框裡的畫，範圍在元件的 UV Rect")]
+    [SerializeField] private RawImage _eventIcon;
 
     // NodeContentManager 隨機抽出事件後呼叫，把對應的文本/圖示換上去
     public void Display(EventDefinition eventDefinition)
@@ -16,11 +17,11 @@ public class EventEncounterPanelUI : MonoBehaviour
             return;
 
         if (_eventText != null)
-            _eventText.text = eventDefinition.eventText;
+            _eventText.SetText(eventDefinition.eventText);
 
         if (_eventIcon != null)
         {
-            _eventIcon.sprite = eventDefinition.icon;
+            _eventIcon.texture = eventDefinition.icon != null ? eventDefinition.icon.texture : null;
             _eventIcon.enabled = eventDefinition.icon != null;
         }
     }
