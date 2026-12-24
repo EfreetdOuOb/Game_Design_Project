@@ -238,13 +238,16 @@ public class NodeContentManager : MonoBehaviour
     }
 
     // Event / Treasure 共用：依 contentId 查表發放固定金幣獎勵，查不到或獎勵是 0 就什麼都不做
-    private void GrantNodeGoldReward(string contentId)
+    private int GrantNodeGoldReward(string contentId)
     {
         NodeRewardDefinition reward = _database != null ? _database.GetNodeReward(contentId) : null;
         if (reward != null && reward.goldReward > 0)
         {
             PlayerCurrency.Instance?.AddGold(reward.goldReward);
+            return reward.goldReward;
         }
+
+        return 0;
     }
 
     public string ResolveCurrentEvent()
@@ -381,11 +384,14 @@ public class NodeContentManager : MonoBehaviour
     private void ShowTreasureReward()
     {
         // 金幣和面板同一刻出現（音效、跳字跟著金幣走）
-        GrantNodeGoldReward(_currentNodeData?.contentId);
+        int gold = GrantNodeGoldReward(_currentNodeData?.contentId);
 
         if (_treasureRewardPanelUI != null)
         {
-            _treasureRewardPanelUI.ShowReward(_defaultTreasureRewardText);
+            if (gold > 0)
+                _treasureRewardPanelUI.ShowGold(gold);
+            else
+                _treasureRewardPanelUI.ShowReward(_defaultTreasureRewardText);
         }
         else
         {
@@ -398,6 +404,27 @@ public class NodeContentManager : MonoBehaviour
         if (!_treasureEncounterActive)
             return;
 
+        // 有彈窗動效就先飛出去，播完才真的關；飛到一半重複按不理會
+        UiPopupMotion motion = _treasureRewardPanelUI != null
+            ? _treasureRewardPanelUI.GetComponent<UiPopupMotion>()
+            : null;
+
+        if (motion != null && motion.isActiveAndEnabled)
+        {
+            motion.Close(FinishTreasureReward);
+            return;
+        }
+
+        FinishTreasureReward();
+    }
+
+    private bool IsTreasurePanelClosing =>
+        _treasureRewardPanelUI != null
+        && _treasureRewardPanelUI.TryGetComponent(out UiPopupMotion motion)
+        && motion.IsClosing;
+
+    private void FinishTreasureReward()
+    {
         if (_treasureRewardPanelUI != null)
         {
             _treasureRewardPanelUI.gameObject.SetActive(false);
@@ -539,7 +566,7 @@ public class NodeContentManager : MonoBehaviour
     // 暫時隱藏目前面板、顯示地圖，並鎖住節點按鈕互動，避免玩家在偷看地圖時誤觸目前節點。
     public void OnClickViewMap()
     {
-        if (_isPeekingMap || _mapController == null)
+        if (_isPeekingMap || _mapController == null || IsTreasurePanelClosing)
             return;
 
         _panelHiddenForMapPeek = GetActiveNodePanelRoot();
