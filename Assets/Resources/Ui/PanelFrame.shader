@@ -12,7 +12,7 @@ Shader "Game/UiPanelFrame"
         _BorderBottom ("Border Bottom", Color) = (0.48, 0.34, 0.19, 1)
         _Radius ("Corner Radius", Float) = 10
         _Border ("Border Width", Float) = 2.5
-        _InnerShadow ("Inner Shadow Width", Float) = 24
+        _InnerShadow ("Inner Shadow Width", Float) = 10
         _Shadow ("Outer Shadow Width", Float) = 14
 
         _StencilComp ("Stencil Comparison", Float) = 8
@@ -105,13 +105,13 @@ Shader "Game/UiPanelFrame"
 
                 // 內陰影：靠近邊框越暗
                 float inner = smoothstep(0, _InnerShadow, -d - _Border);
-                fill.rgb *= lerp(0.38, 1.0, inner);
+                fill.rgb *= lerp(0.75, 1.0, inner);
 
                 // 金邊，內外各壓一條暗線讓邊框立起來
                 fixed4 border = lerp(_BorderBottom, _BorderTop, height);
                 float inBorder = smoothstep(-_Border - aa, -_Border, d);
                 float darkLine = smoothstep(-_Border - 1.5 - aa, -_Border - 1.5, d) * (1 - inBorder);
-                fill.rgb *= 1 - darkLine * 0.55;
+                fill.rgb *= 1 - darkLine * 0.25;
                 fixed4 col = lerp(fill, border, inBorder);
 
                 // 外側淡陰影（稍微往下偏）
