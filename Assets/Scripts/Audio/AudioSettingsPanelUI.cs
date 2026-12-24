@@ -9,6 +9,8 @@ public class AudioSettingsPanelUI : MonoBehaviour
     [SerializeField] private Text _musicValue;
     [SerializeField] private Slider _sfxSlider;
     [SerializeField] private Text _sfxValue;
+    [Tooltip("從設定裡打開、蓋在上面的教學手冊；它開著時 Esc 只關它")]
+    [SerializeField] private TutorialReplayPanel _manual;
 
     private void OnEnable()
     {
@@ -28,6 +30,15 @@ public class AudioSettingsPanelUI : MonoBehaviour
     private void Update()
     {
         if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+            CloseTopLayer();
+    }
+
+    /// <summary>Esc：一次只關最上面那層</summary>
+    public void CloseTopLayer()
+    {
+        if (_manual != null && _manual.IsOpen)
+            _manual.ClosePanel();
+        else
             Close();
     }
 
