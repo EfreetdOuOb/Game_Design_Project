@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Text;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -31,21 +33,31 @@ public class TutorialPageContent : MonoBehaviour
     [SerializeField] private Sprite _image;
 
     [Header("外觀")]
-    [Tooltip("卡片與外框用的圓角 Sprite；留空則為直角矩形。")]
+    [Tooltip("舊版頁面預設的圓角底圖；頁面自己的 Image 放的是它時，仍當作文字卡片頁")]
     [SerializeField] private Sprite _cardSprite;
-    [SerializeField] private Vector2 _cardSize = new Vector2(1500f, 820f);
-    [SerializeField] private float _imageWidth = 560f;
     [SerializeField] private Color _dimColor = new Color(0f, 0f, 0f, 0.6f);
-    [SerializeField] private Color _borderColor = new Color(0.447f, 0.29f, 0.157f, 1f);
-    [SerializeField] private Color _paperColor = new Color(0.99f, 0.973f, 0.91f, 1f);
-    [SerializeField] private Color _textColor = new Color(0.15f, 0.1f, 0.07f, 1f);
-    [SerializeField] private Color _hintColor = new Color(0.45f, 0.38f, 0.3f, 1f);
-    [SerializeField] private int _titleFontSize = 64;
-    [SerializeField] private int _bodyFontSize = 42;
     [SerializeField] private int _hintFontSize = 30;
+    [Tooltip("留空 = 全遊戲字型")]
     [SerializeField] private Font _font;
 
-    private const float BorderThickness = 12f;
+    // 版面座標照 1920×1080 的定稿圖（左上角為原點）
+    private const float SheetWidth = 1920f;
+    private const float SheetHeight = 1080f;
+    private const float TextLeft = 900f;
+    private const float TextRight = 1650f;
+    private const float WideLeft = 300f;
+    private const float WideRight = 1620f;
+    private const float BodyTop = 372f;
+    private const float BodyHeight = 448f;
+    private const float LinePitch = 1.52f;
+    private const int TitleCapSize = 102;
+    private const int TitleSize = 61;
+    private const int BodySize = 38;
+    private const int MinBodySize = 28;
+
+    private static readonly Color32 Ink = new Color32(0x2A, 0x1D, 0x0E, 0xFF);
+    private static readonly Color32 DividerColor = new Color32(0xC9, 0xA8, 0x77, 0xFF);
+    private static readonly Color32 HintColor = new Color32(0x7D, 0x56, 0x30, 0xFF);
 
     private Text _hintText;
     private RectTransform _motionRoot;
@@ -111,18 +123,10 @@ public class TutorialPageContent : MonoBehaviour
         if (pageImage == null)
             pageImage = gameObject.AddComponent<Image>();
 
-        if (pageImage != null)
-            pageImage.color = _dimColor;
+        pageImage.sprite = null;
+        pageImage.color = _dimColor;
 
-        RectTransform border = CreateImage("Border", _motionRoot, _borderColor);
-        SetCentered(border, _cardSize + new Vector2(BorderThickness * 2f, BorderThickness * 2f));
-
-        RectTransform card = CreateImage("Card", _motionRoot, _paperColor);
-        SetCentered(card, _cardSize);
-
-        BuildTitle(card, font);
-        BuildBody(card, font);
-        BuildHint(card, font);
+        BuildCard(font);
         RefreshHint();
     }
 
@@ -196,8 +200,9 @@ public class TutorialPageContent : MonoBehaviour
         if (!_showHintOnPicture)
             return;
 
-        _hintText = CreateText("Hint", parent, string.Empty, _hintFontSize, FontStyle.Bold,
+        _hintText = CreateText("Hint", parent, string.Empty, _hintFontSize,
             TextAnchor.LowerCenter, Color.white, font);
+        _hintText.fontStyle = FontStyle.Bold;
 
         Outline outline = _hintText.gameObject.AddComponent<Outline>();
         outline.effectColor = new Color(0f, 0f, 0f, 0.9f);
@@ -213,70 +218,125 @@ public class TutorialPageContent : MonoBehaviour
         RefreshHint();
     }
 
-    private void BuildTitle(RectTransform card, Font font)
+    // 紙張滿版、左邊相片、右邊標題和內文；沒有圖的頁文字用整張紙的寬度
+    private void BuildCard(Font font)
     {
-        Text title = CreateText("Title", card, _title, _titleFontSize, FontStyle.Bold, TextAnchor.MiddleCenter, _textColor, font);
-        RectTransform titleRect = title.rectTransform;
-        titleRect.anchorMin = new Vector2(0f, 1f);
-        titleRect.anchorMax = new Vector2(1f, 1f);
-        titleRect.pivot = new Vector2(0.5f, 1f);
-        titleRect.anchoredPosition = new Vector2(0f, -36f);
-        titleRect.sizeDelta = new Vector2(-120f, 110f);
+        RectTransform sheet = CreateRect("Sheet", _motionRoot);
+        SetCentered(sheet, new Vector2(SheetWidth, SheetHeight));
+        CreateImage("Paper", sheet, Resources.Load<Sprite>("Ui/Tutorial/教學紙"), new Vector2(SheetWidth, SheetHeight));
 
-        RectTransform divider = CreateImage("Divider", card, _borderColor);
-        divider.anchorMin = new Vector2(0f, 1f);
-        divider.anchorMax = new Vector2(1f, 1f);
-        divider.pivot = new Vector2(0.5f, 1f);
-        divider.anchoredPosition = new Vector2(0f, -156f);
-        divider.sizeDelta = new Vector2(-120f, 4f);
-    }
-
-    private void BuildBody(RectTransform card, Font font)
-    {
-        const float sideMargin = 70f;
-        const float topMargin = 190f;
-        const float bottomMargin = 90f;
-
-        float textLeft = sideMargin;
-
+        float left = WideLeft;
+        float right = WideRight;
         if (_image != null)
         {
-            RectTransform imageRect = CreateRect("Image", card);
-            Image image = imageRect.gameObject.AddComponent<Image>();
-            image.sprite = _image;
-            image.preserveAspect = true;
-            image.raycastTarget = false;
+            left = TextLeft;
+            right = TextRight;
 
-            imageRect.anchorMin = new Vector2(0f, 0f);
-            imageRect.anchorMax = new Vector2(0f, 1f);
-            imageRect.pivot = new Vector2(0f, 0.5f);
-            imageRect.offsetMin = new Vector2(sideMargin, bottomMargin);
-            imageRect.offsetMax = new Vector2(sideMargin + _imageWidth, -topMargin);
+            RectTransform photo = CreateImage("Photo", sheet,
+                Resources.Load<Sprite>("Ui/Tutorial/教學相片紙"), new Vector2(600f, 486f));
+            photo.anchoredPosition = new Vector2(-397f, 16f);
+            photo.localRotation = Quaternion.Euler(0f, 0f, 1.3f);
 
-            textLeft = sideMargin + _imageWidth + 40f;
+            RectTransform picture = CreateImage("Image", photo, _image, new Vector2(524f, 393f));
+            picture.anchoredPosition = new Vector2(-3f, 6f);
+            picture.GetComponent<Image>().preserveAspect = true;
         }
 
-        Text body = CreateText("Body", card, _body, _bodyFontSize, FontStyle.Normal, TextAnchor.UpperLeft, _textColor, font);
-        body.lineSpacing = 1.3f;
-        body.horizontalOverflow = HorizontalWrapMode.Wrap;
-        body.verticalOverflow = VerticalWrapMode.Overflow;
+        BuildTitle(sheet, left, right);
 
-        RectTransform bodyRect = body.rectTransform;
-        bodyRect.anchorMin = Vector2.zero;
-        bodyRect.anchorMax = Vector2.one;
-        bodyRect.offsetMin = new Vector2(textLeft, bottomMargin);
-        bodyRect.offsetMax = new Vector2(-sideMargin, -topMargin);
+        RectTransform divider = CreateImage("Divider", sheet, null, Vector2.zero);
+        divider.GetComponent<Image>().color = DividerColor;
+        PlaceTopLeft(divider, left - 4f, 344f, Mathf.Min(right, 1616f) - left + 4f, 3f);
+
+        BuildBody(sheet, _font != null ? _font : UiFonts.Bold, left, right - left);
+
+        _hintText = CreateText("Hint", sheet, string.Empty, _hintFontSize, TextAnchor.MiddleCenter, HintColor, font);
+        PlaceTopLeft(_hintText.rectTransform, 460f, 835f, 1000f, 50f);
     }
 
-    private void BuildHint(RectTransform card, Font font)
+    private void BuildTitle(RectTransform sheet, float left, float right)
     {
-        _hintText = CreateText("Hint", card, string.Empty, _hintFontSize, FontStyle.Normal, TextAnchor.LowerRight, _hintColor, font);
-        RectTransform hintRect = _hintText.rectTransform;
-        hintRect.anchorMin = new Vector2(1f, 0f);
-        hintRect.anchorMax = new Vector2(1f, 0f);
-        hintRect.pivot = new Vector2(1f, 0f);
-        hintRect.anchoredPosition = new Vector2(-60f, 30f);
-        hintRect.sizeDelta = new Vector2(900f, 50f);
+        string content = _title ?? string.Empty;
+        Font font = UiFonts.Bold;
+
+        // 標題太長就整行等比縮小
+        float width = content.Length == 0
+            ? 0f
+            : Measure(font, content.Substring(0, 1), TitleCapSize) + Measure(font, content.Substring(1), TitleSize);
+        float scale = Mathf.Min(1f, (right - left) / Mathf.Max(1f, width));
+        int capSize = Mathf.FloorToInt(TitleCapSize * scale);
+        int size = Mathf.FloorToInt(TitleSize * scale);
+
+        string rich = content.Length == 0
+            ? string.Empty
+            : $"<size={capSize}><color=#741A1A>{content.Substring(0, 1)}</color></size>{content.Substring(1)}";
+
+        Text title = CreateText("Title", sheet, rich, size, TextAnchor.LowerLeft, Ink, font);
+        PlaceTopLeft(title.rectTransform, left, 200f, right - left, 138f);
+    }
+
+    private void BuildBody(RectTransform sheet, Font font, float left, float width)
+    {
+        string[] paragraphs = (_body ?? string.Empty).Replace("\r", string.Empty).Split('\n');
+        var lines = new List<string>();
+        int size = BodySize;
+
+        // 放不下、或再小一點就能不必折行時，字縮小（最小 28）
+        for (; size >= MinBodySize; size--)
+        {
+            lines.Clear();
+            bool avoidableWrap = false;
+            foreach (string paragraph in paragraphs)
+            {
+                float natural = Measure(font, paragraph, size);
+                avoidableWrap |= natural > width && natural * MinBodySize / size <= width;
+                Wrap(font, paragraph, size, width, lines);
+            }
+
+            if (size == MinBodySize || (!avoidableWrap && lines.Count * size * LinePitch <= BodyHeight))
+                break;
+        }
+
+        Text body = CreateText("Body", sheet, string.Join("\n", lines), size, TextAnchor.UpperLeft, Ink, font);
+        body.lineSpacing = LinePitch * font.fontSize / Mathf.Max(1f, font.lineHeight);
+        PlaceTopLeft(body.rectTransform, left, BodyTop, width, BodyHeight);
+    }
+
+    // 自己斷行：標點不會跑到行首
+    private static void Wrap(Font font, string paragraph, int size, float width, List<string> result)
+    {
+        var line = new StringBuilder();
+        float used = 0f;
+
+        foreach (string token in UiDropCapText.Tokens(paragraph))
+        {
+            float tokenWidth = Measure(font, token, size);
+            if (line.Length > 0 && used + tokenWidth > width)
+            {
+                result.Add(line.ToString().TrimEnd());
+                line.Length = 0;
+                used = 0f;
+            }
+
+            line.Append(token);
+            used += tokenWidth;
+        }
+
+        result.Add(line.ToString().TrimEnd());
+    }
+
+    private static float Measure(Font font, string text, int size)
+    {
+        font.RequestCharactersInTexture(text, size);
+
+        float width = 0f;
+        foreach (char c in text)
+        {
+            if (font.GetCharacterInfo(c, out CharacterInfo info, size))
+                width += info.advance;
+        }
+
+        return width;
     }
 
     private RectTransform CreateRect(string objectName, Transform parent)
@@ -288,35 +348,37 @@ public class TutorialPageContent : MonoBehaviour
         return rect;
     }
 
-    private RectTransform CreateImage(string objectName, Transform parent, Color color)
+    private RectTransform CreateImage(string objectName, Transform parent, Sprite sprite, Vector2 size)
     {
         RectTransform rect = CreateRect(objectName, parent);
         Image image = rect.gameObject.AddComponent<Image>();
-        image.color = color;
+        image.sprite = sprite;
         image.raycastTarget = false;
-
-        if (_cardSprite != null)
-        {
-            image.sprite = _cardSprite;
-            image.type = Image.Type.Sliced;
-        }
-
+        SetCentered(rect, size);
         return rect;
     }
 
     private Text CreateText(string objectName, Transform parent, string content, int fontSize,
-        FontStyle style, TextAnchor alignment, Color color, Font font)
+        TextAnchor alignment, Color color, Font font)
     {
         RectTransform rect = CreateRect(objectName, parent);
         Text text = rect.gameObject.AddComponent<Text>();
         text.font = font;
         text.text = content;
         text.fontSize = fontSize;
-        text.fontStyle = style;
         text.alignment = alignment;
         text.color = color;
+        text.horizontalOverflow = HorizontalWrapMode.Overflow;
+        text.verticalOverflow = VerticalWrapMode.Overflow;
         text.raycastTarget = false;
         return text;
+    }
+
+    private static void PlaceTopLeft(RectTransform rect, float x, float y, float width, float height)
+    {
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 1f);
+        rect.anchoredPosition = new Vector2(x, -y);
+        rect.sizeDelta = new Vector2(width, height);
     }
 
     private static void SetCentered(RectTransform rect, Vector2 size)
