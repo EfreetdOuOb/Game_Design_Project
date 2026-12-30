@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 /// <summary>
 /// 依玩家傾向的流派抽技能：先用 leanChance 的機率「只從傾向的流派抽」，沒中就從全部候選裡平均抽，
-/// 所以其他流派永遠有機會出現。戰鬥獎勵和法陣每回合抽技能共用同一套規則。
+/// 所以其他流派永遠有機會出現。只給戰鬥獎勵用（法陣抽技能走 SkillDrawBag）。
 /// </summary>
 public static class LeaningSkillPicker
 {

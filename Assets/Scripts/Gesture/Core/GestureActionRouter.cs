@@ -13,8 +13,6 @@ public class GestureActionRouter : MonoBehaviour, IGestureActionHandler, IGestur
     [Header("Skill Pool")]
     [Tooltip("玩家擁有的技能。留空時自動使用場景裡的 PlayerSkillPool。")]
     [SerializeField] private PlayerSkillPool skillPool;
-    [Tooltip("法陣每一格有多少機率指定從玩家傾向的流派抽（傾向看獎勵選了什麼、強化了什麼）。0 = 完全平均。")]
-    [SerializeField, Range(0f, 1f)] private float leaningChance = 0.25f;
     [SerializeField] private List<string> shownSkills = new List<string>();
     public bool enableDebugLogs = false;
     [Tooltip("過中心重抽：手勢經過轉換點時，重抽還沒連到的技能格（舊規則，留著比較用）")]
@@ -23,7 +21,8 @@ public class GestureActionRouter : MonoBehaviour, IGestureActionHandler, IGestur
     public IReadOnlyList<string> ShownSkills => shownSkills;
     
     private bool subscribedToTurnManager;
-    private readonly System.Random random = new System.Random();
+    // 上場的技能全部輪過一次才會重複
+    private readonly SkillDrawBag drawBag = new SkillDrawBag(new System.Random());
 
     private void OnEnable()
     {
@@ -69,6 +68,7 @@ public class GestureActionRouter : MonoBehaviour, IGestureActionHandler, IGestur
             return;
         }
 
+        TurnManager.Instance.OnBattleStart += drawBag.Reset;
         TurnManager.Instance.OnPlayerTurnStart += OnPlayerTurnStart;
         subscribedToTurnManager = true;
     }
@@ -80,6 +80,7 @@ public class GestureActionRouter : MonoBehaviour, IGestureActionHandler, IGestur
             return;
         }
 
+        TurnManager.Instance.OnBattleStart -= drawBag.Reset;
         TurnManager.Instance.OnPlayerTurnStart -= OnPlayerTurnStart;
         subscribedToTurnManager = false;
     }
@@ -203,28 +204,26 @@ public bool IsSlotLocked(int slotIndex) => lockedSlots.Contains(slotIndex);
     foreach (var kv in preserved)
         shownSkills[kv.Key] = kv.Value;
 
-    // 候選池排除已鎖定的技能（避免重複抽到同一張）
     if (skillPool == null)
         skillPool = PlayerSkillPool.Instance;
 
-    List<SkillDefinition> candidates = new List<SkillDefinition>();
-    if (skillPool != null)
-        candidates.AddRange(skillPool.Owned);
-    else
+    if (skillPool == null)
+    {
         Debug.LogWarning("[GestureActionRouter] 找不到 PlayerSkillPool，抽不到技能");
+        return;
+    }
 
-    foreach (var kv in preserved)
-        candidates.RemoveAll(skill => skill.skillId == kv.Value);
-
-    SkillArchetype leaning = ArchetypeLeaning.Resolve(skillPool);
-
-    // 只抽沒被鎖定的空槽
+    // 只抽沒被鎖定的空槽，盤面上不能出現兩個一樣的
+    HashSet<string> onBoard = new HashSet<string>(preserved.Values);
     for (int i = 0; i < shownSkills.Count; i++)
     {
         if (lockedSlots.Contains(i)) continue;    // 鎖定的跳過
-        if (candidates.Count == 0) break;
 
-        shownSkills[i] = LeaningSkillPicker.Take(candidates, leaning, leaningChance, random).skillId;
+        string skillId = drawBag.Draw(skillPool.Lineup, onBoard);
+        if (skillId == null) break;
+
+        shownSkills[i] = skillId;
+        onBoard.Add(skillId);
     }
 }
 

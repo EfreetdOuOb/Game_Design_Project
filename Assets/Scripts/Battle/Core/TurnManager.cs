@@ -11,6 +11,8 @@ public class TurnManager : MonoBehaviour
     public int TurnNumber { get; private set; } = 1;
     public bool IsBattleLocked { get; set; } = false;
 
+    /// <summary>新的一場戰鬥開始，在第一個玩家回合之前</summary>
+    public event Action OnBattleStart;
     public event Action OnPlayerTurnStart;
     public event Action OnPlayerTurnEnd;
     public event Action OnEnemyTurnStart;
@@ -33,6 +35,7 @@ public class TurnManager : MonoBehaviour
         CurrentPhase = TurnPhase.PlayerTurn;
         TurnNumber = 1;
         IsBattleLocked = false;
+        OnBattleStart?.Invoke();
         OnPlayerTurnStart?.Invoke();
     }
 
