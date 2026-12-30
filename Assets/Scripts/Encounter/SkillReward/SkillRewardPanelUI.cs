@@ -29,14 +29,20 @@ public class SkillRewardPanelUI : MonoBehaviour
     [SerializeField] private Text _subtitleText;
     [SerializeField] private Button _continueButton;
     [SerializeField] private Text _continueLabel;
+    [Tooltip("新技能進了備用時才出現：直接打開技能書編排")]
+    [SerializeField] private Button _arrangeButton;
+    [Tooltip("兩顆按鈕並排時，各自離中間多遠")]
+    [SerializeField] private float _pairedButtonOffset = 185f;
 
     private readonly List<SkillBarUI> bars = new List<SkillBarUI>();
     private readonly System.Random random = new System.Random();
     private bool chosen;
+    private string chosenSkillId;
 
     private void Awake()
     {
         _continueButton.onClick.AddListener(Continue);
+        _arrangeButton.onClick.AddListener(Arrange);
     }
 
     /// <param name="fixedRewards">
@@ -67,6 +73,7 @@ public class SkillRewardPanelUI : MonoBehaviour
         chosen = false;
         _subtitleText.text = "選擇一個技能";
         _continueLabel.text = "略過";
+        ShowArrangeButton(false);
         gameObject.SetActive(true);
         transform.SetAsLastSibling();
         TutorialUIControl.Instance?.NotifySkillRewardDisplayed();
@@ -97,8 +104,14 @@ public class SkillRewardPanelUI : MonoBehaviour
                 bars[i].ShowRejected(0f);
         }
 
-        _subtitleText.text = "獲得技能「" + skill.displayName + "」";
+        chosenSkillId = skill.skillId;
+        PlayerSkillPool pool = PlayerSkillPool.Instance;
+        bool joined = pool.IsInLineup(skill.skillId);
+        _subtitleText.text = joined
+            ? "獲得技能「" + skill.displayName + "」，已上場 " + pool.Lineup.Count + "／" + pool.LineupLimit
+            : "獲得「" + skill.displayName + "」，已放進備用";
         _continueLabel.text = "繼續";
+        ShowArrangeButton(!joined);
         _continueButton.transform.DOPunchScale(Vector3.one * 0.08f, 0.3f, 5, 0.6f).SetUpdate(true).SetLink(gameObject);
     }
 
@@ -106,6 +119,26 @@ public class SkillRewardPanelUI : MonoBehaviour
     {
         Close();
         GameFlowController.Instance?.ProceedAfterVictory();
+    }
+
+    // 先照「繼續」回地圖（節點算完成），再把書蓋上去；關掉書就在地圖上
+    private void Arrange()
+    {
+        Continue();
+        SkillListPanelUI book = FindAnyObjectByType<SkillListPanelUI>(FindObjectsInactive.Include);
+        book?.Open(chosenSkillId);
+    }
+
+    private void ShowArrangeButton(bool show)
+    {
+        _arrangeButton.gameObject.SetActive(show);
+        MoveX((RectTransform)_continueButton.transform, show ? -_pairedButtonOffset : 0f);
+        MoveX((RectTransform)_arrangeButton.transform, _pairedButtonOffset);
+    }
+
+    private static void MoveX(RectTransform rect, float x)
+    {
+        rect.anchoredPosition = new Vector2(x, rect.anchoredPosition.y);
     }
 
     private void BuildBars(List<SkillDefinition> offers)
