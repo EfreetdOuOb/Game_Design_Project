@@ -17,6 +17,8 @@ public class RelicManager : MonoBehaviour
     private readonly HashSet<string> ownedRelicIds = new HashSet<string>();
 
     public event Action<RelicDefinition> OnRelicAcquired;
+    /// <summary>開新的一局，遺物全部清掉了</summary>
+    public event Action OnRelicsReset;
 
     public IReadOnlyList<RelicDefinition> OwnedRelics => ownedRelics;
 
@@ -96,6 +98,7 @@ public class RelicManager : MonoBehaviour
     {
         ownedRelics.Clear();
         ownedRelicIds.Clear();
+        OnRelicsReset?.Invoke();
     }
 
     private RelicContext BuildContext()
