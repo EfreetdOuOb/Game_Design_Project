@@ -49,14 +49,14 @@ public class PlayerActionAnimationSequence : MonoBehaviour
         ResetSpeed();
     }
 
-    public IEnumerator Play(GestureResult result, GestureActionDispatcher actionDispatcher, float multiplier = 1f)
+    public IEnumerator Play(GestureResult result, GestureActionDispatcher actionDispatcher)
     {
         if (result == null || playerAnimator == null)
             yield break;
 
         IsPlaying = true;
         GestureCombatActionHandler combat = playerAnimator.combatActionHandler;
-        combat?.BeginStroke(multiplier);
+        combat?.BeginStroke();
         int actionIndex = 0;
 
         for (int i = 0; i < result.pointSnapshots.Count; i++)

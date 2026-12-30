@@ -12514,8 +12514,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a79e1af5e842419e8b0f8c8a0926c0b0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerUpgradeStatModifier
-  _attackUpgradeBonus: 3
-  _defenseUpgradeBonus: 2
+  _attackUpgradeBonus: 1
+  _defenseUpgradeBonus: 1
 --- !u!114 &780000002
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -32242,8 +32242,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CombatActor
   actorId: Player
   maxHp: 100
-  attackPower: 8
-  defensePower: 7
+  attackPower: 4
+  defensePower: 4
   currentHp: 100
   shield: 0
   weakReductionPerStack: 0.2
@@ -32265,7 +32265,7 @@ MonoBehaviour:
   skillSlotProviderBehaviour: {fileID: 362660907}
   playerAnimator: {fileID: 2124156216}
   enableSummaryLog: 1
-  attackPointsPerPoiseDamage: 3
+  attackPointsPerPoiseDamage: 5
 --- !u!95 &2124156219 stripped
 Animator:
   m_CorrespondingSourceObject: {fileID: 5866666021909216657, guid: f410480238ac091438d2e031e7a18368, type: 3}

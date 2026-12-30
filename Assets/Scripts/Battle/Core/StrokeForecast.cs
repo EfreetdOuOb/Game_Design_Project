@@ -36,7 +36,7 @@ public sealed class StrokeForecast
     private int bombsLeft;
 
     public StrokeForecastResult Compute(
-        GestureCombatActionHandler combat, GestureResult gesture, float multiplier, ISkillSlotProvider skills)
+        GestureCombatActionHandler combat, GestureResult gesture, ISkillSlotProvider skills)
     {
         StrokeForecastResult forecast = new StrokeForecastResult();
         if (combat == null || combat.self == null || gesture == null)
@@ -72,7 +72,7 @@ public sealed class StrokeForecast
             }
 
             bombsLeft = BattleBombManager.Instance != null ? BattleBombManager.Instance.ActiveBombCount : 0;
-            stroke = new StrokeContext(self, multiplier);
+            stroke = new StrokeContext(self);
             Run(combat, gesture, skills, self, target, stroke);
 
             forecast.shieldGain = self.shield - combat.self.shield;

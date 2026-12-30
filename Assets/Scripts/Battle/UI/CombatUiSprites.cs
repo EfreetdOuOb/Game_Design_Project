@@ -12,7 +12,6 @@ public static class CombatUiSprites
     private static Sprite arrowDown;
     private static Sprite disc;
     private static Sprite reroll;
-    private static Sprite doubleChevron;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetCache()
@@ -21,14 +20,10 @@ public static class CombatUiSprites
         arrowDown = null;
         disc = null;
         reroll = null;
-        doubleChevron = null;
     }
 
     /// <summary>轉一圈的箭頭（重抽）</summary>
     public static Sprite Reroll => reroll != null ? reroll : reroll = BuildReroll();
-
-    /// <summary>往上的雙箭頭（加倍）</summary>
-    public static Sprite DoubleChevron => doubleChevron != null ? doubleChevron : doubleChevron = BuildDoubleChevron();
 
     private static Sprite BuildReroll()
     {
@@ -49,22 +44,6 @@ public static class CombatUiSprites
             center + new Vector2(0.10f, 0.325f), center + new Vector2(-0.07f, 0.50f), center + new Vector2(-0.07f, 0.15f)
         };
         return BuildSprite("RerollRuntime", new[] { arc, head });
-    }
-
-    private static Sprite BuildDoubleChevron()
-    {
-        Vector2[][] parts = new Vector2[2][];
-        for (int i = 0; i < 2; i++)
-        {
-            float y = i * 0.36f;
-            parts[i] = new[]
-            {
-                new Vector2(0.12f, 0.20f + y), new Vector2(0.50f, 0.52f + y), new Vector2(0.88f, 0.20f + y),
-                new Vector2(0.88f, 0.04f + y), new Vector2(0.50f, 0.34f + y), new Vector2(0.12f, 0.04f + y)
-            };
-        }
-
-        return BuildSprite("DoubleChevronRuntime", parts);
     }
 
     // 好幾塊多邊形合成一張白色圖示

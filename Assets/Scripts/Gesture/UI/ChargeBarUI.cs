@@ -4,7 +4,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
-/// 法陣下緣的重抽、充能格、加倍。由 <see cref="ui_thread"/> 自動掛上。
+/// 法陣下緣的重抽、充能格。由 <see cref="ui_thread"/> 自動掛上。
 /// </summary>
 public class ChargeBarUI : MonoBehaviour
 {
@@ -13,8 +13,7 @@ public class ChargeBarUI : MonoBehaviour
     private const float Tip = 23f;
 
     private static readonly Color32 Brown = new Color32(0x2A, 0x10, 0x06, 0xFF);
-    private static readonly Color32 BoostFill = new Color32(0x65, 0x43, 0x1A, 0xFF);
-    private static readonly Color32 ArmedFill = new Color32(0x8B, 0x5E, 0x22, 0xFF);
+    private static readonly Color32 FullFill = new Color32(0x65, 0x43, 0x1A, 0xFF);
     private static readonly Color32 Frame = new Color32(0x5A, 0x3C, 0x1C, 0xFF);
     private static readonly Color32 Copper = new Color32(0xD9, 0xA4, 0x5F, 0xFF);
     private static readonly Color32 Gold = new Color32(0xFF, 0xC2, 0x1A, 0xFF);
@@ -45,7 +44,6 @@ public class ChargeBarUI : MonoBehaviour
     private ui_thread input;
     private PlayerCharge charge;
     private Key reroll;
-    private Key boost;
     private Key meter;
     private readonly UiShape[] gems = new UiShape[PlayerCharge.Max];
     private readonly UiShape[] shines = new UiShape[PlayerCharge.Max];
@@ -56,13 +54,11 @@ public class ChargeBarUI : MonoBehaviour
         input = owner;
         charge = playerCharge;
 
-        reroll = CreateKey("RerollButton", -182f, 143f, () => input.TryReroll());
+        reroll = CreateKey("RerollButton", -95.5f, 143f, () => input.TryReroll());
         reroll.icon = CreateIcon(reroll.shape.rectTransform, CombatUiSprites.Reroll, 44f);
-        meter = CreateKey("ChargeMeter", 0f, 161f, null);
+        meter = CreateKey("ChargeMeter", 86.5f, 161f, null);
         for (int i = 0; i < gems.Length; i++)
             CreateGem(i, meter.shape.rectTransform, (i - 1) * 41f);
-        boost = CreateKey("BoostButton", 181f, 143f, () => input.TryToggleBoost());
-        boost.icon = CreateIcon(boost.shape.rectTransform, CombatUiSprites.DoubleChevron, 42f);
 
         TooltipTrigger.Attach(meter.gameObject, () => new TooltipContent("充能")
             .Line("充能 " + charge.Current + "／" + PlayerCharge.Max + "。九個點全部連到，得 1 格。每場戰鬥重新累積。"));
@@ -73,16 +69,6 @@ public class ChargeBarUI : MonoBehaviour
                 content.Line(TooltipText.Dim("充能不夠"));
             return content;
         });
-        TooltipTrigger.Attach(boost.gameObject, () =>
-        {
-            TooltipContent content = new TooltipContent("加倍")
-                .Line("用 3 格充能，這一筆的傷害和護盾變成 2 倍。")
-                .Line("韌性和狀態層數不變。")
-                .Line("畫線前再按一次可以取消。");
-            if (charge.Current < PlayerCharge.BoostCost)
-                content.Line(TooltipText.Dim("還差 " + (PlayerCharge.BoostCost - charge.Current) + " 格"));
-            return content;
-        });
     }
 
     /// <summary>選角落時整排藏起來</summary>
@@ -90,7 +76,6 @@ public class ChargeBarUI : MonoBehaviour
     {
         reroll?.gameObject.SetActive(visible);
         meter?.gameObject.SetActive(visible);
-        boost?.gameObject.SetActive(visible);
     }
 
     private void Update()
@@ -98,49 +83,43 @@ public class ChargeBarUI : MonoBehaviour
         if (charge == null)
             return;
 
-        // 格子不夠、或現在不能按（準備、畫線中、出招中）都變灰；加倍已經按下預備的保持亮金
-        bool usable = input.CanUseCharge;
-        bool canReroll = usable && charge.Current >= PlayerCharge.RerollCost;
-        bool canBoost = usable && charge.Current >= PlayerCharge.BoostCost;
-        bool armed = charge.BoostArmed;
+        // 格子不夠、或現在不能按（準備、畫線中、出招中）都變灰
+        bool canReroll = input.CanUseCharge && charge.Current >= PlayerCharge.RerollCost;
 
-        int state = charge.Current
-            | (canReroll ? 1 << 3 : 0) | (canBoost ? 1 << 4 : 0) | (armed ? 1 << 5 : 0)
-            | (reroll.Hovered ? 1 << 6 : 0) | (boost.Hovered ? 1 << 7 : 0);
+        int state = charge.Current | (canReroll ? 1 << 3 : 0) | (reroll.Hovered ? 1 << 4 : 0);
         if (state == paintedState)
             return;
 
         paintedState = state;
-        PaintKey(reroll, canReroll, Brown, false);
-        PaintKey(boost, canBoost, armed ? ArmedFill : BoostFill, armed);
+        PaintKey(reroll, canReroll);
         // 充滿時稍微亮起來：金框、底色亮一階
         bool filled = charge.Current >= PlayerCharge.Max;
-        Frames(meter.shape, armed || filled ? Gold : Copper, filled ? BoostFill : Brown, armed);
+        Frames(meter.shape, filled ? Gold : Copper, filled ? FullFill : Brown);
 
         for (int i = 0; i < gems.Length; i++)
         {
             bool full = i < charge.Current;
-            gems[i].Paint(new UiShape.Band(armed ? Gold : Copper, 3f), new UiShape.Band(full ? GemDark : Clear));
+            gems[i].Paint(new UiShape.Band(Copper, 3f), new UiShape.Band(full ? GemDark : Clear));
             shines[i].gameObject.SetActive(full);
         }
     }
 
-    private static void PaintKey(Key key, bool enabled, Color32 fill, bool armed)
+    private static void PaintKey(Key key, bool enabled)
     {
-        if (!enabled && !armed)
+        if (!enabled)
         {
-            Frames(key.shape, DisabledFrame, DisabledFill, false);
+            Frames(key.shape, DisabledFrame, DisabledFill);
             key.icon.color = DimInk;
             return;
         }
 
-        Frames(key.shape, armed || key.Hovered ? Gold : Copper, fill, armed);
+        Frames(key.shape, key.Hovered ? Gold : Copper, Brown);
         key.icon.color = Ink;
     }
 
-    private static void Frames(UiShape shape, Color32 border, Color32 fill, bool armed)
+    private static void Frames(UiShape shape, Color32 border, Color32 fill)
     {
-        shape.Paint(new UiShape.Band(Frame, 3f), new UiShape.Band(border, armed ? 6f : 4f), new UiShape.Band(fill));
+        shape.Paint(new UiShape.Band(Frame, 3f), new UiShape.Band(border, 4f), new UiShape.Band(fill));
     }
 
     private Key CreateKey(string keyName, float x, float width, Action onClick)

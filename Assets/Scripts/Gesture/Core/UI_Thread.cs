@@ -128,7 +128,7 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
 
     private void HandleTargetChanged(CombatActor target) => RefreshForecast();
 
-    /// <summary>現在能不能按重抽／加倍：玩家回合，而且還沒開始畫</summary>
+    /// <summary>現在能不能按重抽：玩家回合，而且還沒開始畫</summary>
     public bool CanUseCharge =>
         TurnManager.Instance != null
         && TurnManager.Instance.CurrentPhase == TurnPhase.PlayerTurn
@@ -140,12 +140,6 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
     {
         if (CanUseCharge && router != null && charge != null && charge.TrySpend(PlayerCharge.RerollCost))
             router.RerollAll();
-    }
-
-    public void TryToggleBoost()
-    {
-        if (CanUseCharge)
-            charge?.ToggleBoost();
     }
 
     // 沒有技能的技能格不能連
@@ -235,7 +229,7 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
             return;
 
         GestureResult preview = BuildGestureResult(ResolveFunctionByPath());
-        LastForecast = forecaster.Compute(combat, preview, charge != null ? charge.Multiplier : 1f, router);
+        LastForecast = forecaster.Compute(combat, preview, router);
         forecastView.Show(LastForecast, combat.self);
     }
 
@@ -269,7 +263,6 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
 
     private void HandlePlayerTurnStart()
     {
-        charge?.SetBoost(false);
         SetInputLocked(false);
         BeginPrepare();
     }
@@ -630,18 +623,16 @@ private Color GetBaseColorForFunction(PointFunction func)
         GestureResult result = BuildGestureResult(resolvedFunction);
         LogGestureSummary(result);
 
-        // 先扣加倍的格子，再發連滿的獎勵
-        float multiplier = charge != null ? charge.CommitBoost() : 1f;
         if (charge != null && selectedPoints.Count >= AvailablePointCount())
             charge.Gain(1);
 
         // 起手就是轉換點的情況，轉換已經在開始拖曳時觸發過了（見 OnDrag），這裡不再重複派發。
         ResetGestureState();
 
-        StartCoroutine(PlayActionAnimationsAndEndTurn(result, multiplier));
+        StartCoroutine(PlayActionAnimationsAndEndTurn(result));
     }
 
-    private IEnumerator PlayActionAnimationsAndEndTurn(GestureResult result, float multiplier)
+    private IEnumerator PlayActionAnimationsAndEndTurn(GestureResult result)
     {
         isPlayingActionAnimations = true;
         SetInputLocked(true);
@@ -651,7 +642,7 @@ private Color GetBaseColorForFunction(PointFunction func)
             yield return stage.EnterAction();
 
         if (actionAnimationSequence != null)
-            yield return actionAnimationSequence.Play(result, actionDispatcher, multiplier);
+            yield return actionAnimationSequence.Play(result, actionDispatcher);
         else
             NotifyActionHandlers(result);
 

@@ -28,23 +28,17 @@ public static class CombatTooltips
 
     // ---- 法陣點位 ----
 
-    // 加倍開著時，點位說明顯示加倍後的數字
-    private static int Boosted(int value)
-    {
-        return PlayerCharge.Instance != null ? Mathf.RoundToInt(value * PlayerCharge.Instance.Multiplier) : value;
-    }
-
     public static TooltipContent ForAttackPoint(CombatActor player)
     {
         TooltipContent content = new TooltipContent("攻擊點");
         if (player != null)
         {
             string bonus = player.HitDamageBonus > 0 ? TooltipText.Dim("（含磨刃 +" + player.HitDamageBonus + "）") : string.Empty;
-            content.Line("對目標造成 " + TooltipText.Damage(Boosted(player.AttackPointDamage)) + " 點傷害" + bonus);
+            content.Line("對目標造成 " + TooltipText.Damage(player.AttackPointDamage) + " 點傷害" + bonus);
         }
 
         GestureCombatActionHandler handler = Object.FindAnyObjectByType<GestureCombatActionHandler>();
-        int perPoise = handler != null ? handler.AttackPointsPerPoiseDamage : 3;
+        int perPoise = handler != null ? handler.AttackPointsPerPoiseDamage : 5;
         content.Line("每回合累計 " + TooltipText.Keyword(perPoise) + " 個攻擊點，削減敵人 1 點韌性");
         content.Gap().Line(TooltipText.Dim("手勢經過中間的轉換點，這些點會變成防禦點"));
         return content;
@@ -54,7 +48,7 @@ public static class CombatTooltips
     {
         TooltipContent content = new TooltipContent("防禦點");
         if (player != null)
-            content.Line("獲得 " + TooltipText.Shield(Boosted(player.EffectiveDefensePower)) + " 點護盾");
+            content.Line("獲得 " + TooltipText.Shield(player.EffectiveDefensePower) + " 點護盾");
 
         content.Line("受到傷害時，護盾先被扣掉，剩下的才扣血");
         content.Line("護盾在回合結束時消失，不會留到下一回合");
@@ -177,7 +171,7 @@ public static class CombatTooltips
             return null;
 
         GestureCombatActionHandler handler = Object.FindAnyObjectByType<GestureCombatActionHandler>();
-        int perPoise = handler != null ? handler.AttackPointsPerPoiseDamage : 3;
+        int perPoise = handler != null ? handler.AttackPointsPerPoiseDamage : 5;
 
         TooltipContent content = new TooltipContent("韌性");
         content.Line("還剩 " + TooltipText.Keyword(poise.CurrentPoise.ToString()) + " 格（共 " + poise.MaxPoise + " 格）");

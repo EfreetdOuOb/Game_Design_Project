@@ -143,9 +143,7 @@ public class EnemyHudView : MonoBehaviour
 
         forecastText.gameObject.SetActive(lossPreview > 0);
         forecastText.text = "-" + lossPreview;
-        forecastText.color = PlayerCharge.Instance != null && PlayerCharge.Instance.BoostArmed
-            ? CombatPalette.Boosted
-            : CombatPalette.Damage;
+        forecastText.color = CombatPalette.Damage;
     }
 
     // ---- 建立 ----

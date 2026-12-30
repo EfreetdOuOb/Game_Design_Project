@@ -26,7 +26,7 @@ public class GestureCombatActionHandler : MonoBehaviour, IGestureActionHandler
     public bool enableSummaryLog = true;
 
     [Header("Poise")]
-    [SerializeField] private int attackPointsPerPoiseDamage = 3;
+    [SerializeField] private int attackPointsPerPoiseDamage = 5;
 
     
 
@@ -74,11 +74,10 @@ public class GestureCombatActionHandler : MonoBehaviour, IGestureActionHandler
     /// <summary>這回合累積、還沒換成削韌的攻擊點數</summary>
     public int PendingAttackPoints => currentTurnAttackPointCount;
 
-    /// <param name="multiplier">這一筆的基礎倍率（加倍 = 2）</param>
-    public void BeginStroke(float multiplier = 1f)
+    public void BeginStroke()
     {
         EndStroke();
-        activeStroke = new StrokeContext(self, multiplier);
+        activeStroke = new StrokeContext(self);
     }
 
     public void NotifyStrokeCenter()

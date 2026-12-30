@@ -57,14 +57,10 @@ public class GesturePointValueLabels : MonoBehaviour
         }
     }
 
-    // 加倍開著時直接顯示加倍後的數字：變金色、放大
     private static void Show(Text label, int value, Color color)
     {
-        PlayerCharge charge = PlayerCharge.Instance;
-        bool boosted = charge != null && charge.BoostArmed;
-        label.text = (boosted ? Mathf.RoundToInt(value * PlayerCharge.BoostMultiplier) : value).ToString();
-        label.color = boosted ? CombatPalette.Boosted : color;
-        label.rectTransform.localScale = Vector3.one * (boosted ? 1.25f : 1f);
+        label.text = value.ToString();
+        label.color = color;
     }
 
     private void BuildLabels()

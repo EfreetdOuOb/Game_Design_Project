@@ -96,9 +96,7 @@ public class PlayerHealthRing : MonoBehaviour
     {
         shieldGainPreview = Mathf.Max(0, shieldGain);
         previewText.text = "+" + shieldGainPreview;
-        previewText.color = PlayerCharge.Instance != null && PlayerCharge.Instance.BoostArmed
-            ? (Color)CombatPalette.Boosted
-            : (Color)UiPaint.Hex(0xBFE0FF);
+        previewText.color = UiPaint.Hex(0xBFE0FF);
         previewText.gameObject.SetActive(shieldGainPreview > 0);
         preview.SetVerticesDirty();
     }
