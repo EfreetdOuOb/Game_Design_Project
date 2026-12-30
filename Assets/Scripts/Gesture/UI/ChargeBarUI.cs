@@ -65,7 +65,7 @@ public class ChargeBarUI : MonoBehaviour
         boost.icon = CreateIcon(boost.shape.rectTransform, CombatUiSprites.DoubleChevron, 42f);
 
         TooltipTrigger.Attach(meter.gameObject, () => new TooltipContent("充能")
-            .Line("充能 " + charge.Current + "／" + PlayerCharge.Max + "。九個點全部連到，得 1 格。跨戰鬥保留。"));
+            .Line("充能 " + charge.Current + "／" + PlayerCharge.Max + "。九個點全部連到，得 1 格。每場戰鬥重新累積。"));
         TooltipTrigger.Attach(reroll.gameObject, () =>
         {
             TooltipContent content = new TooltipContent("重抽").Line("用 1 格充能，重新排列法陣上的技能。");

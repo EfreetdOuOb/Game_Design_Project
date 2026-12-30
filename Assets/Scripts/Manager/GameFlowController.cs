@@ -200,7 +200,7 @@ public class GameFlowController : MonoBehaviour
         _cornerPickPanel?.Close();
         GesturePointRegistry.Instance?.ResetForNewRun();
         PlayerSkillPool.Instance?.ResetForNewRun();
-        PlayerCharge.Instance?.ResetForNewRun();
+        PlayerCharge.Instance?.ResetCharge();
         ReturnToMap();
     }
 
