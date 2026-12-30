@@ -26,7 +26,7 @@ public class GestureCombatActionHandler : MonoBehaviour, IGestureActionHandler
     public bool enableSummaryLog = true;
 
     [Header("Poise")]
-    [SerializeField] private int attackPointsPerPoiseDamage = 5;
+    [SerializeField] private int attackPointsPerPoiseDamage = 3;
 
     
 

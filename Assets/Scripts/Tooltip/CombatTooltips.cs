@@ -38,7 +38,7 @@ public static class CombatTooltips
         }
 
         GestureCombatActionHandler handler = Object.FindAnyObjectByType<GestureCombatActionHandler>();
-        int perPoise = handler != null ? handler.AttackPointsPerPoiseDamage : 5;
+        int perPoise = handler != null ? handler.AttackPointsPerPoiseDamage : 3;
         content.Line("每回合累計 " + TooltipText.Keyword(perPoise) + " 個攻擊點，削減敵人 1 點韌性");
         content.Gap().Line(TooltipText.Dim("手勢經過中間的轉換點，這些點會變成防禦點"));
         return content;
@@ -171,7 +171,7 @@ public static class CombatTooltips
             return null;
 
         GestureCombatActionHandler handler = Object.FindAnyObjectByType<GestureCombatActionHandler>();
-        int perPoise = handler != null ? handler.AttackPointsPerPoiseDamage : 5;
+        int perPoise = handler != null ? handler.AttackPointsPerPoiseDamage : 3;
 
         TooltipContent content = new TooltipContent("韌性");
         content.Line("還剩 " + TooltipText.Keyword(poise.CurrentPoise.ToString()) + " 格（共 " + poise.MaxPoise + " 格）");

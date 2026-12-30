@@ -32265,7 +32265,7 @@ MonoBehaviour:
   skillSlotProviderBehaviour: {fileID: 362660907}
   playerAnimator: {fileID: 2124156216}
   enableSummaryLog: 1
-  attackPointsPerPoiseDamage: 5
+  attackPointsPerPoiseDamage: 3
 --- !u!95 &2124156219 stripped
 Animator:
   m_CorrespondingSourceObject: {fileID: 5866666021909216657, guid: f410480238ac091438d2e031e7a18368, type: 3}
