@@ -1271,7 +1271,7 @@ MonoBehaviour:
     releaseNormalizedTime: 0
     finishAnimationStateName: "\u653B\u64CA-2"
   - actionType: 1
-    animationStateName: 1
+    animationStateName: idle
     animationDuration: 0.3
     intentIcon: {fileID: 157939724132707781}
     healAmount: 0
