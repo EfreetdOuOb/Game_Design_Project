@@ -117,6 +117,10 @@ public class EnemyCombatAI : MonoBehaviour
         // 強化招式的「閃光 + 跳字」表現（預設版本，不用改 prefab）
         if (GetComponent<EnemyBuffFeedback>() == null)
             gameObject.AddComponent<EnemyBuffFeedback>();
+
+        // 打破韌性時炸彈反打：prefab 沒掛也補上（王原本漏了）
+        if (enemyPoise != null && GetComponent<BombPoiseBridge>() == null)
+            gameObject.AddComponent<BombPoiseBridge>();
     }
 
     private static readonly List<EnemyCombatAI> ActiveEnemies = new List<EnemyCombatAI>();
