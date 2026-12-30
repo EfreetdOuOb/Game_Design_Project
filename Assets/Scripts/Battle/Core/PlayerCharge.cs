@@ -21,11 +21,6 @@ public class PlayerCharge : MonoBehaviour
     public float Multiplier => BoostArmed ? BoostMultiplier : 1f;
 
     public event System.Action OnChanged;
-    /// <summary>這一局第一次存滿</summary>
-    public event System.Action OnFirstFull;
-
-    private bool fullAnnounced;
-
     private void Awake()
     {
         Instance = this;
@@ -41,12 +36,6 @@ public class PlayerCharge : MonoBehaviour
     {
         Current = Mathf.Min(Max, Current + Mathf.Max(0, amount));
         OnChanged?.Invoke();
-
-        if (Current >= Max && !fullAnnounced)
-        {
-            fullAnnounced = true;
-            OnFirstFull?.Invoke();
-        }
     }
 
     public bool TrySpend(int cost)
@@ -90,7 +79,6 @@ public class PlayerCharge : MonoBehaviour
     {
         Current = 0;
         BoostArmed = false;
-        fullAnnounced = false;
         OnChanged?.Invoke();
     }
 }

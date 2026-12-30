@@ -11,7 +11,7 @@ using UnityEngine.UI;
 public class GesturePointValueLabels : MonoBehaviour
 {
     [Tooltip("數字大小，單位是點位圖示高度的比例")]
-    [SerializeField, Range(0.15f, 0.8f)] private float _fontRatio = 0.34f;
+    [SerializeField, Range(0.15f, 0.8f)] private float _fontRatio = 0.36f;
 
     private ModeSwitchImageController controller;
     private CombatActor player;
@@ -44,19 +44,27 @@ public class GesturePointValueLabels : MonoBehaviour
 
             if (image.sprite != null && image.sprite == controller.attackSprite)
             {
-                labels[i].text = player.AttackPointDamage.ToString();
-                labels[i].color = CombatPalette.Damage;
+                Show(labels[i], player.AttackPointDamage, CombatPalette.Damage);
             }
             else if (image.sprite != null && image.sprite == controller.defenseSprite)
             {
-                labels[i].text = player.EffectiveDefensePower.ToString();
-                labels[i].color = CombatPalette.Shield;
+                Show(labels[i], player.EffectiveDefensePower, CombatPalette.Shield);
             }
             else
             {
                 labels[i].text = string.Empty;
             }
         }
+    }
+
+    // 加倍開著時直接顯示加倍後的數字：變金色、放大
+    private static void Show(Text label, int value, Color color)
+    {
+        PlayerCharge charge = PlayerCharge.Instance;
+        bool boosted = charge != null && charge.BoostArmed;
+        label.text = (boosted ? Mathf.RoundToInt(value * PlayerCharge.BoostMultiplier) : value).ToString();
+        label.color = boosted ? CombatPalette.Boosted : color;
+        label.rectTransform.localScale = Vector3.one * (boosted ? 1.25f : 1f);
     }
 
     private void BuildLabels()
@@ -66,7 +74,7 @@ public class GesturePointValueLabels : MonoBehaviour
 
         Image[] images = controller.attackDefenseImages;
         labels = new Text[images.Length];
-        Font font = UiFonts.Regular;
+        Font font = UiFonts.Bold;
 
         for (int i = 0; i < images.Length; i++)
         {
@@ -87,7 +95,7 @@ public class GesturePointValueLabels : MonoBehaviour
             rect.anchorMax = new Vector2(1f, 0f);
             rect.pivot = new Vector2(1f, 0f);
             rect.sizeDelta = new Vector2(height * 1.2f, height * 0.5f);
-            rect.anchoredPosition = new Vector2(height * 0.05f, -height * 0.05f);
+            rect.anchoredPosition = new Vector2(height * 0.16f, -height * 0.06f);
 
             Text text = go.GetComponent<Text>();
             text.font = font;

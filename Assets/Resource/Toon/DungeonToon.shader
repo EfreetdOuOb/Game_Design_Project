@@ -58,6 +58,10 @@ Shader "Game/DungeonToon"
             float _ObjectScale;
             float _OutlineWidth;
         CBUFFER_END
+        // 戰鬥中把背景壓暗多少（0＝原樣），由 BattleMoodLight 設定。
+        // 背景＝Rendering Layer 1 的模型：只吃場景燈，照角色的近距離燈照不到，角色旁邊才不會有一塊亮
+        half _BattleDim;
+        #define BACKGROUND_LAYER 2u
         ENDHLSL
 
         Pass
@@ -75,6 +79,7 @@ Shader "Game/DungeonToon"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile_fog
+            #pragma multi_compile _ _LIGHT_LAYERS
 
             struct Attributes
             {
@@ -131,6 +136,10 @@ Shader "Game/DungeonToon"
 
             half3 FromLight(Light light, float3 normal)
             {
+            #ifdef _LIGHT_LAYERS
+                if (!IsMatchingLightLayer(light.layerMask, GetMeshRenderingLayer()))
+                    return 0;
+            #endif
                 half atten = light.distanceAttenuation * light.shadowAttenuation;
                 return light.color * atten * lerp(0.3, 1.0, Band(normal, light.direction));
             }
@@ -165,7 +174,10 @@ Shader "Game/DungeonToon"
                 #endif
 
                 half rim = smoothstep(1 - _RimWidth - 0.04, 1 - _RimWidth + 0.04, 1 - saturate(dot(normal, viewDir)));
-                half3 color = albedo * light * ao.directAmbientOcclusion * (1 + rim * _RimColor.rgb) + _EmissionColor.rgb;
+                half3 color = albedo * light * ao.directAmbientOcclusion * (1 + rim * _RimColor.rgb);
+                if (GetMeshRenderingLayer() & BACKGROUND_LAYER)
+                    color *= 1 - _BattleDim;
+                color += _EmissionColor.rgb;
                 color = MixFog(color, input.fog);
                 return half4(color, 1);
             }

@@ -1,48 +1,88 @@
+using System;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
-/// 法陣下緣的重抽、充能格、加倍（暫時外觀，之後換成正式的圖）。由 <see cref="ui_thread"/> 自動掛上。
+/// 法陣下緣的重抽、充能格、加倍。由 <see cref="ui_thread"/> 自動掛上。
 /// </summary>
 public class ChargeBarUI : MonoBehaviour
 {
     private const float BarY = -470f;
     private const float BarHeight = 69f;
-    private const float HintSeconds = 5f;
+    private const float Tip = 23f;
 
-    private static readonly Color Panel = new Color32(0x2A, 0x10, 0x06, 0xF0);
-    private static readonly Color Armed = new Color32(0xC8, 0x8A, 0x1E, 0xFF);
-    private static readonly Color Disabled = new Color32(0x4A, 0x42, 0x36, 0xF0);
-    private static readonly Color Ink = new Color32(0xF7, 0xE6, 0xCC, 0xFF);
-    private static readonly Color DimInk = new Color32(0x8B, 0x81, 0x72, 0xFF);
-    private static readonly Color Gem = new Color32(0xB0, 0x6C, 0xE8, 0xFF);
+    private static readonly Color32 Brown = new Color32(0x2A, 0x10, 0x06, 0xFF);
+    private static readonly Color32 BoostFill = new Color32(0x65, 0x43, 0x1A, 0xFF);
+    private static readonly Color32 ArmedFill = new Color32(0x8B, 0x5E, 0x22, 0xFF);
+    private static readonly Color32 Frame = new Color32(0x5A, 0x3C, 0x1C, 0xFF);
+    private static readonly Color32 Copper = new Color32(0xD9, 0xA4, 0x5F, 0xFF);
+    private static readonly Color32 Gold = new Color32(0xFF, 0xC2, 0x1A, 0xFF);
+    private static readonly Color32 DisabledFrame = new Color32(0x7F, 0x74, 0x61, 0xFF);
+    private static readonly Color32 DisabledFill = new Color32(0x4A, 0x42, 0x36, 0xFF);
+    private static readonly Color32 Ink = new Color32(0xF7, 0xE6, 0xCC, 0xFF);
+    private static readonly Color32 DimInk = new Color32(0x8B, 0x81, 0x72, 0xFF);
+    private static readonly Color32 GemLight = new Color32(0xE0, 0x8C, 0xF2, 0xFF);
+    private static readonly Color32 GemDark = new Color32(0xA8, 0x3C, 0xD0, 0xFF);
+    private static readonly Color32 Clear = new Color32(0, 0, 0, 0);
+
+    /// <summary>底下的一顆六角按鈕：滑過亮金框，不能按時變灰（說明照樣看得到）</summary>
+    private class Key : MonoBehaviour, IPointerDownHandler, IPointerClickHandler, IPointerEnterHandler, IPointerExitHandler
+    {
+        public Action clicked;
+        public UiShape shape;
+        public Image icon;
+        public bool Hovered { get; private set; }
+
+        // 按下的事件要留在按鈕上，不能往上傳給法陣
+        public void OnPointerDown(PointerEventData eventData) { }
+        public void OnPointerClick(PointerEventData eventData) => clicked?.Invoke();
+        public void OnPointerEnter(PointerEventData eventData) => Hovered = true;
+        public void OnPointerExit(PointerEventData eventData) => Hovered = false;
+        private void OnDisable() => Hovered = false;
+    }
 
     private ui_thread input;
     private PlayerCharge charge;
-    private Button rerollButton;
-    private Button boostButton;
-    private readonly Image[] gems = new Image[PlayerCharge.Max];
-    private GameObject hint;
-    private float hintUntil;
+    private Key reroll;
+    private Key boost;
+    private Key meter;
+    private readonly UiShape[] gems = new UiShape[PlayerCharge.Max];
+    private readonly UiShape[] shines = new UiShape[PlayerCharge.Max];
+    private int paintedState = -1;
 
     public void Bind(ui_thread owner, PlayerCharge playerCharge)
     {
         input = owner;
         charge = playerCharge;
 
-        rerollButton = CreateButton("RerollButton", -182f, 143f, "重抽", () => input.TryReroll());
-        Image meter = CreateBox("ChargeMeter", 0f, 161f);
+        reroll = CreateKey("RerollButton", -182f, 143f, () => input.TryReroll());
+        reroll.icon = CreateIcon(reroll.shape.rectTransform, CombatUiSprites.Reroll, 44f);
+        meter = CreateKey("ChargeMeter", 0f, 161f, null);
         for (int i = 0; i < gems.Length; i++)
-            gems[i] = CreateGem(meter.rectTransform, (i - 1) * 45f);
-        boostButton = CreateButton("BoostButton", 181f, 143f, "加倍", () => input.TryToggleBoost());
+            CreateGem(i, meter.shape.rectTransform, (i - 1) * 41f);
+        boost = CreateKey("BoostButton", 181f, 143f, () => input.TryToggleBoost());
+        boost.icon = CreateIcon(boost.shape.rectTransform, CombatUiSprites.DoubleChevron, 42f);
 
-        charge.OnFirstFull += ShowFullHint;
-    }
-
-    private void OnDestroy()
-    {
-        if (charge != null)
-            charge.OnFirstFull -= ShowFullHint;
+        TooltipTrigger.Attach(meter.gameObject, () => new TooltipContent("充能")
+            .Line("充能 " + charge.Current + "／" + PlayerCharge.Max + "。九個點全部連到，得 1 格。跨戰鬥保留。"));
+        TooltipTrigger.Attach(reroll.gameObject, () =>
+        {
+            TooltipContent content = new TooltipContent("重抽").Line("用 1 格充能，重新排列法陣上的技能。");
+            if (charge.Current < PlayerCharge.RerollCost)
+                content.Line(TooltipText.Dim("充能不夠"));
+            return content;
+        });
+        TooltipTrigger.Attach(boost.gameObject, () =>
+        {
+            TooltipContent content = new TooltipContent("加倍")
+                .Line("用 3 格充能，這一筆的傷害和護盾變成 2 倍。")
+                .Line("韌性和狀態層數不變。")
+                .Line("畫線前再按一次可以取消。");
+            if (charge.Current < PlayerCharge.BoostCost)
+                content.Line(TooltipText.Dim("還差 " + (PlayerCharge.BoostCost - charge.Current) + " 格"));
+            return content;
+        });
     }
 
     private void Update()
@@ -50,94 +90,89 @@ public class ChargeBarUI : MonoBehaviour
         if (charge == null)
             return;
 
-        bool usable = input.CanUseCharge;
-        Paint(rerollButton, usable && charge.Current >= PlayerCharge.RerollCost, false);
-        Paint(boostButton, usable && charge.Current >= PlayerCharge.BoostCost, charge.BoostArmed);
+        // 灰掉只代表格子不夠；畫線中本來就按不到，不用跟著變灰（能不能按由 ui_thread 擋）
+        bool canReroll = charge.Current >= PlayerCharge.RerollCost;
+        bool canBoost = charge.Current >= PlayerCharge.BoostCost;
+        bool armed = charge.BoostArmed;
+
+        int state = charge.Current
+            | (canReroll ? 1 << 3 : 0) | (canBoost ? 1 << 4 : 0) | (armed ? 1 << 5 : 0)
+            | (reroll.Hovered ? 1 << 6 : 0) | (boost.Hovered ? 1 << 7 : 0);
+        if (state == paintedState)
+            return;
+
+        paintedState = state;
+        PaintKey(reroll, canReroll, Brown, false);
+        PaintKey(boost, canBoost, armed ? ArmedFill : BoostFill, armed);
+        // 充滿時稍微亮起來：金框、底色亮一階
+        bool filled = charge.Current >= PlayerCharge.Max;
+        Frames(meter.shape, armed || filled ? Gold : Copper, filled ? BoostFill : Brown, armed);
 
         for (int i = 0; i < gems.Length; i++)
-            gems[i].color = i < charge.Current ? Gem : Disabled;
-
-        if (hint != null && hint.activeSelf && Time.unscaledTime >= hintUntil)
-            hint.SetActive(false);
-    }
-
-    private static void Paint(Button button, bool enabled, bool armed)
-    {
-        button.interactable = enabled;
-        button.image.color = armed ? Armed : enabled ? Panel : Disabled;
-        button.GetComponentInChildren<Text>().color = enabled || armed ? Ink : DimInk;
-    }
-
-    private void ShowFullHint()
-    {
-        if (hint == null)
         {
-            Image box = CreateBox("ChargeFullHint", 0f, 620f);
-            box.rectTransform.anchoredPosition = new Vector2(0f, BarY + 85f);
-            box.raycastTarget = false;
-            CreateText(box.rectTransform, "充能滿了！按下去，這一筆的傷害和護盾變成 2 倍", 26);
-            hint = box.gameObject;
+            bool full = i < charge.Current;
+            gems[i].Paint(new UiShape.Band(armed ? Gold : Copper, 3f), new UiShape.Band(full ? GemDark : Clear));
+            shines[i].gameObject.SetActive(full);
+        }
+    }
+
+    private static void PaintKey(Key key, bool enabled, Color32 fill, bool armed)
+    {
+        if (!enabled && !armed)
+        {
+            Frames(key.shape, DisabledFrame, DisabledFill, false);
+            key.icon.color = DimInk;
+            return;
         }
 
-        hint.SetActive(true);
-        hint.transform.SetAsLastSibling();
-        hintUntil = Time.unscaledTime + HintSeconds;
+        Frames(key.shape, armed || key.Hovered ? Gold : Copper, fill, armed);
+        key.icon.color = Ink;
     }
 
-    private Image CreateBox(string boxName, float x, float width)
+    private static void Frames(UiShape shape, Color32 border, Color32 fill, bool armed)
     {
-        GameObject go = new GameObject(boxName, typeof(RectTransform), typeof(Image));
-        go.layer = gameObject.layer;
-        RectTransform rect = (RectTransform)go.transform;
-        rect.SetParent(transform, false);
-        rect.sizeDelta = new Vector2(width, BarHeight);
-        rect.anchoredPosition = new Vector2(x, BarY);
-        Image image = go.GetComponent<Image>();
-        image.color = Panel;
-        return image;
+        shape.Paint(new UiShape.Band(Frame, 3f), new UiShape.Band(border, armed ? 6f : 4f), new UiShape.Band(fill));
     }
 
-    private Button CreateButton(string buttonName, float x, float width, string text, UnityEngine.Events.UnityAction onClick)
+    private Key CreateKey(string keyName, float x, float width, Action onClick)
     {
-        Image image = CreateBox(buttonName, x, width);
-        Button button = image.gameObject.AddComponent<Button>();
-        button.targetGraphic = image;
-        button.transition = Selectable.Transition.None;
-        button.onClick.AddListener(onClick);
-        CreateText(image.rectTransform, text, 30);
-        return button;
+        UiShape shape = UiShape.Create(keyName, transform);
+        shape.rectTransform.sizeDelta = new Vector2(width, BarHeight);
+        shape.rectTransform.anchoredPosition = new Vector2(x, BarY);
+        shape.raycastTarget = true;
+        shape.Set(UiShape.Hexagon(width, BarHeight, Tip, 5f),
+            new UiShape.Band(Frame, 3f), new UiShape.Band(Copper, 4f), new UiShape.Band(Brown));
+        shape.gameObject.AddComponent<UiSoftShadow>();
+
+        Key key = shape.gameObject.AddComponent<Key>();
+        key.shape = shape;
+        key.clicked = onClick;
+        return key;
     }
 
-    private static void CreateText(RectTransform parent, string value, int size)
+    private static Image CreateIcon(RectTransform parent, Sprite sprite, float size)
     {
-        GameObject go = new GameObject("Text", typeof(RectTransform), typeof(Text));
+        GameObject go = new GameObject("Icon", typeof(RectTransform), typeof(Image));
         go.layer = parent.gameObject.layer;
         RectTransform rect = (RectTransform)go.transform;
         rect.SetParent(parent, false);
-        rect.anchorMin = Vector2.zero;
-        rect.anchorMax = Vector2.one;
-        rect.offsetMin = rect.offsetMax = Vector2.zero;
-
-        Text text = go.GetComponent<Text>();
-        text.font = UiFonts.Bold;
-        text.fontSize = size;
-        text.text = value;
-        text.color = Ink;
-        text.alignment = TextAnchor.MiddleCenter;
-        text.raycastTarget = false;
-    }
-
-    private static Image CreateGem(RectTransform parent, float x)
-    {
-        GameObject go = new GameObject("Gem", typeof(RectTransform), typeof(Image));
-        go.layer = parent.gameObject.layer;
-        RectTransform rect = (RectTransform)go.transform;
-        rect.SetParent(parent, false);
-        rect.sizeDelta = new Vector2(27f, 27f);
-        rect.anchoredPosition = new Vector2(x, 0f);
-        rect.localEulerAngles = new Vector3(0f, 0f, 45f);
+        rect.sizeDelta = new Vector2(size, size);
         Image image = go.GetComponent<Image>();
+        image.sprite = sprite;
         image.raycastTarget = false;
         return image;
+    }
+
+    private void CreateGem(int index, RectTransform parent, float x)
+    {
+        gems[index] = UiShape.Create("Gem", parent);
+        gems[index].rectTransform.anchoredPosition = new Vector2(x, 0f);
+        gems[index].Set(new[] { new Vector2(-14f, 0f), new Vector2(0f, -18f), new Vector2(14f, 0f), new Vector2(0f, 18f) },
+            new UiShape.Band(Copper, 3f), new UiShape.Band(Clear));
+
+        // 左半邊亮一階
+        shines[index] = UiShape.Create("Shine", gems[index].transform);
+        shines[index].Set(new[] { new Vector2(-10f, 0f), new Vector2(0f, -13f), new Vector2(0f, 13f) },
+            new UiShape.Band(GemLight));
     }
 }

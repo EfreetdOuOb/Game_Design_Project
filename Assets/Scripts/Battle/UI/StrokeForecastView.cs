@@ -50,7 +50,7 @@ public sealed class StrokeForecastView
             labels[bar] = label = Create((RectTransform)bar.hpSlider.transform, shieldIcon);
 
         label.text = text;
-        label.color = color;
+        label.color = PlayerCharge.Instance != null && PlayerCharge.Instance.BoostArmed ? CombatPalette.Boosted : color;
         label.transform.parent.gameObject.SetActive(true);
     }
 

@@ -15,6 +15,7 @@ public static class CombatPalette
     public static readonly Color Raised = Heal;
     public static readonly Color Lowered = Damage;
 
+    public static readonly Color Boosted = new Color32(0xFF, 0xC2, 0x1A, 0xFF);  // 加倍中的數字
     public static readonly Color Dim = new Color(0.659f, 0.659f, 0.702f, 1f);   // 次要說明
 
     public static string Hex(Color color)

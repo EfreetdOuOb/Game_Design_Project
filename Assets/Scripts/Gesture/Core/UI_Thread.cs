@@ -16,13 +16,10 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
 
     [Header("View")]
     public Canvas canvas;
-    public RectTransform fingerLine;
-    public RectTransform jointPrefab;
 
     [Header("連線規則")]
     [Tooltip("打開：線不能交叉，也不能跨過別的點")]
     [SerializeField] private bool _forbidCrossing = true;
-    [SerializeField] private Color _rejectedLineColor = new Color32(0x8B, 0x81, 0x72, 0xFF);
 
     [Header("回合開始的準備時間")]
     [Tooltip("換玩家畫時，先鎖幾秒才能畫（讓玩家看清楚法陣，避免誤觸）。0 = 只要求先提筆／放開滑鼠")]
@@ -42,13 +39,7 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
     [Header("Debug Logs")]
     public bool enableDebugLogs = false;
 
-    public List<GameObject> games = new List<GameObject>();
-    public List<GameObject> joints = new List<GameObject>();
-
     public RectTransform start;
-
-    private Vector3 touchPos;
-    private bool isPress = false;
 
     private int selectedPointCount = 0;
     private bool touchedMiddlePoint = false;
@@ -62,8 +53,6 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
     private float prepareEndTime;
     private GameObject prepareHint;
     private GameObject ruleHint;
-    private Graphic fingerGraphic;
-    private Color fingerColor;
     private GestureCombatActionHandler combat;
     private GestureActionRouter router;
     private PlayerCharge charge;
@@ -73,6 +62,13 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
     /// <summary>目前這一筆的預覽結果；沒有在畫線時是 null</summary>
     public StrokeForecastResult LastForecast { get; private set; }
 
+    /// <summary>這一筆依序連到的點</summary>
+    public IReadOnlyList<RectTransform> SelectedPoints => selectedPoints;
+    /// <summary>正在拖的線頭（法陣的本地座標）；沒在拖或不能再連時是 null</summary>
+    public Vector2? CursorPoint { get; private set; }
+    /// <summary>線頭目前的位置違反連線規則</summary>
+    public bool CursorRejected { get; private set; }
+
     /// <summary>連到一個點（這一筆的第幾個點、點的功能），給音效之類的表現用</summary>
     public static event Action<int, PointFunction> PointConnected;
     /// <summary>經過轉換點、轉換生效的那一刻</summary>
@@ -80,16 +76,6 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
 
     public bool IsInputLocked { get; private set; }
     public event Action<bool> OnInputLockChanged;
-
-    private static void DisableRaycast(Component target)
-    {
-        if (target == null)
-            return;
-
-        Graphic[] graphics = target.GetComponentsInChildren<Graphic>(true);
-        for (int i = 0; i < graphics.Length; i++)
-            graphics[i].raycastTarget = false;
-    }
 
     private void Awake()
     {
@@ -100,15 +86,6 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
         {
             pointRegistry.Rebuild();
         }
-
-        // 連線與端點圖示只是畫面，不能接收游標射線：否則游標下的線條會取代原本的點位，
-        // 手勢就偵測不到被線蓋住的點（例如一條線剛好經過另一個點）。複製出來的線與端點會沿用這個設定。
-        DisableRaycast(fingerLine);
-        DisableRaycast(jointPrefab);
-
-        fingerGraphic = fingerLine != null ? fingerLine.GetComponent<Graphic>() : null;
-        if (fingerGraphic != null)
-            fingerColor = fingerGraphic.color;
     }
 
     private void OnEnable()
@@ -133,6 +110,7 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
 
         combat = FindAnyObjectByType<GestureCombatActionHandler>();
         router = FindAnyObjectByType<GestureActionRouter>();
+        gameObject.AddComponent<BoardStrokeView>().Bind(this, router);
         if (combat == null)
             return;
 
@@ -231,8 +209,7 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
 
     private void ShowRule(string reason, PointerEventData eventData)
     {
-        if (fingerGraphic != null)
-            fingerGraphic.color = reason == null ? fingerColor : _rejectedLineColor;
+        CursorRejected = reason != null;
 
         if (reason == null)
         {
@@ -572,54 +549,6 @@ private Color GetBaseColorForFunction(PointFunction func)
 
 
 
-    private void UpdateFingerLine(Vector3 startPos)
-    {
-        Vector3 uiStartPos = Vector3.zero;
-        Vector3 uitouchPos = Vector3.zero;
-        if (canvas.renderMode == RenderMode.ScreenSpaceOverlay)
-        {
-            uiStartPos = startPos;
-            uitouchPos = touchPos;
-        }
-        else if (canvas.renderMode == RenderMode.ScreenSpaceCamera)
-        {
-            Camera camera = canvas.worldCamera;
-            Vector2 screenStartPos = RectTransformUtility.WorldToScreenPoint(camera, startPos);
-            RectTransformUtility.ScreenPointToWorldPointInRectangle(canvas.GetComponent<RectTransform>(), screenStartPos,
-                camera, out uiStartPos);
-            RectTransformUtility.ScreenPointToWorldPointInRectangle(canvas.GetComponent<RectTransform>(), touchPos,
-                camera, out uitouchPos);
-        }
-        fingerLine.pivot = new Vector2(0, 0.5f);
-        fingerLine.position = startPos;
-        fingerLine.eulerAngles = new Vector3(0, 0, GetAngle(uiStartPos, uitouchPos));
-        fingerLine.sizeDelta = new Vector2(GetDistance(uiStartPos, uitouchPos), fingerLine.sizeDelta.y);
-    }
-
-    private RectTransform SetLine(RectTransform lineSource, Vector3 startPos, Vector3 endPos)
-    {
-        RectTransform line = lineSource;
-        line.pivot = new Vector2(0, 0.5f);
-        line.position = startPos;
-        line.eulerAngles = new Vector3(0, 0, GetAngle(startPos, endPos));
-        line.sizeDelta = new Vector2(GetDistance(startPos, endPos), lineSource.sizeDelta.y);
-        return line;
-    }
-    private float GetAngle(Vector3 startPos, Vector3 endPos)
-    {
-        Vector3 dir = endPos - startPos;
-        float angle = Vector3.Angle(Vector3.right, dir);
-        Vector3 cross = Vector3.Cross(Vector3.right, dir);
-        float dirF = cross.z > 0 ? 1 : -1;
-        angle = angle * dirF;
-        return angle;
-    }
-    private float GetDistance(Vector3 startPos, Vector3 endPos)
-    {
-        float distance = Vector3.Distance(endPos, startPos);
-        return distance * 1 / canvas.transform.localScale.x;
-    }
-
     public void OnPointerDown(PointerEventData eventData)
     {
         if (IsInputLocked || isPlayingActionAnimations || isPreparing)
@@ -643,7 +572,6 @@ private Color GetBaseColorForFunction(PointFunction func)
             transformTriggeredThisGesture = false;
             hasDraggedThisGesture = false;
             RegisterSelectedPoint(start);
-            CreateJoint(start.position);
         }
     }
     public void OnDrag(PointerEventData eventData)
@@ -652,19 +580,8 @@ private Color GetBaseColorForFunction(PointFunction func)
         if (IsInputLocked || start == null)
             return;
 
-        isPress = true;
         hasDraggedThisGesture = true;
-        touchPos = eventData.position;
         DispatchTransformActivatedIfNeeded();
-        if (isPress && CanPreviewFingerLine())
-        {
-            fingerLine.gameObject.SetActive(true);
-            UpdateFingerLine(start.position);
-        }
-        else
-        {
-            fingerLine.gameObject.SetActive(false);
-        }
         // 游標下的點（還沒連過、不是沒技能的空格）
         RectTransform hovered = null;
         if (eventData.pointerEnter != null && eventData.pointerEnter.GetComponent<sta>() != null)
@@ -681,16 +598,19 @@ private Color GetBaseColorForFunction(PointFunction func)
                 (RectTransform)transform, eventData.position, eventData.pressEventCamera, out end);
         }
 
+        CursorPoint = null;
+        if (CanPreviewFingerLine())
+        {
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                (RectTransform)transform, eventData.position, eventData.pressEventCamera, out Vector2 cursor);
+            CursorPoint = cursor;
+        }
+
         string reason = CanPreviewFingerLine() ? RejectReason(end, hovered) : null;
         ShowRule(reason, eventData);
         if (hovered == null || reason != null)
             return;
 
-        GameObject game = Instantiate(fingerLine.gameObject, start.position, Quaternion.identity, fingerLine.parent);
-        game.name = start.gameObject.name + "cs";
-        SetLine((RectTransform)game.transform, start.position, hovered.position);
-        games.Add(game);
-        CreateJoint(hovered.position);
         start = hovered;
         RegisterSelectedPoint(hovered);
     }
@@ -754,16 +674,6 @@ private Color GetBaseColorForFunction(PointFunction func)
 
     private void ResetGestureState()
     {
-        while (games.Count > 0)
-        {
-            Destroy(games[0]);
-            games.RemoveAt(0);
-        }
-        while (joints.Count > 0)
-        {
-            Destroy(joints[0]);
-            joints.RemoveAt(0);
-        }
         start = null;
         selectedPointCount = 0;
         touchedMiddlePoint = false;
@@ -771,11 +681,8 @@ private Color GetBaseColorForFunction(PointFunction func)
         selectedPoints.Clear();
         transformTriggeredThisGesture = false;
         hasDraggedThisGesture = false;
-        isPress = false;
-        
-        fingerLine.gameObject.SetActive(false);
-        if (fingerGraphic != null)
-            fingerGraphic.color = fingerColor;
+        CursorPoint = null;
+        CursorRejected = false;
         if (ruleHint != null)
             ruleHint.SetActive(false);
         LastForecast = null;
@@ -786,15 +693,5 @@ private Color GetBaseColorForFunction(PointFunction func)
     public List<int> GetSelectedPointIds()
     {
         return new List<int>(selectedPointIds);
-    }
-    private void CreateJoint(Vector3 worldPos)
-    {
-        if (jointPrefab == null)
-        {
-            return;
-        }
-        GameObject joint = Instantiate(jointPrefab.gameObject, worldPos, Quaternion.identity, fingerLine.parent);
-        joint.SetActive(true);
-        joints.Add(joint);
     }
 }

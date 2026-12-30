@@ -11,6 +11,8 @@ public static class CombatUiSprites
     private static Sprite shield;
     private static Sprite arrowDown;
     private static Sprite disc;
+    private static Sprite reroll;
+    private static Sprite doubleChevron;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetCache()
@@ -18,6 +20,92 @@ public static class CombatUiSprites
         shield = null;
         arrowDown = null;
         disc = null;
+        reroll = null;
+        doubleChevron = null;
+    }
+
+    /// <summary>轉一圈的箭頭（重抽）</summary>
+    public static Sprite Reroll => reroll != null ? reroll : reroll = BuildReroll();
+
+    /// <summary>往上的雙箭頭（加倍）</summary>
+    public static Sprite DoubleChevron => doubleChevron != null ? doubleChevron : doubleChevron = BuildDoubleChevron();
+
+    private static Sprite BuildReroll()
+    {
+        // 缺口在右上的圓弧，缺口順時針端接一個三角形箭頭
+        const int steps = 32;
+        Vector2 center = new Vector2(0.5f, 0.47f);
+        Vector2[] arc = new Vector2[(steps + 1) * 2];
+        for (int i = 0; i <= steps; i++)
+        {
+            float a = Mathf.Deg2Rad * Mathf.Lerp(95f, 395f, i / (float)steps);
+            Vector2 dir = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+            arc[i] = center + dir * 0.40f;
+            arc[arc.Length - 1 - i] = center + dir * 0.25f;
+        }
+
+        Vector2[] head =
+        {
+            center + new Vector2(0.10f, 0.325f), center + new Vector2(-0.07f, 0.50f), center + new Vector2(-0.07f, 0.15f)
+        };
+        return BuildSprite("RerollRuntime", new[] { arc, head });
+    }
+
+    private static Sprite BuildDoubleChevron()
+    {
+        Vector2[][] parts = new Vector2[2][];
+        for (int i = 0; i < 2; i++)
+        {
+            float y = i * 0.36f;
+            parts[i] = new[]
+            {
+                new Vector2(0.12f, 0.20f + y), new Vector2(0.50f, 0.52f + y), new Vector2(0.88f, 0.20f + y),
+                new Vector2(0.88f, 0.04f + y), new Vector2(0.50f, 0.34f + y), new Vector2(0.12f, 0.04f + y)
+            };
+        }
+
+        return BuildSprite("DoubleChevronRuntime", parts);
+    }
+
+    // 好幾塊多邊形合成一張白色圖示
+    private static Sprite BuildSprite(string spriteName, Vector2[][] parts)
+    {
+        Texture2D texture = new Texture2D(Size, Size, TextureFormat.RGBA32, false)
+        {
+            name = spriteName,
+            filterMode = FilterMode.Bilinear,
+            wrapMode = TextureWrapMode.Clamp
+        };
+
+        Color32[] pixels = new Color32[Size * Size];
+        const float step = 1f / (3f * Size);
+        for (int y = 0; y < Size; y++)
+        {
+            for (int x = 0; x < Size; x++)
+            {
+                int hits = 0;
+                for (int sy = -1; sy <= 1; sy++)
+                {
+                    for (int sx = -1; sx <= 1; sx++)
+                    {
+                        Vector2 p = new Vector2((x + 0.5f) / Size + sx * step, (y + 0.5f) / Size + sy * step);
+                        for (int k = 0; k < parts.Length; k++)
+                        {
+                            if (!Inside(p, parts[k]))
+                                continue;
+                            hits++;
+                            break;
+                        }
+                    }
+                }
+
+                pixels[y * Size + x] = new Color32(255, 255, 255, (byte)(hits * 255 / 9));
+            }
+        }
+
+        texture.SetPixels32(pixels);
+        texture.Apply(false, true);
+        return Sprite.Create(texture, new Rect(0, 0, Size, Size), new Vector2(0.5f, 0.5f), Size);
     }
 
     /// <summary>盾牌（上寬下尖），邊框較暗、內部較亮</summary>
