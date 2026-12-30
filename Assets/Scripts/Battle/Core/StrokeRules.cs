@@ -22,6 +22,68 @@ public static class StrokeRules
         return total;
     }
 
+    // ---- 流派動作。實際結算和預覽都走這裡 ----
+
+    /// <summary>這個點在第 order 個連到時，總共多加幾倍（光點、破綻、轉換用加的）</summary>
+    public static float PointBonus(GestureResult gesture, GesturePointSnapshot snap, int order, LightPoint light)
+    {
+        float bonus = snap.extraBonus;
+        if (light != null && snap.pointId == light.PointId && LightOrdinal(gesture, order, light) == order)
+            bonus += LightPoint.Bonus;
+        return bonus;
+    }
+
+    /// <summary>第 order 個點要拿來比對的光點順位（破韌可能多算一個）</summary>
+    public static int LightOrdinal(GestureResult gesture, int order, LightPoint light)
+    {
+        if (light == null)
+            return 0;
+
+        return gesture != null && gesture.extraOrdinal > 0 && order == gesture.extraOrdinal ? order : light.Ordinal;
+    }
+
+    /// <summary>破韌：這個點是不是照順位連到光點（要多削 1 點韌性）</summary>
+    public static bool HitsLightOrdinal(GestureResult gesture, GesturePointSnapshot snap, int order, LightPoint light)
+    {
+        return gesture != null && gesture.breakOpen && !snap.skipped && !snap.closing
+            && snap.finalFunction != PointFunction.Transform
+            && light != null && snap.pointId == light.PointId && LightOrdinal(gesture, order, light) == order;
+    }
+
+    public static void LightPoise(CombatActor target)
+    {
+        if (!CombatTargetQuery.IsAlive(target))
+            return;
+
+        EnemyPoise poise = CombatTargetQuery.FindPoise(target);
+        if (poise != null)
+            poise.ReducePoise(1);
+    }
+
+    /// <summary>蝕毒：造成等於目前毒層數的傷害，毒不消耗。回傳有沒有打出去。</summary>
+    public static bool VenomReplay(CombatActor self, CombatActor target)
+    {
+        if (!CombatTargetQuery.IsAlive(target) || target.PoisonStacks <= 0)
+            return false;
+
+        DamageCalculator.Deal(new DamageRequest(self, target, target.PoisonStacks));
+        return true;
+    }
+
+    /// <summary>鐵壁：連回起點給護盾，回傳實際增加的量</summary>
+    public static int LoopShield(CombatActor self, GestureResult gesture)
+    {
+        return CombatActionResolver.GrantShield(self, DistinctPoints(gesture) * StyleActions.LoopShieldPerPoint);
+    }
+
+    public static int DistinctPoints(GestureResult gesture)
+    {
+        HashSet<int> ids = new HashSet<int>();
+        for (int i = 0; i < gesture.pointSnapshots.Count; i++)
+            ids.Add(gesture.pointSnapshots[i].pointId);
+        return ids.Count;
+    }
+
     /// <summary>上毒。層數吃光點 2 倍（只吃單點倍率，不吃蓄勢）。</summary>
     public static void ApplyPoison(CombatActor target, int stacks, StrokeContext stroke)
     {

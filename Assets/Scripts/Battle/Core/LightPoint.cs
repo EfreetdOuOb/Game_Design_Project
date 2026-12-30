@@ -38,12 +38,6 @@ public class LightPoint : MonoBehaviour
         }
     }
 
-    /// <summary>這個點在這一筆的第 order 個（從 1 開始）連到時，多加幾倍</summary>
-    public float BonusFor(int linkedPointId, int order)
-    {
-        return linkedPointId == PointId && order == Ordinal ? Bonus : 0f;
-    }
-
     // Start 在所有 Awake 之後執行，此時 TurnManager.Instance 已就緒
     private void Start()
     {

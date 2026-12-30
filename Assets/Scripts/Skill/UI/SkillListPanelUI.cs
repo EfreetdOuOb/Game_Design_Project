@@ -257,6 +257,9 @@ public class SkillListPanelUI : MonoBehaviour, IPointerClickHandler, IScrollHand
                 SkillArchetypes.DisplayName(counts[i].Key));
             Bars(new Vector2(x + 62f, -y), counts[i].Value);
         }
+
+        Label("ArchetypeHint", content, new Vector2(331f, -880f), 22, BrownColor, TextAnchor.MiddleLeft,
+            "上場 " + StyleActions.Required + " 個同流派，開放流派動作");
     }
 
     private void Bars(Vector2 position, int lit)

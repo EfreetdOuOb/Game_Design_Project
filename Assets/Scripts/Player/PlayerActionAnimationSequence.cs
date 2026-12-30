@@ -25,6 +25,7 @@ public class PlayerActionAnimationSequence : MonoBehaviour
     private const float MaxSpeed = 2f;
     private const float PitchStep = 0.06f;
     private bool speedChanged;
+    private const float StyleStepDelay = 0.25f;
 
     private void SetComboSpeed(int actionIndex)
     {
@@ -65,9 +66,60 @@ public class PlayerActionAnimationSequence : MonoBehaviour
             if (snapshot == null)
                 continue;
 
+            int order = i + 1;
+            combat?.BeginStrokePoint(result, order);
+
+            // ---- 流派動作：在這一點生效前 ----
+            if (combat != null)
+            {
+                if (snapshot.crossing)
+                {
+                    SetComboSpeed(actionIndex++);
+                    PendingStrike cross = new PendingStrike(this, () => CrossStrike(combat));
+                    yield return playerAnimator.PlayAttackFirstStageAndWait(cross.Release);
+                    yield return playerAnimator.PlayAttackSecondStageAndWait();
+                    yield return cross.Finish();
+                }
+
+                if (snapshot.replay)
+                {
+                    Transform hit = playerAnimator.CurrentTargetTransform;
+                    playerAnimator.PlayAttackHitEffect(hit);
+                    combat.ResolveReplay();
+                    yield return new WaitForSeconds(StyleStepDelay);
+                }
+
+                if (StrokeRules.HitsLightOrdinal(result, snapshot, order, combat.Light))
+                    combat.ResolveLightPoise();
+
+                if (!combat.HasValidTarget())
+                {
+                    if (!combat.EnsureTarget())
+                        break;
+                    yield return WaitForNextEnemy();
+                }
+            }
+
+            if (snapshot.closing)
+            {
+                combat?.TouchPoint(snapshot.pointId);
+                combat?.ResolveLoopShield(result);
+                yield return playerAnimator.PlayDefenseFirstStageAndWait();
+                yield return playerAnimator.PlayDefenseSecondStageAndWait();
+            }
+
             if (snapshot.finalFunction == PointFunction.Transform)
             {
+                if (snapshot.secondCenter)
+                    BattleTestSession.RecordStyleAction(SkillArchetype.Shift);
                 combat?.NotifyStrokeCenter();
+                continue;
+            }
+
+            if (snapshot.skipped)
+            {
+                combat?.TouchPoint(snapshot.pointId);
+                BattleTestSession.RecordStyleAction(SkillArchetype.Expose);
                 continue;
             }
 
@@ -75,7 +127,7 @@ public class PlayerActionAnimationSequence : MonoBehaviour
                 continue;
 
             SetComboSpeed(actionIndex++);
-            combat?.BeginStrokePoint(snapshot.pointId, i + 1);
+            combat?.ApplyPointBonus(result, order);
 
             GestureResult singleResult = new GestureResult
             {
@@ -158,15 +210,32 @@ public class PlayerActionAnimationSequence : MonoBehaviour
             if (!combat.EnsureTarget())
                 break;
 
-            if (BattleFormation.Instance != null)
-                yield return BattleFormation.Instance.WaitUntilReady();
-
-            yield return new WaitForSeconds(retargetDelay);
+            yield return WaitForNextEnemy();
         }
 
         ResetSpeed();
         combat?.EndStroke();
         IsPlaying = false;
+    }
+
+    // 下一隻走上來站定後停一下
+    private IEnumerator WaitForNextEnemy()
+    {
+        if (BattleFormation.Instance != null)
+            yield return BattleFormation.Instance.WaitUntilReady();
+
+        yield return new WaitForSeconds(retargetDelay);
+    }
+
+    // 連擊的交叉：跟普攻同一套演出
+    private IEnumerator CrossStrike(GestureCombatActionHandler combat)
+    {
+        Transform target = playerAnimator.CurrentTargetTransform;
+        yield return playerAnimator.FlyAttack(target);
+
+        playerAnimator.PlayAttackHitEffect(target);
+        combat.ResolveCrossHit();
+        yield return HitStop.Run(playerAnimator, target);
     }
 
     // 普攻：出手聲 + 飛行 → 命中特效 + 扣血 → 命中停頓

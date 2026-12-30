@@ -81,6 +81,9 @@ public abstract class SkillDefinition : ScriptableObject
 
     public abstract void Execute(SkillExecutionContext context);
 
+    /// <summary>有沒有看上回合線段的效果</summary>
+    public virtual bool ReadsLastSegment => false;
+
     // ---- 說明文字 ----
 
     /// <summary>玩家看到的說明，數值已經填好並上色。給 caster 的話會算進他身上的加成。</summary>

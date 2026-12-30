@@ -1,9 +1,10 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
-/// 法陣上畫出來的東西：線、連到的點的外框、順序編號、技能名稱牌、光點的金框和小牌。
+/// 法陣上畫出來的東西：線、連到的點的外框、順序編號、技能名稱牌、光點的金框和小牌，以及六個流派動作的標示。
 /// 每格看 <see cref="ui_thread"/> 目前連了哪些點來畫，放開線後自然什麼都不剩。由 ui_thread 自動掛上。
 /// </summary>
 public class BoardStrokeView : MonoBehaviour
@@ -25,6 +26,12 @@ public class BoardStrokeView : MonoBehaviour
     private static readonly Color32 PlateFrame = new Color32(0x5A, 0x3C, 0x1C, 0xFF);
     private static readonly Color32 Clear = new Color32(0, 0, 0, 0);
     private static readonly Color32 Gold = new Color32(0xFF, 0xC2, 0x1A, 0xFF);
+    private static readonly Color32 Venom = new Color32(0x9F, 0xD4, 0x3A, 0xFF);
+    private static readonly Color32 VenomEdge = new Color32(0x1F, 0x3A, 0x0C, 0xFF);
+    private static readonly Color32 SkipFill = new Color32(0x14, 0x0A, 0x12, 0xC8);
+    private static readonly Color32 SkipRing = new Color32(0xC9, 0xC1, 0xB4, 0xFF);
+    private static readonly Color32 LoopFill = new Color32(0x4F, 0x9B, 0xE8, 0x52);
+    private static readonly Color32 ShieldInk = new Color32(0xBF, 0xE0, 0xFF, 0xFF);
 
     private class Plate
     {
@@ -50,6 +57,27 @@ public class BoardStrokeView : MonoBehaviour
     private UiShape lightBadge;
     private Text lightText;
     private int drawnLight;
+    // 流派動作的標示
+    private RectTransform markLayer;
+    private RectTransform labelLayer;
+    private readonly List<Vector2> stars = new List<Vector2>();
+    // 「護盾 +N」能放的位置：中心和外圈點之間的空檔
+    private static readonly Vector2[] LoopLabelSpots =
+    {
+        new Vector2(0f, 165f), new Vector2(0f, -165f), new Vector2(165f, 165f), new Vector2(-165f, 165f),
+        new Vector2(165f, -165f), new Vector2(-165f, -165f), new Vector2(170f, 0f), new Vector2(-170f, 0f)
+    };
+    private RectTransform oldLayer;
+    private UiEvenOddFill loopFill;
+    private readonly List<UiShape> marks = new List<UiShape>();
+    private readonly List<Text> labels = new List<Text>();
+    private readonly List<UiShape> oldDashes = new List<UiShape>();
+    private int usedMarks;
+    private int usedLabels;
+    private int drawnOld;
+    private UiShape earlier;
+    private UiShape later;
+    private Text lightNote;
 
     public void Bind(ui_thread owner, GestureActionRouter actionRouter, LightPoint light)
     {
@@ -65,9 +93,17 @@ public class BoardStrokeView : MonoBehaviour
                 firstPoint = Mathf.Min(firstPoint, point.transform.GetSiblingIndex());
         }
 
+        // 由下往上：圍起來的藍色範圍、上回合的舊線、這一筆的線
+        loopFill = UiEvenOddFill.Create("LoopFill", transform);
+        loopFill.color = LoopFill;
+        loopFill.transform.SetSiblingIndex(firstPoint);
+        oldLayer = CreateLayer("OldLines");
+        oldLayer.SetSiblingIndex(firstPoint + 1);
         lineLayer = CreateLayer("StrokeLines");
-        lineLayer.SetSiblingIndex(firstPoint);
+        lineLayer.SetSiblingIndex(firstPoint + 2);
+        markLayer = CreateLayer("StrokeMarks");
         topLayer = CreateLayer("StrokeTop");
+        labelLayer = CreateLayer("StrokeLabels");
     }
 
     private void LateUpdate()
@@ -77,6 +113,7 @@ public class BoardStrokeView : MonoBehaviour
 
         UpdatePlates();
         UpdateLightPoint();
+        UpdateOldLines();
 
         IReadOnlyList<RectTransform> points = input.SelectedPoints;
         int hash = points.Count;
@@ -84,6 +121,7 @@ public class BoardStrokeView : MonoBehaviour
             hash = hash * 31 + points[i].GetInstanceID();
         hash = hash * 31 + (input.CursorPoint.HasValue ? input.CursorPoint.Value.GetHashCode() : 0);
         hash = hash * 31 + (input.CursorRejected ? 1 : 0);
+        hash = hash * 31 + input.StrokeVersion;
 
         if (hash == drawnHash)
             return;
@@ -95,21 +133,28 @@ public class BoardStrokeView : MonoBehaviour
     private void Redraw(IReadOnlyList<RectTransform> points)
     {
         usedStrokes = 0;
-        int middle = -1;
-        for (int i = 0; i < points.Count && middle < 0; i++)
+        usedMarks = 0;
+        usedLabels = 0;
+        stars.Clear();
+        GestureResult gesture = input.LastGesture;
+        bool[] middle = new bool[points.Count];
+        bool[] blue = new bool[points.Count];
+        int visits = 0;
+        for (int i = 0; i < points.Count; i++)
         {
-            if (input.pointRegistry != null && input.pointRegistry.IsMiddlePoint(points[i]))
-                middle = i;
+            middle[i] = input.pointRegistry != null && input.pointRegistry.IsMiddlePoint(points[i]);
+            if (middle[i])
+                visits++;
+            blue[i] = visits % 2 == 1;
         }
 
         for (int i = 1; i < points.Count; i++)
         {
-            bool after = middle >= 0 && i - 1 >= middle;
             Vector2 a = Center(points[i - 1]);
             Vector2 b = Center(points[i]);
             Vector2 dir = (b - a).normalized;
             Segment(a + dir * (Radius(points[i - 1]) + Gap), b - dir * (Radius(points[i]) + Gap),
-                after ? BlueEdge : RedEdge, after ? Blue : Red);
+                blue[i - 1] ? BlueEdge : RedEdge, blue[i - 1] ? Blue : Red);
         }
 
         if (input.CursorPoint.HasValue && points.Count > 0)
@@ -119,7 +164,7 @@ public class BoardStrokeView : MonoBehaviour
             Vector2 b = input.CursorPoint.Value;
             if (Vector2.Distance(a, b) > Radius(last) + Gap)
             {
-                bool after = middle >= 0;
+                bool after = blue[points.Count - 1];
                 Color32 edge = input.CursorRejected ? RejectedEdge : after ? BlueEdge : RedEdge;
                 Color32 core = input.CursorRejected ? Rejected : after ? Blue : Red;
                 Segment(a + (b - a).normalized * (Radius(last) + Gap), b, edge, core);
@@ -129,18 +174,8 @@ public class BoardStrokeView : MonoBehaviour
 
         for (int i = 0; i < points.Count; i++)
         {
-            Color32 ring = Red;
-            Color32 ringEdge = RedEdge;
-            if (i == middle)
-            {
-                ring = Cream;
-                ringEdge = Brown;
-            }
-            else if (middle >= 0 && i > middle)
-            {
-                ring = Blue;
-                ringEdge = BlueEdge;
-            }
+            Color32 ring = middle[i] ? Cream : blue[i] ? Blue : Red;
+            Color32 ringEdge = middle[i] ? Brown : blue[i] ? BlueEdge : RedEdge;
 
             // 描邊 16、外圈 10：兩側各露 3 的深色
             NextStroke().Set(UiShape.Circle(Radius(points[i]) + 11f, Center(points[i])),
@@ -151,7 +186,294 @@ public class BoardStrokeView : MonoBehaviour
         for (int i = usedStrokes; i < strokes.Count; i++)
             strokes[i].gameObject.SetActive(false);
 
-        DrawBadges(points);
+        DrawBadges(points, gesture);
+        DrawStyleMarks(points, gesture);
+
+        for (int i = usedMarks; i < marks.Count; i++)
+            marks[i].gameObject.SetActive(false);
+        for (int i = usedLabels; i < labels.Count; i++)
+            labels[i].gameObject.SetActive(false);
+    }
+
+    private void DrawStyleMarks(IReadOnlyList<RectTransform> points, GestureResult gesture)
+    {
+        List<Vector2> loop = new List<Vector2>();
+        if (gesture == null || gesture.pointSnapshots.Count != points.Count)
+        {
+            loopFill.Set(loop);
+            return;
+        }
+
+        int replays = 0;
+        bool exposePending = false;
+        for (int i = 0; i < points.Count; i++)
+        {
+            GesturePointSnapshot snap = gesture.pointSnapshots[i];
+            Vector2 center = Center(points[i]);
+            float radius = Radius(points[i]);
+
+            if (snap.secondCenter)
+            {
+                NextMark().Set(UiShape.Circle(radius + 23f, center),
+                    new UiShape.Band(Brown, 2f), new UiShape.Band(Cream, 6f),
+                    new UiShape.Band(Brown, 2f), new UiShape.Band(Clear));
+            }
+
+            if (snap.skipped)
+            {
+                exposePending = true;
+                NextMark().Set(UiShape.Circle(radius + 12f, center), new UiShape.Band(SkipFill));
+                Dashed(center, radius + 14f, SkipRing);
+                NextLabel(center, "跳過", 28, Cream);
+            }
+            else if (exposePending && snap.finalFunction != PointFunction.Transform && !snap.closing)
+            {
+                exposePending = false;
+                NextMark().Set(UiShape.Circle(radius + 23f, center),
+                    new UiShape.Band(Brown, 3f), new UiShape.Band(Gold, 8f),
+                    new UiShape.Band(Brown, 2f), new UiShape.Band(Clear));
+                NextLabel(center + new Vector2(-radius - 26f, radius + 6f), "×2", 44, Gold);
+            }
+
+            if (i == 0)
+                continue;
+
+            Vector2 from = Center(points[i - 1]);
+            if (snap.crossing)
+            {
+                for (int k = 1; k < i; k++)
+                {
+                    if (!TryCross(from, center, Center(points[k - 1]), Center(points[k]), out Vector2 at))
+                        continue;
+
+                    stars.Add(at);
+                    Star(at, 30f, Gold, Brown);
+                    NextLabel(at + new Vector2(-40f, 42f), "多打 1 下", 26, Gold);
+                    break;
+                }
+            }
+
+            if (snap.replay)
+            {
+                replays++;
+                Vector2 replayAt = (from + center) * 0.5f;
+                stars.Add(replayAt);
+                Star(replayAt, 26f, Venom, VenomEdge);
+            }
+        }
+
+        if (replays > 0)
+            NextLabel(ReplayLabelSpot(), "毒引爆 " + replays + " 次", 26, Venom);
+
+        if (gesture.pointSnapshots[points.Count - 1].closing)
+        {
+            Vector2 middle = Vector2.zero;
+            for (int i = 0; i < points.Count - 1; i++)
+            {
+                loop.Add(Center(points[i]));
+                middle += Center(points[i]);
+            }
+
+            if (input.LastForecast != null)
+                NextLabel(LoopLabelSpot(middle / loop.Count), "護盾 +" + input.LastForecast.loopShield, 40, ShieldInk);
+        }
+
+        loopFill.Set(loop);
+    }
+
+    // 離圍起來的中間最近、又不壓到星星的空檔
+    private Vector2 LoopLabelSpot(Vector2 middle)
+    {
+        Vector2 best = LoopLabelSpots[0];
+        float bestScore = float.MaxValue;
+        foreach (Vector2 spot in LoopLabelSpots)
+        {
+            float score = Vector2.Distance(spot, middle);
+            foreach (Vector2 star in stars)
+            {
+                if (Vector2.Distance(spot, star) < 110f)
+                    score += 1000f;
+            }
+
+            if (score < bestScore)
+            {
+                bestScore = score;
+                best = spot;
+            }
+        }
+
+        return best;
+    }
+
+    // 星星左右上下的位置裡，離所有點最遠的那一個（這時 stars 裡只有重走的星和交叉的星）
+    private Vector2 ReplayLabelSpot()
+    {
+        Vector2[] offsets = { new Vector2(100f, 0f), new Vector2(-100f, 0f), new Vector2(0f, 48f), new Vector2(0f, -48f) };
+        Vector2 best = stars[stars.Count - 1] + offsets[0];
+        float bestRoom = float.MinValue;
+        foreach (Vector2 star in stars)
+        {
+            foreach (Vector2 offset in offsets)
+            {
+                float room = float.MaxValue;
+                foreach (GesturePointRegistry.PointRule rule in input.pointRegistry.GetAllRules())
+                {
+                    Vector2 away = star + offset - Center(rule.point);
+                    // 字是橫的，左右要留比上下多
+                    room = Mathf.Min(room, new Vector2(away.x * 0.6f, away.y).magnitude);
+                }
+
+                if (room > bestRoom)
+                {
+                    bestRoom = room;
+                    best = star + offset;
+                }
+            }
+        }
+
+        return best;
+    }
+
+    private static bool TryCross(Vector2 a, Vector2 b, Vector2 c, Vector2 d, out Vector2 at)
+    {
+        at = default;
+        if (!GestureBoardRules.SegmentsCross(a, b, c, d))
+            return false;
+
+        Vector2 r = b - a;
+        Vector2 s = d - c;
+        at = a + r * (((c.x - a.x) * s.y - (c.y - a.y) * s.x) / (r.x * s.y - r.y * s.x));
+        return true;
+    }
+
+    private UiShape NextMark()
+    {
+        if (usedMarks == marks.Count)
+            marks.Add(UiShape.Create("Mark", markLayer));
+
+        UiShape shape = marks[usedMarks++];
+        shape.gameObject.SetActive(true);
+        shape.transform.SetAsLastSibling();
+        return shape;
+    }
+
+    private void NextLabel(Vector2 position, string value, int size, Color32 tint)
+    {
+        if (usedLabels == labels.Count)
+        {
+            Text created = CreateText(labelLayer, size);
+            Outline outline = created.gameObject.AddComponent<Outline>();
+            outline.effectColor = new Color32(0x1A, 0x0C, 0x06, 0xF0);
+            outline.effectDistance = new Vector2(2.5f, -2.5f);
+            labels.Add(created);
+        }
+
+        Text text = labels[usedLabels++];
+        text.gameObject.SetActive(true);
+        text.transform.SetAsLastSibling();
+        text.fontSize = size;
+        text.color = tint;
+        text.text = value;
+        text.rectTransform.anchoredPosition = position;
+    }
+
+    // 八角星：星形不是凸的，用兩個錯開 45 度的四角菱形疊出來
+    private void Star(Vector2 center, float radius, Color32 fill, Color32 edge)
+    {
+        for (int pass = 0; pass < 2; pass++)
+        {
+            float outer = radius + (pass == 0 ? 6f : 0f);
+            float inner = outer * 0.28f;
+            Color32 tint = pass == 0 ? edge : fill;
+            for (int k = 0; k < 4; k++)
+            {
+                float a = k * Mathf.PI * 0.25f;
+                Vector2 along = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * outer * (k % 2 == 0 ? 1f : 0.78f);
+                Vector2 side = new Vector2(-along.y, along.x).normalized * inner;
+                NextMark().Set(new[] { center + along, center + side, center - along, center - side }, new UiShape.Band(tint));
+            }
+        }
+    }
+
+    private void Dashed(Vector2 center, float radius, Color32 tint)
+    {
+        const int Count = 16;
+        for (int i = 0; i < Count; i++)
+        {
+            float a = i * Mathf.PI * 2f / Count;
+            float b = a + Mathf.PI * 2f / Count * 0.6f;
+            NextMark().Set(UiShape.Taper(
+                center + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * radius,
+                center + new Vector2(Mathf.Cos(b), Mathf.Sin(b)) * radius, 6f, 6f), new UiShape.Band(tint));
+        }
+    }
+
+    // 蝕毒的舊線：開放蝕毒動作、或法陣上有循跡時，玩家回合一直顯示
+    private void UpdateOldLines()
+    {
+        ICollection<long> segments = input.LastTurnSegments;
+        bool visible = segments != null && input.pointRegistry != null
+            && (TurnManager.Instance == null || TurnManager.Instance.CurrentPhase == TurnPhase.PlayerTurn)
+            && ((StyleActions.Open & SkillArchetype.Venom) != 0 || ReadsOldLines());
+
+        int state = 0;
+        if (visible)
+        {
+            state = segments.Count;
+            foreach (long segment in segments)
+                state = state * 31 + segment.GetHashCode();
+        }
+
+        if (state == drawnOld)
+            return;
+
+        drawnOld = state;
+        int used = 0;
+        if (visible)
+        {
+            foreach (long segment in segments)
+            {
+                RectTransform from = input.pointRegistry.GetPointTransformById((int)(segment >> 32));
+                RectTransform to = input.pointRegistry.GetPointTransformById((int)(segment & 0xFFFFFFFF));
+                if (from == null || to == null)
+                    continue;
+
+                Vector2 a = Center(from);
+                Vector2 b = Center(to);
+                Vector2 dir = (b - a).normalized;
+                a += dir * (Radius(from) + Gap);
+                float length = Vector2.Distance(a, b) - Radius(to) - Gap;
+                for (float at = 0f; at < length; at += 34f)
+                {
+                    if (used == oldDashes.Count)
+                        oldDashes.Add(UiShape.Create("Dash", oldLayer));
+
+                    UiShape dash = oldDashes[used++];
+                    dash.gameObject.SetActive(true);
+                    dash.Set(UiShape.Taper(a + dir * at, a + dir * Mathf.Min(length, at + 20f), 13f, 13f),
+                        new UiShape.Band(VenomEdge, 2.5f), new UiShape.Band(Venom));
+                }
+            }
+        }
+
+        for (int i = used; i < oldDashes.Count; i++)
+            oldDashes[i].gameObject.SetActive(false);
+    }
+
+    private bool ReadsOldLines()
+    {
+        if (router == null)
+            return false;
+
+        var shown = router.ShownSkills;
+        for (int i = 0; i < shown.Count; i++)
+        {
+            SkillDefinition skill = CombatCatalog.FindSkill(shown[i]);
+            if (skill != null && skill.ReadsLastSegment)
+                return true;
+        }
+
+        return false;
     }
 
     private void Segment(Vector2 from, Vector2 to, Color32 edge, Color32 core)
@@ -170,25 +492,44 @@ public class BoardStrokeView : MonoBehaviour
         return shape;
     }
 
-    private void DrawBadges(IReadOnlyList<RectTransform> points)
+    private void DrawBadges(IReadOnlyList<RectTransform> points, GestureResult gesture)
     {
+        List<RectTransform> at = new List<RectTransform>();
+        List<string> texts = new List<string>();
         for (int i = 0; i < points.Count; i++)
+        {
+            // 連回起點不是新的一個順位（轉換的第二次過中心才算）
+            int found = at.IndexOf(points[i]);
+            if (found < 0)
+            {
+                at.Add(points[i]);
+                texts.Add((i + 1).ToString());
+            }
+            else if (gesture != null && i < gesture.pointSnapshots.Count && gesture.pointSnapshots[i].secondCenter)
+            {
+                texts[found] += "・" + (i + 1);
+            }
+        }
+
+        for (int i = 0; i < at.Count; i++)
         {
             if (i == badges.Count)
             {
-                UiShape badge = UiShape.Create("OrderBadge", topLayer);
-                badge.Set(UiShape.Circle(22.5f, Vector2.zero, 32),
-                    new UiShape.Band(Copper, 3.5f), new UiShape.Band(Brown));
-                CreateText(badge.rectTransform, 26).text = (i + 1).ToString();
-                badges.Add(badge);
+                UiShape created = UiShape.Create("OrderBadge", topLayer);
+                CreateText(created.rectTransform, 26);
+                badges.Add(created);
             }
 
-            badges[i].gameObject.SetActive(true);
-            badges[i].rectTransform.anchoredPosition = Center(points[i]) + Vector2.one * Radius(points[i]) * 0.76f;
-            badges[i].transform.SetAsLastSibling();
+            UiShape badge = badges[i];
+            badge.gameObject.SetActive(true);
+            badge.GetComponentInChildren<Text>().text = texts[i];
+            badge.Set(texts[i].Length > 2 ? UiShape.Hexagon(68f, 45f, 18f, 12f) : UiShape.Circle(22.5f, Vector2.zero, 32),
+                new UiShape.Band(Copper, 3.5f), new UiShape.Band(Brown));
+            badge.rectTransform.anchoredPosition = Center(at[i]) + Vector2.one * Radius(at[i]) * 0.76f;
+            badge.transform.SetAsLastSibling();
         }
 
-        for (int i = points.Count; i < badges.Count; i++)
+        for (int i = at.Count; i < badges.Count; i++)
             badges[i].gameObject.SetActive(false);
     }
 
@@ -200,7 +541,11 @@ public class BoardStrokeView : MonoBehaviour
             && (TurnManager.Instance == null || TurnManager.Instance.CurrentPhase == TurnPhase.PlayerTurn))
             point = input.pointRegistry.GetPointTransformById(lightPoint.PointId);
 
-        int state = point != null ? lightPoint.PointId * 10 + lightPoint.Ordinal : 0;
+        bool breaking = point != null && (StyleActions.Open & SkillArchetype.Break) != 0;
+        bool choosing = breaking && input.CanUseCharge;
+        int state = point != null
+            ? lightPoint.PointId * 1000 + lightPoint.Ordinal * 100 + (breaking ? 10 : 0) + (choosing ? 5 : 0) + input.LightShift + 1
+            : 0;
         if (state == drawnLight)
             return;
 
@@ -210,17 +555,36 @@ public class BoardStrokeView : MonoBehaviour
 
         lightRing.gameObject.SetActive(point != null);
         lightBadge.gameObject.SetActive(point != null);
+        earlier.gameObject.SetActive(choosing);
+        later.gameObject.SetActive(choosing);
+        lightNote.gameObject.SetActive(breaking && input.LightShift != 0);
         if (point == null)
             return;
 
         // 比連到時的外框（半徑 + 11）再外面一圈，兩個不會疊住
         float radius = Radius(point);
-        lightRing.Set(UiShape.Circle(radius + 23f, Center(point)),
+        Vector2 center = Center(point);
+        lightRing.Set(UiShape.Circle(radius + 23f, center),
             new UiShape.Band(Brown, 3f), new UiShape.Band(Gold, 8f),
             new UiShape.Band(Brown, 2f), new UiShape.Band(Clear));
-        // 右上角是順序編號和炸彈，小牌放左上
-        lightBadge.rectTransform.anchoredPosition = Center(point) + new Vector2(-1f, 1f) * radius * 0.82f;
-        lightText.text = "第 " + lightPoint.Ordinal;
+
+        int ordinal = lightPoint.Ordinal;
+        string label = "第 " + ordinal;
+        if (breaking && input.LightShift != 0)
+            label = input.LightShift < 0 ? "第 " + (ordinal - 1) + "・" + ordinal : "第 " + ordinal + "・" + (ordinal + 1);
+
+        // 右上角是順序編號和炸彈，小牌放左上；破韌要在兩旁放按鈕，改放正上方
+        Vector2 badgeAt = breaking ? center + Vector2.up * (radius + 34f) : center + new Vector2(-1f, 1f) * radius * 0.82f;
+        lightBadge.rectTransform.anchoredPosition = badgeAt;
+        lightBadge.Set(UiShape.Hexagon(label.Length > 4 ? 108f : 84f, PlateHeight, 14f, 4f),
+            new UiShape.Band(Brown, 3f), new UiShape.Band(Gold));
+        lightText.text = label;
+        lightNote.text = "原本只有第 " + ordinal;
+        lightNote.rectTransform.anchoredPosition = badgeAt + Vector2.up * 38f;
+        earlier.rectTransform.anchoredPosition = badgeAt + Vector2.left * 88f;
+        later.rectTransform.anchoredPosition = badgeAt + Vector2.right * 88f;
+        PaintChoice(earlier, input.LightShift < 0);
+        PaintChoice(later, input.LightShift > 0);
     }
 
     private void CreateLightPoint()
@@ -229,10 +593,45 @@ public class BoardStrokeView : MonoBehaviour
         lightRing.transform.SetAsFirstSibling();
 
         lightBadge = UiShape.Create("LightBadge", topLayer);
-        lightBadge.Set(UiShape.Hexagon(84f, PlateHeight, 14f, 4f),
-            new UiShape.Band(Brown, 3f), new UiShape.Band(Gold));
         lightText = CreateText(lightBadge.rectTransform, 26);
         lightText.color = Brown;
+
+        lightNote = CreateText(topLayer, 24);
+        Outline outline = lightNote.gameObject.AddComponent<Outline>();
+        outline.effectColor = new Color32(0x1A, 0x0C, 0x06, 0xF0);
+        outline.effectDistance = new Vector2(2f, -2f);
+
+        earlier = CreateChoice("LightEarlier", "－", -1);
+        later = CreateChoice("LightLater", "＋", 1);
+    }
+
+    private UiShape CreateChoice(string choiceName, string sign, int shift)
+    {
+        UiShape shape = UiShape.Create(choiceName, topLayer);
+        shape.rectTransform.sizeDelta = new Vector2(58f, 44f);
+        shape.raycastTarget = true;
+        shape.Set(UiShape.Hexagon(58f, 44f, 14f, 4f),
+            new UiShape.Band(PlateFrame, 2f), new UiShape.Band(Copper, 3f), new UiShape.Band(Brown));
+        shape.gameObject.AddComponent<UiSoftShadow>();
+        CreateText(shape.rectTransform, 30).text = sign;
+        shape.gameObject.AddComponent<ChoiceKey>().clicked = () => input.ChooseLightShift(shift);
+        TooltipTrigger.Attach(shape.gameObject, () => new TooltipContent("破韌動作")
+            .Line(shift < 0 ? "光點多算前一個順位。" : "光點多算後一個順位。"));
+        return shape;
+    }
+
+    private static void PaintChoice(UiShape shape, bool chosen)
+    {
+        shape.Paint(new UiShape.Band(PlateFrame, 2f), new UiShape.Band(chosen ? Gold : Copper, chosen ? 5f : 3f),
+            new UiShape.Band(Brown));
+    }
+
+    // 按下的事件要留在按鈕上，不能往上傳給法陣
+    private class ChoiceKey : MonoBehaviour, IPointerDownHandler, IPointerClickHandler
+    {
+        public System.Action clicked;
+        public void OnPointerDown(PointerEventData eventData) { }
+        public void OnPointerClick(PointerEventData eventData) => clicked?.Invoke();
     }
 
     // 技能格下緣的名稱牌，跟著目前抽到的技能換

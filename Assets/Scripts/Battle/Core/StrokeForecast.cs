@@ -13,6 +13,8 @@ public sealed class EnemyForecast
 public sealed class StrokeForecastResult
 {
     public int shieldGain;
+    /// <summary>連回起點給的護盾（已含在 shieldGain 裡）</summary>
+    public int loopShield;
     public readonly List<EnemyForecast> enemies = new List<EnemyForecast>();
 }
 
@@ -80,7 +82,7 @@ public sealed class StrokeForecast
                 MinePlacer = _ => PlaceShadowMine()
             };
             stroke.SetPath(gesture.pointSnapshots);
-            Run(combat, gesture, skills, self, target, stroke);
+            Run(combat, gesture, skills, self, target, stroke, forecast);
 
             forecast.shieldGain = self.shield - combat.self.shield;
             for (int i = 0; i < enemyCount; i++)
@@ -108,7 +110,7 @@ public sealed class StrokeForecast
     // 順序和 PlayerActionAnimationSequence.Play 一樣：逐點結算，目標倒下就換下一隻，全倒就停
     private void Run(
         GestureCombatActionHandler combat, GestureResult gesture, ISkillSlotProvider skills,
-        CombatActor self, CombatActor target, StrokeContext stroke)
+        CombatActor self, CombatActor target, StrokeContext stroke, StrokeForecastResult forecast)
     {
         if (!CombatTargetQuery.IsAlive(target))
             target = FirstAlive();
@@ -117,15 +119,36 @@ public sealed class StrokeForecast
         for (int i = 0; i < gesture.pointSnapshots.Count; i++)
         {
             GesturePointSnapshot snap = gesture.pointSnapshots[i];
+            stroke.BeginPoint(i + 1, 0f, StrokeRules.LightOrdinal(gesture, i + 1, combat.Light));
+
+            // 流派動作：在這一點生效前
+            if (snap.crossing)
+            {
+                StrokeRules.Attack(self, target, 1);
+                StrokeRules.AccumulatePoise(target, 1, combat.AttackPointsPerPoiseDamage, ref pendingPoise);
+            }
+            if (snap.replay)
+                StrokeRules.VenomReplay(self, target);
+            if (StrokeRules.HitsLightOrdinal(gesture, snap, i + 1, combat.Light))
+                StrokeRules.LightPoise(target);
+            if (!CombatTargetQuery.IsAlive(target))
+            {
+                target = FirstAlive();
+                if (target == null)
+                    break;
+            }
+
+            if (snap.closing)
+                forecast.loopShield = StrokeRules.LoopShield(self, gesture);
             if (snap.finalFunction == PointFunction.Transform)
             {
                 stroke.EnterCenter();
                 continue;
             }
+            if (snap.skipped || snap.finalFunction == PointFunction.None)
+                continue;
 
-            stroke.BeginPoint(i + 1,
-                combat.Light != null ? combat.Light.BonusFor(snap.pointId, i + 1) : 0f,
-                combat.Light != null ? combat.Light.Ordinal : 0);
+            stroke.SetPointBonus(StrokeRules.PointBonus(gesture, snap, i + 1, combat.Light));
 
             if (snap.finalFunction == PointFunction.Attack)
             {

@@ -18,6 +18,21 @@ public class GesturePointSnapshot
     public PointFunction finalFunction = PointFunction.None;
     public bool lockedBeforeTransform;
     public string resolvedSkillId = string.Empty;
+
+    // ---- 流派動作（畫線時決定好，預覽和實際結算讀同一份） ----
+
+    /// <summary>破綻：跳過的點，沒有效果</summary>
+    public bool skipped;
+    /// <summary>連擊：走到這點的那一段跟之前的線交叉</summary>
+    public bool crossing;
+    /// <summary>蝕毒：走到這點的那一段是上回合走過的</summary>
+    public bool replay;
+    /// <summary>轉換：第二次過中心</summary>
+    public bool secondCenter;
+    /// <summary>鐵壁：連回起點</summary>
+    public bool closing;
+    /// <summary>這個點另外多加幾倍（破綻、轉換；跟光點用加的）</summary>
+    public float extraBonus;
 }
 
 [Serializable]
@@ -28,6 +43,10 @@ public class GestureResult
     public bool hasTransform;
     public int transformPointIndex = -1;
     public List<GesturePointSnapshot> pointSnapshots = new List<GesturePointSnapshot>();
+    /// <summary>破韌開放中：照順位連到光點時韌性再 -1</summary>
+    public bool breakOpen;
+    /// <summary>破韌：另外多算的光點順位（0 = 沒選）</summary>
+    public int extraOrdinal;
 }
 
 public interface IGestureActionHandler

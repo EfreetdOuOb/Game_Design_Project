@@ -121,12 +121,58 @@ public class GestureCombatActionHandler : MonoBehaviour, IGestureActionHandler
             turnSegments.Add(StrokeContext.Segment(stroke.pointSnapshots[i - 1].pointId, stroke.pointSnapshots[i].pointId));
     }
 
-    /// <summary>準備結算這一筆的第 order 個點（從 1 開始，中心也算一個）</summary>
-    public void BeginStrokePoint(int pointId, int order)
+    /// <summary>開始結算這一筆的第 order 個點（從 1 開始，中心也算一個）。點的倍率等 <see cref="ApplyPointBonus"/> 才套上。</summary>
+    public void BeginStrokePoint(GestureResult stroke, int order)
     {
-        activeStroke?.BeginPoint(order,
-            Light != null ? Light.BonusFor(pointId, order) : 0f,
-            Light != null ? Light.Ordinal : 0);
+        activeStroke?.BeginPoint(order, 0f, StrokeRules.LightOrdinal(stroke, order, Light));
+    }
+
+    /// <summary>流派動作（交叉、重走等）打完後，套上這一點自己的倍率</summary>
+    public void ApplyPointBonus(GestureResult stroke, int order)
+    {
+        activeStroke?.SetPointBonus(StrokeRules.PointBonus(stroke, stroke.pointSnapshots[order - 1], order, Light));
+    }
+
+    // ---- 流派動作 ----
+
+    /// <summary>連擊：交叉處多打 1 下（等於一個攻擊點）</summary>
+    public void ResolveCrossHit()
+    {
+        if (!EnsureTarget())
+            return;
+
+        StrokeRules.Attack(self, target, 1);
+        AccumulateAttackPointsAndApplyPoise(1);
+        CombatUI.Instance?.AppendBattleLog("連擊：交叉多打 1 下");
+        BattleTestSession.RecordStyleAction(SkillArchetype.Combo);
+    }
+
+    public void ResolveReplay()
+    {
+        if (EnsureTarget() && StrokeRules.VenomReplay(self, target))
+            BattleTestSession.RecordStyleAction(SkillArchetype.Venom);
+    }
+
+    public void ResolveLightPoise()
+    {
+        if (!EnsureTarget())
+            return;
+
+        StrokeRules.LightPoise(target);
+        CombatUI.Instance?.AppendBattleLog("破韌：照順位連到光點，韌性 -1");
+        BattleTestSession.RecordStyleAction(SkillArchetype.Break);
+    }
+
+    public void ResolveLoopShield(GestureResult stroke)
+    {
+        if (StrokeRules.LoopShield(self, stroke) > 0)
+            BattleTestSession.RecordStyleAction(SkillArchetype.Bulwark);
+    }
+
+    /// <summary>跳過、連回起點這種沒有點效果的步驟：線還是碰到了那個點（炸彈照樣拆）</summary>
+    public void TouchPoint(int pointId)
+    {
+        BattleBombManager.Instance?.NotifyPointTouched(pointId);
     }
 
     public void NotifyStrokeCenter()

@@ -325,7 +325,9 @@ public class ModeSwitchImageController : MonoBehaviour
     /// </summary>
     private bool 检查是否应该防御(List<int> 点位列表)
     {
-        return 点位列表.Contains(MODE_SWITCH_POINT);
+        int 次数 = 点位列表.FindAll(点位 => 点位 == MODE_SWITCH_POINT).Count;
+        // 轉換動作：第二次過中心換回攻擊（沒開放時第二次只會是鐵壁連回起點，圖示不變）
+        return 次数 == 1 || (次数 > 1 && (StyleActions.Open & SkillArchetype.Shift) == 0);
     }
 
     /// <summary>

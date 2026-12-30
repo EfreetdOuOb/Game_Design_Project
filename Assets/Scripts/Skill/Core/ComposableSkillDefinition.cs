@@ -20,6 +20,8 @@ public class ComposableSkillDefinition : SkillDefinition
         }
     }
 
+    public override bool ReadsLastSegment => effects.Exists(e => e != null && e.ReadsLastSegment);
+
     protected override string BuildDefaultText(bool upgraded)
     {
         return JoinDefaultTexts(effects);

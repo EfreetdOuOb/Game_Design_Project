@@ -15,6 +15,8 @@ public class PoisonEffectDefinition : SkillEffectDefinition
     [Tooltip("潛伏：這回合毒不扣血也不減少，下回合毒的傷害 2 倍")]
     public bool suspend;
 
+    public override bool ReadsLastSegment => condition == SkillCondition.LastSegment;
+
     public override void Apply(SkillExecutionContext context)
     {
         if (context == null || !CombatTargetQuery.IsAlive(context.target))

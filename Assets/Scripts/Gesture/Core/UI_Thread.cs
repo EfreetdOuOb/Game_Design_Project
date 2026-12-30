@@ -62,6 +62,132 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
     /// <summary>目前這一筆的預覽結果；沒有在畫線時是 null</summary>
     public StrokeForecastResult LastForecast { get; private set; }
 
+    // ---- 流派動作 ----
+
+    // 拉出去超過點半徑的幾倍算「拉出去」，回到幾倍以內算「拉回來」
+    private const float PullOutRatio = 1.8f;
+    private const float PullBackRatio = 0.9f;
+
+    /// <summary>跟 selectedPoints 一一對應：走到這點的那一段有沒有跟之前的線交叉</summary>
+    private readonly List<bool> crossings = new List<bool>();
+    private int skippedIndex = -1;
+    private bool pulledOut;
+    private SkillArchetype strokeStyles;
+    private SkillArchetype releasedStyles;
+
+    /// <summary>畫線中的這一筆（含流派動作的旗標）；沒在畫是 null</summary>
+    public GestureResult LastGesture { get; private set; }
+    /// <summary>線或流派選擇有變就加一，畫面靠它決定要不要重畫</summary>
+    public int StrokeVersion { get; private set; }
+    /// <summary>破韌：多算前一個（-1）或後一個（+1）順位，0 = 沒選</summary>
+    public int LightShift { get; private set; }
+    /// <summary>這一筆（或剛放開的這一筆）已經用掉的流派動作</summary>
+    public SkillArchetype UsedStyles => LastGesture != null ? StylesUsedBy(LastGesture) : releasedStyles;
+    public ICollection<long> LastTurnSegments => combat != null ? combat.LastTurnSegments : null;
+    public LightPoint Light => combat != null ? combat.Light : null;
+
+    public void ChooseLightShift(int shift)
+    {
+        if (!CanUseCharge || (StyleActions.Open & SkillArchetype.Break) == 0)
+            return;
+
+        LightShift = LightShift == shift ? 0 : shift;
+        StrokeVersion++;
+    }
+
+    private void ResetStyles()
+    {
+        LightShift = 0;
+        releasedStyles = SkillArchetype.None;
+        StrokeVersion++;
+    }
+
+    private bool StyleOn(SkillArchetype style) => (strokeStyles & style) != 0;
+
+    private int MiddleVisits()
+    {
+        int count = 0;
+        for (int i = 0; i < selectedPoints.Count; i++)
+        {
+            if (IsMiddlePoint(selectedPoints[i]))
+                count++;
+        }
+
+        return count;
+    }
+
+    private int DistinctCount() => new HashSet<RectTransform>(selectedPoints).Count;
+
+    /// <summary>已經連回起點圍起來了，這一筆不能再畫</summary>
+    private bool IsLoopClosed()
+    {
+        int count = selectedPoints.Count;
+        return count > 1 && selectedPoints[count - 1] == selectedPoints[0]
+            && !(StyleOn(SkillArchetype.Shift) && IsMiddlePoint(selectedPoints[0]));
+    }
+
+    /// <summary>這個點現在能不能接在線上</summary>
+    private bool CanLink(RectTransform point)
+    {
+        if (point == start || !IsPointAvailable(point) || !CanAddPoint(point))
+            return false;
+
+        if (!selectedPoints.Contains(point))
+            return true;
+
+        // 轉換：中心可以過兩次
+        if (StyleOn(SkillArchetype.Shift) && IsMiddlePoint(point) && MiddleVisits() == 1)
+            return true;
+
+        // 鐵壁：連回起點
+        return StyleOn(SkillArchetype.Bulwark) && point == selectedPoints[0]
+            && DistinctCount() >= StyleActions.MinLoopPoints
+            && !(IsMiddlePoint(point) && MiddleVisits() >= 2);
+    }
+
+    // 破綻：把線拉出去再拉回剛連到的點 = 跳過它；再做一次取消
+    private void UpdateSkip(Vector2 cursor)
+    {
+        int last = selectedPoints.Count - 1;
+        if (!StyleOn(SkillArchetype.Expose) || last < 0 || (skippedIndex >= 0 && skippedIndex != last)
+            || IsMiddlePoint(selectedPoints[last]))
+            return;
+
+        RectTransform point = selectedPoints[last];
+        float radius = point.rect.width * 0.5f * point.localScale.x;
+        float distance = Vector2.Distance(cursor, LocalCenter(point));
+        if (distance > radius * PullOutRatio)
+        {
+            pulledOut = true;
+        }
+        else if (pulledOut && distance < radius * PullBackRatio)
+        {
+            pulledOut = false;
+            skippedIndex = skippedIndex == last ? -1 : last;
+            RefreshForecast();
+        }
+    }
+
+    private SkillArchetype StylesUsedBy(GestureResult gesture)
+    {
+        SkillArchetype used = SkillArchetype.None;
+        int replays = 0;
+        for (int i = 0; i < gesture.pointSnapshots.Count; i++)
+        {
+            GesturePointSnapshot snap = gesture.pointSnapshots[i];
+            if (snap.crossing) used |= SkillArchetype.Combo;
+            if (snap.skipped) used |= SkillArchetype.Expose;
+            if (snap.secondCenter) used |= SkillArchetype.Shift;
+            if (snap.closing) used |= SkillArchetype.Bulwark;
+            if (snap.replay) replays++;
+            if (StrokeRules.HitsLightOrdinal(gesture, snap, i + 1, Light)) used |= SkillArchetype.Break;
+        }
+
+        if (replays >= StyleActions.MaxReplays)
+            used |= SkillArchetype.Venom;
+        return used;
+    }
+
     /// <summary>這一筆依序連到的點</summary>
     public IReadOnlyList<RectTransform> SelectedPoints => selectedPoints;
     /// <summary>正在拖的線頭（法陣的本地座標）；沒在拖或不能再連時是 null</summary>
@@ -91,6 +217,7 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
     private void OnEnable()
     {
         SubscribeToTurnManager();
+        ResetStyles();
 
         // 開戰時回合事件比戰鬥畫面打開得早，這裡收不到，所以打開時自己補一次
         if (TurnManager.Instance == null || TurnManager.Instance.CurrentPhase == TurnPhase.PlayerTurn)
@@ -118,6 +245,9 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
         charge = combat.GetComponent<PlayerCharge>();
         if (charge != null)
             gameObject.AddComponent<ChargeBarUI>().Bind(this, charge);
+
+        if (PlayerHealthRing.Instance != null)
+            PlayerHealthRing.Instance.gameObject.AddComponent<StyleBadgesUI>().Bind(this);
     }
 
     private void OnDestroy()
@@ -172,17 +302,24 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
     }
 
     /// <summary>從目前的點拉到 end（目標點或游標）違反哪條規則；null = 可以</summary>
-    private string RejectReason(Vector2 end, RectTransform target)
+    private string RejectReason(Vector2 end, RectTransform target, out bool crosses)
     {
+        crosses = false;
         if (!_forbidCrossing)
             return null;
 
         Vector2 from = LocalCenter(start);
+        int crossed = 0;
         for (int i = 1; i < selectedPoints.Count; i++)
         {
             if (GestureBoardRules.SegmentsCross(from, end, LocalCenter(selectedPoints[i - 1]), LocalCenter(selectedPoints[i])))
-                return "線不能交叉";
+                crossed++;
         }
+
+        // 連擊：整筆可以交叉 1 次
+        if (crossed > 0 && !(crossed == 1 && StyleOn(SkillArchetype.Combo) && !crossings.Contains(true)))
+            return "線不能交叉";
+        crosses = crossed > 0;
 
         if (target == null || pointRegistry == null)
             return null;
@@ -229,6 +366,8 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
             return;
 
         GestureResult preview = BuildGestureResult(ResolveFunctionByPath());
+        LastGesture = preview;
+        StrokeVersion++;
         LastForecast = forecaster.Compute(combat, preview, router);
         forecastView.Show(LastForecast, combat.self);
     }
@@ -258,12 +397,15 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
         UnsubscribeFromTurnManager();
         isPlayingActionAnimations = false;   // 物件關閉時協程會中斷，旗標沒清掉的話下次就不能畫了
         EndPrepare();
+        ResetGestureState();
+        ResetStyles();
         actionAnimationSequence?.ResetSpeed();
     }
 
     private void HandlePlayerTurnStart()
     {
         SetInputLocked(false);
+        ResetStyles();
         BeginPrepare();
     }
 
@@ -431,35 +573,70 @@ private Color GetBaseColorForFunction(PointFunction func)
         result.hasTransform = transformIndex >= 0;
         result.transformPointIndex = transformIndex;
 
+        result.breakOpen = StyleOn(SkillArchetype.Break);
+        if (result.breakOpen && LightShift != 0 && Light != null)
+            result.extraOrdinal = Light.Ordinal + LightShift;
+
+        bool shift = StyleOn(SkillArchetype.Shift);
+        ICollection<long> oldSegments = StyleOn(SkillArchetype.Venom) ? LastTurnSegments : null;
+        int centerVisits = 0;
+        int replays = 0;
+        bool exposePending = false;
+
         for (int i = 0; i < selectedPoints.Count; i++)
         {
             RectTransform point = selectedPoints[i];
             int pointId = GetPointId(point);
             PointFunction baseFunction = pointRegistry != null ? pointRegistry.GetPointFunction(point) : PointFunction.None;
+            bool middle = IsMiddlePoint(point);
+            if (middle)
+                centerVisits++;
 
-            bool lockedBeforeTransform = result.hasTransform && i < transformIndex;
-            bool transformedPhase = result.hasTransform && i > transformIndex;
-
-            PointFunction finalFunction = baseFunction;
-            if (!lockedBeforeTransform && transformedPhase)
-            {
-                if (baseFunction == PointFunction.Attack)
-                {
-                    finalFunction = PointFunction.Defense;
-                }
-                else if (baseFunction == PointFunction.Skill)
-                {
-                    finalFunction = PointFunction.Skill;
-                }
-            }
-
-            result.pointSnapshots.Add(new GesturePointSnapshot
+            var snap = new GesturePointSnapshot
             {
                 pointId = pointId,
                 baseFunction = baseFunction,
-                finalFunction = finalFunction,
-                lockedBeforeTransform = lockedBeforeTransform
-            });
+                lockedBeforeTransform = result.hasTransform && i < transformIndex,
+                crossing = crossings[i],
+                secondCenter = shift && middle && centerVisits == 2,
+                closing = StyleOn(SkillArchetype.Bulwark) && i > 0 && i == selectedPoints.Count - 1
+                    && point == selectedPoints[0] && DistinctCount() >= StyleActions.MinLoopPoints,
+                skipped = i == skippedIndex
+            };
+
+            if (middle)
+                snap.finalFunction = snap.closing && !snap.secondCenter ? PointFunction.None : PointFunction.Transform;
+            else if (snap.closing)
+                snap.finalFunction = PointFunction.None;
+            // 過中心一次：攻擊變防禦；轉換的第二次換回來
+            else if (centerVisits == 1 && baseFunction == PointFunction.Attack)
+                snap.finalFunction = PointFunction.Defense;
+            else
+                snap.finalFunction = baseFunction;
+
+            if (snap.skipped)
+            {
+                exposePending = true;
+            }
+            else if (!middle && !snap.closing)
+            {
+                if (exposePending)
+                {
+                    snap.extraBonus += 1f;
+                    exposePending = false;
+                }
+                if (shift && centerVisits >= 2 && baseFunction == PointFunction.Attack)
+                    snap.extraBonus += 1f;
+            }
+
+            if (oldSegments != null && i > 0 && replays < StyleActions.MaxReplays
+                && oldSegments.Contains(StrokeContext.Segment(GetPointId(selectedPoints[i - 1]), pointId)))
+            {
+                snap.replay = true;
+                replays++;
+            }
+
+            result.pointSnapshots.Add(snap);
         }
 
         if (result.pointSnapshots.Count > 0)
@@ -492,8 +669,10 @@ private Color GetBaseColorForFunction(PointFunction func)
     }
     }
 
-    private void RegisterSelectedPoint(RectTransform point)
+    private void RegisterSelectedPoint(RectTransform point, bool crosses = false)
     {
+        crossings.Add(crosses);
+        pulledOut = false;
         selectedPointCount++;
 
         int pointId = GetPointId(point);
@@ -562,6 +741,10 @@ private Color GetBaseColorForFunction(PointFunction func)
             touchedMiddlePoint = false;
             selectedPointIds.Clear();
             selectedPoints.Clear();
+            crossings.Clear();
+            skippedIndex = -1;
+            strokeStyles = StyleActions.Open;
+            releasedStyles = SkillArchetype.None;
             transformTriggeredThisGesture = false;
             hasDraggedThisGesture = false;
             RegisterSelectedPoint(start);
@@ -575,37 +758,38 @@ private Color GetBaseColorForFunction(PointFunction func)
 
         hasDraggedThisGesture = true;
         DispatchTransformActivatedIfNeeded();
-        // 游標下的點（還沒連過、不是沒技能的空格）
+
+        if (IsLoopClosed())
+        {
+            CursorPoint = null;
+            ShowRule(null, eventData);
+            return;
+        }
+
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(
+            (RectTransform)transform, eventData.position, eventData.pressEventCamera, out Vector2 cursor);
+        UpdateSkip(cursor);
+
+        // 游標下能接上的點
         RectTransform hovered = null;
         if (eventData.pointerEnter != null && eventData.pointerEnter.GetComponent<sta>() != null)
         {
             RectTransform point = (RectTransform)eventData.pointerEnter.transform;
-            if (!selectedPoints.Contains(point) && IsPointAvailable(point) && CanAddPoint(point))
+            if (CanLink(point))
                 hovered = point;
         }
 
-        Vector2 end = hovered != null ? LocalCenter(hovered) : default;
-        if (hovered == null)
-        {
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(
-                (RectTransform)transform, eventData.position, eventData.pressEventCamera, out end);
-        }
+        Vector2 end = hovered != null ? LocalCenter(hovered) : cursor;
+        CursorPoint = CanPreviewFingerLine() ? cursor : (Vector2?)null;
 
-        CursorPoint = null;
-        if (CanPreviewFingerLine())
-        {
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(
-                (RectTransform)transform, eventData.position, eventData.pressEventCamera, out Vector2 cursor);
-            CursorPoint = cursor;
-        }
-
-        string reason = CanPreviewFingerLine() ? RejectReason(end, hovered) : null;
+        bool crosses = false;
+        string reason = CanPreviewFingerLine() ? RejectReason(end, hovered, out crosses) : null;
         ShowRule(reason, eventData);
         if (hovered == null || reason != null)
             return;
 
         start = hovered;
-        RegisterSelectedPoint(hovered);
+        RegisterSelectedPoint(hovered, crosses);
     }
     public void OnPointerEnter(PointerEventData eventData)
     {
@@ -623,7 +807,9 @@ private Color GetBaseColorForFunction(PointFunction func)
         GestureResult result = BuildGestureResult(resolvedFunction);
         LogGestureSummary(result);
 
-        if (charge != null && selectedPoints.Count >= AvailablePointCount())
+        releasedStyles = StylesUsedBy(result);
+
+        if (charge != null && DistinctCount() >= AvailablePointCount())
             charge.Gain(1);
 
         // 起手就是轉換點的情況，轉換已經在開始拖曳時觸發過了（見 OnDrag），這裡不再重複派發。
@@ -670,6 +856,11 @@ private Color GetBaseColorForFunction(PointFunction func)
         touchedMiddlePoint = false;
         selectedPointIds.Clear();
         selectedPoints.Clear();
+        crossings.Clear();
+        skippedIndex = -1;
+        pulledOut = false;
+        LastGesture = null;
+        StrokeVersion++;
         transformTriggeredThisGesture = false;
         hasDraggedThisGesture = false;
         CursorPoint = null;
