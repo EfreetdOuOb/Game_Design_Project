@@ -7,6 +7,7 @@ public class StrokeContext
 {
     private readonly CombatActor actor;
     private float afterCenterBonus;
+    private float pointBonus;
     private readonly float baseMultiplier;
 
     /// <summary>這一筆到目前為止打中敵人幾下（普攻、技能的每一下都算，被護盾擋掉也算）</summary>
@@ -42,8 +43,23 @@ public class StrokeContext
             return;
 
         PassedCenter = true;
-        if (actor != null)
-            actor.ActionMultiplier = baseMultiplier * (1f + afterCenterBonus);
+        ApplyMultiplier();
+    }
+
+    /// <summary>「單一個點」多加幾倍（光點 1 = 2 倍）。每結算一個點都要設一次，沒有加成就給 0。</summary>
+    public void SetPointBonus(float bonus)
+    {
+        pointBonus = bonus;
+        ApplyMultiplier();
+    }
+
+    private void ApplyMultiplier()
+    {
+        if (actor == null)
+            return;
+
+        float center = PassedCenter ? 1f + afterCenterBonus : 1f;
+        actor.ActionMultiplier = baseMultiplier * center * (1f + pointBonus);
     }
 
     public void End()

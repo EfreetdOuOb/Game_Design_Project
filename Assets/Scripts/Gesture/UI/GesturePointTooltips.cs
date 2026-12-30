@@ -13,6 +13,7 @@ public class GesturePointTooltips : MonoBehaviour
 {
     private ModeSwitchImageController controller;
     private CombatActor player;
+    private LightPoint lightPoint;
 
     private void Awake()
     {
@@ -23,7 +24,10 @@ public class GesturePointTooltips : MonoBehaviour
     {
         GestureCombatActionHandler handler = Object.FindAnyObjectByType<GestureCombatActionHandler>();
         if (handler != null)
+        {
             player = handler.self;
+            lightPoint = handler.Light;
+        }
 
         GesturePointRegistry registry = GesturePointRegistry.Instance;
         if (registry == null)
@@ -47,6 +51,9 @@ public class GesturePointTooltips : MonoBehaviour
         TooltipContent content = BuildBase(pointId);
         if (content == null)
             return null;
+
+        if (lightPoint != null && lightPoint.PointId == pointId)
+            content.Gap().Line(CombatTooltips.LightPointLine(lightPoint.Ordinal));
 
         System.Collections.Generic.List<string> bombLines = CombatTooltips.BombLines(pointId, player);
         if (bombLines.Count > 0)

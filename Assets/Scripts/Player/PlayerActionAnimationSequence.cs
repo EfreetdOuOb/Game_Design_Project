@@ -75,6 +75,7 @@ public class PlayerActionAnimationSequence : MonoBehaviour
                 continue;
 
             SetComboSpeed(actionIndex++);
+            combat?.BeginStrokePoint(snapshot.pointId, i + 1);
 
             GestureResult singleResult = new GestureResult
             {

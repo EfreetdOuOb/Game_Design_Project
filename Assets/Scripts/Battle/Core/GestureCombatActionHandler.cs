@@ -53,7 +53,14 @@ public class GestureCombatActionHandler : MonoBehaviour, IGestureActionHandler
 
         if (GetComponent<PlayerCharge>() == null)
             gameObject.AddComponent<PlayerCharge>();
+
+        Light = GetComponent<LightPoint>();
+        if (Light == null)
+            Light = gameObject.AddComponent<LightPoint>();
     }
+
+    /// <summary>這回合的光點</summary>
+    public LightPoint Light { get; private set; }
 
     private void OnEnable()
     {
@@ -78,6 +85,12 @@ public class GestureCombatActionHandler : MonoBehaviour, IGestureActionHandler
     {
         EndStroke();
         activeStroke = new StrokeContext(self);
+    }
+
+    /// <summary>準備結算這一筆的第 order 個點（從 1 開始，中心也算一個）</summary>
+    public void BeginStrokePoint(int pointId, int order)
+    {
+        activeStroke?.SetPointBonus(Light != null ? Light.BonusFor(pointId, order) : 0f);
     }
 
     public void NotifyStrokeCenter()

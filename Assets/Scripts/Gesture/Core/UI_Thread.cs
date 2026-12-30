@@ -110,7 +110,7 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
 
         combat = FindAnyObjectByType<GestureCombatActionHandler>();
         router = FindAnyObjectByType<GestureActionRouter>();
-        gameObject.AddComponent<BoardStrokeView>().Bind(this, router);
+        gameObject.AddComponent<BoardStrokeView>().Bind(this, router, combat != null ? combat.Light : null);
         if (combat == null)
             return;
 

@@ -115,6 +115,8 @@ public sealed class StrokeForecast
                 continue;
             }
 
+            stroke.SetPointBonus(combat.Light != null ? combat.Light.BonusFor(snap.pointId, i + 1) : 0f);
+
             if (snap.finalFunction == PointFunction.Attack)
             {
                 StrokeRules.Attack(self, target, 1);

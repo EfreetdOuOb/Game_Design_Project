@@ -62,6 +62,12 @@ public static class CombatTooltips
             .Line(TooltipText.Dim("也可以在這裡開始畫，先切換再選點"));
     }
 
+    /// <summary>光點的說明行</summary>
+    public static string LightPointLine(int ordinal)
+    {
+        return "<color=#FFC21A><b>光點</b></color>：第 " + TooltipText.Keyword(ordinal) + " 個連到，效果 2 倍";
+    }
+
     /// <summary>如果這個點上有炸彈，回傳炸彈說明的行；沒有就回傳空清單。</summary>
     public static List<string> BombLines(int pointId, CombatActor player)
     {

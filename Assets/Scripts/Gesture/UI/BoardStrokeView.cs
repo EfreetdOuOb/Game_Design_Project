@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// 法陣上畫出來的東西：線、連到的點的外框、順序編號、技能名稱牌。
+/// 法陣上畫出來的東西：線、連到的點的外框、順序編號、技能名稱牌、光點的金框和小牌。
 /// 每格看 <see cref="ui_thread"/> 目前連了哪些點來畫，放開線後自然什麼都不剩。由 ui_thread 自動掛上。
 /// </summary>
 public class BoardStrokeView : MonoBehaviour
@@ -24,6 +24,7 @@ public class BoardStrokeView : MonoBehaviour
     private static readonly Color32 Copper = new Color32(0xD9, 0xA4, 0x5F, 0xFF);
     private static readonly Color32 PlateFrame = new Color32(0x5A, 0x3C, 0x1C, 0xFF);
     private static readonly Color32 Clear = new Color32(0, 0, 0, 0);
+    private static readonly Color32 Gold = new Color32(0xFF, 0xC2, 0x1A, 0xFF);
 
     private class Plate
     {
@@ -44,11 +45,17 @@ public class BoardStrokeView : MonoBehaviour
     private readonly Plate[] plates = new Plate[GesturePointRegistry.MaxSkillSlots];
     private int usedStrokes;
     private int drawnHash;
+    private LightPoint lightPoint;
+    private UiShape lightRing;
+    private UiShape lightBadge;
+    private Text lightText;
+    private int drawnLight;
 
-    public void Bind(ui_thread owner, GestureActionRouter actionRouter)
+    public void Bind(ui_thread owner, GestureActionRouter actionRouter, LightPoint light)
     {
         input = owner;
         router = actionRouter;
+        lightPoint = light;
 
         // 線和外框墊在點位圖示下面、點位底框上面；編號和名稱牌在最上面
         int firstPoint = transform.childCount;
@@ -69,6 +76,7 @@ public class BoardStrokeView : MonoBehaviour
             return;
 
         UpdatePlates();
+        UpdateLightPoint();
 
         IReadOnlyList<RectTransform> points = input.SelectedPoints;
         int hash = points.Count;
@@ -182,6 +190,49 @@ public class BoardStrokeView : MonoBehaviour
 
         for (int i = points.Count; i < badges.Count; i++)
             badges[i].gameObject.SetActive(false);
+    }
+
+    // 亮金外框加左上角的「第 N」小牌；只在玩家回合顯示
+    private void UpdateLightPoint()
+    {
+        RectTransform point = null;
+        if (lightPoint != null && input.pointRegistry != null
+            && (TurnManager.Instance == null || TurnManager.Instance.CurrentPhase == TurnPhase.PlayerTurn))
+            point = input.pointRegistry.GetPointTransformById(lightPoint.PointId);
+
+        int state = point != null ? lightPoint.PointId * 10 + lightPoint.Ordinal : 0;
+        if (state == drawnLight)
+            return;
+
+        drawnLight = state;
+        if (lightRing == null)
+            CreateLightPoint();
+
+        lightRing.gameObject.SetActive(point != null);
+        lightBadge.gameObject.SetActive(point != null);
+        if (point == null)
+            return;
+
+        // 比連到時的外框（半徑 + 11）再外面一圈，兩個不會疊住
+        float radius = Radius(point);
+        lightRing.Set(UiShape.Circle(radius + 23f, Center(point)),
+            new UiShape.Band(Brown, 3f), new UiShape.Band(Gold, 8f),
+            new UiShape.Band(Brown, 2f), new UiShape.Band(Clear));
+        // 右上角是順序編號和炸彈，小牌放左上
+        lightBadge.rectTransform.anchoredPosition = Center(point) + new Vector2(-1f, 1f) * radius * 0.82f;
+        lightText.text = "第 " + lightPoint.Ordinal;
+    }
+
+    private void CreateLightPoint()
+    {
+        lightRing = UiShape.Create("LightRing", lineLayer);
+        lightRing.transform.SetAsFirstSibling();
+
+        lightBadge = UiShape.Create("LightBadge", topLayer);
+        lightBadge.Set(UiShape.Hexagon(84f, PlateHeight, 14f, 4f),
+            new UiShape.Band(Brown, 3f), new UiShape.Band(Gold));
+        lightText = CreateText(lightBadge.rectTransform, 26);
+        lightText.color = Brown;
     }
 
     // 技能格下緣的名稱牌，跟著目前抽到的技能換
