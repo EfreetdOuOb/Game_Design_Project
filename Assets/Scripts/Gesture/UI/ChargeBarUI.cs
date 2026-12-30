@@ -90,9 +90,10 @@ public class ChargeBarUI : MonoBehaviour
         if (charge == null)
             return;
 
-        // 灰掉只代表格子不夠；畫線中本來就按不到，不用跟著變灰（能不能按由 ui_thread 擋）
-        bool canReroll = charge.Current >= PlayerCharge.RerollCost;
-        bool canBoost = charge.Current >= PlayerCharge.BoostCost;
+        // 格子不夠、或現在不能按（準備、畫線中、出招中）都變灰；加倍已經按下預備的保持亮金
+        bool usable = input.CanUseCharge;
+        bool canReroll = usable && charge.Current >= PlayerCharge.RerollCost;
+        bool canBoost = usable && charge.Current >= PlayerCharge.BoostCost;
         bool armed = charge.BoostArmed;
 
         int state = charge.Current
