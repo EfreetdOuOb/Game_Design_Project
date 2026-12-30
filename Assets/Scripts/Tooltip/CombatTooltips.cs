@@ -130,7 +130,6 @@ public static class CombatTooltips
                 break;
         }
 
-        AppendUpcoming(content, ai, skipCurrent: true);
         return content;
     }
 
@@ -151,29 +150,25 @@ public static class CombatTooltips
         if (enemy.shield > 0)
             content.Line("目前護盾 " + TooltipText.Shield(enemy.shield));
 
-        AppendUpcoming(content, ai, skipCurrent: false);
+        AppendUpcoming(content, ai);
         return content;
     }
 
-    private static void AppendUpcoming(TooltipContent content, EnemyCombatAI ai, bool skipCurrent)
+    private static void AppendUpcoming(TooltipContent content, EnemyCombatAI ai)
     {
         List<EnemyActionStep> upcoming = ai.GetUpcomingActions(4);
         if (upcoming.Count == 0)
             return;
 
         System.Text.StringBuilder text = new System.Text.StringBuilder();
-        int start = skipCurrent ? 1 : 0;
-        for (int i = start; i < upcoming.Count; i++)
+        for (int i = 0; i < upcoming.Count; i++)
         {
             if (text.Length > 0)
                 text.Append(" → ");
             text.Append(EnemyCombatAI.ActionName(upcoming[i].actionType));
         }
 
-        if (text.Length == 0)
-            return;
-
-        content.Gap().Line((skipCurrent ? "之後：" : "接下來：") + TooltipText.Keyword(text.ToString()));
+        content.Gap().Line("接下來：" + TooltipText.Keyword(text.ToString()));
     }
 
     public static TooltipContent ForPoise(EnemyPoise poise)
@@ -185,7 +180,7 @@ public static class CombatTooltips
         int perPoise = handler != null ? handler.AttackPointsPerPoiseDamage : 3;
 
         TooltipContent content = new TooltipContent("韌性");
-        content.Line("目前 " + TooltipText.Keyword(poise.CurrentPoise + " / " + poise.MaxPoise));
+        content.Line("還剩 " + TooltipText.Keyword(poise.CurrentPoise.ToString()) + " 格（共 " + poise.MaxPoise + " 格）");
         content.Line("歸零時敵人暈眩 " + TooltipText.Keyword(poise.StunTurnsOnBreak) + " 回合：跳過行動（該回合原本的招式也算用掉）");
         content.Gap();
         content.Line("削減方式：");

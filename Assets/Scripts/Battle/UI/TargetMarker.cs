@@ -69,12 +69,6 @@ public class TargetMarker : MonoBehaviour
             return;
 
         targetBody = target.GetComponent<EnemyTintController>();
-        EnemyHealthBarUI healthBar = target.GetComponent<EnemyHealthBarUI>();
-        if (healthBar != null && healthBar.hpText != null)
-            targetBar = healthBar.hpText.rectTransform;
-        else if (healthBar != null && healthBar.hpSlider != null)
-            targetBar = healthBar.hpSlider.transform as RectTransform;
-
         popTween?.Kill();
         popScale = 1.8f;
         popTween = DOTween.To(() => popScale, v => popScale = v, 1f, 0.25f).SetEase(Ease.OutBack).SetLink(gameObject);
@@ -110,6 +104,10 @@ public class TargetMarker : MonoBehaviour
         }
 
         // 血條在頭上，箭頭要再高一點才不會疊在一起
+        // 血條畫面是敵人 Start 時才建的，比選目標晚的話在這裡補抓
+        if (targetBar == null && target.TryGetComponent(out EnemyHudView hud))
+            targetBar = hud.Bounds;
+
         if (targetBar != null)
         {
             targetBar.GetWorldCorners(corners);

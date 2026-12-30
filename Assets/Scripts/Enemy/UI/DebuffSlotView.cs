@@ -168,7 +168,7 @@ public class DebuffSlotView : MonoBehaviour
 
         Outline outline = go.GetComponent<Outline>();
         outline.effectColor = Color.black;
-        outline.effectDistance = new Vector2(2f, -2f);
+        outline.effectDistance = new Vector2(4.8f, -4.8f);
 
         return text;
     }

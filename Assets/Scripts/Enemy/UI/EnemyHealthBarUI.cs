@@ -10,6 +10,7 @@ public class EnemyHealthBarUI : MonoBehaviour
     public Slider hpSlider;
     public Text hpText;
 
+    // Slider 和 Text 只用來找畫布、位置；實際畫面由 EnemyHudView 畫
     public Slider poiseSlider;
     public Text poiseText;
 
@@ -54,46 +55,22 @@ public class EnemyHealthBarUI : MonoBehaviour
         if (enemyCombatAI == null)
             enemyCombatAI = GetComponentInParent<EnemyCombatAI>();
 
-        // 資訊顯示：護盾徽章（玩家、敵人共用）與敵人意圖圖示下的數字；沒有就自動掛上預設版本
-        if (enemyActor != null && hpSlider != null && GetComponent<ShieldBadge>() == null)
-            gameObject.AddComponent<ShieldBadge>().Bind(enemyActor, hpSlider, enemyCombatAI != null);
-
-        if (enemyCombatAI != null && GetComponent<EnemyIntentNumbers>() == null)
-            gameObject.AddComponent<EnemyIntentNumbers>();
-
-        // 懸浮說明：血條、韌性條、意圖圖示（玩家血條則是預計受傷明細）
-        if (GetComponent<EnemyInfoTooltips>() == null)
-            gameObject.AddComponent<EnemyInfoTooltips>();
-
-        // 還沒上場的敵人先不顯示這些資訊，指著牠才顯示
+        // 畫面上的血條、韌性、護盾、意圖由 EnemyHudView 畫；懸浮說明也在那邊掛
         Canvas infoCanvas = hpSlider != null ? hpSlider.GetComponentInParent<Canvas>() : null;
-        if (enemyCombatAI != null && infoCanvas != null && GetComponent<WaitingEnemyInfo>() == null)
+        if (enemyActor != null && infoCanvas != null && GetComponent<EnemyHudView>() == null)
         {
-            gameObject.AddComponent<WaitingEnemyInfo>().Bind(enemyCombatAI, infoCanvas);
-            infoCanvas.gameObject.AddComponent<FaceCamera>();
-            infoCanvas.gameObject.AddComponent<WorldInfoLayer>();
+            gameObject.AddComponent<EnemyHudView>().Bind(this);
+
+            // 還沒上場的敵人先不顯示這些資訊，指著牠才顯示
+            if (enemyCombatAI != null && GetComponent<WaitingEnemyInfo>() == null)
+            {
+                gameObject.AddComponent<WaitingEnemyInfo>().Bind(enemyCombatAI, infoCanvas);
+                infoCanvas.gameObject.AddComponent<FaceCamera>();
+                infoCanvas.gameObject.AddComponent<WorldInfoLayer>();
+            }
         }
 
-        SharpenHpText();
         RefreshImmediate();
-    }
-
-    // 血量字畫在世界空間的小畫布上再放大：提高字的解析度才不糊，加深色外框才不會融進背景
-    private void SharpenHpText()
-    {
-        if (hpText == null)
-            return;
-
-        CanvasScaler scaler = hpText.GetComponentInParent<CanvasScaler>(true);
-        if (scaler != null)
-            scaler.dynamicPixelsPerUnit = 8f;
-
-        hpText.color = new Color(1f, 0.96f, 0.88f);
-        Outline outline = hpText.GetComponent<Outline>();
-        if (outline == null)
-            outline = hpText.gameObject.AddComponent<Outline>();
-        outline.effectColor = new Color(0.12f, 0.03f, 0.03f, 1f);
-        outline.effectDistance = new Vector2(1f, -1f);
     }
 
     private void Update()
@@ -104,95 +81,14 @@ public class EnemyHealthBarUI : MonoBehaviour
             return;
         }
 
-        UpdateHealthBar();
-        UpdatePoiseBar();
         UpdateIntentDisplay();
         UpdateDebuffDisplay();
     }
 
     public void RefreshImmediate()
     {
-        if (enemyActor != null && hpSlider != null)
-        {
-            hpSlider.maxValue = enemyActor.maxHp;
-            hpSlider.value = enemyActor.currentHp;
-        }
-
-        if (enemyActor != null && hpText != null)
-        {
-            hpText.text = enemyActor.currentHp + "/" + enemyActor.maxHp;
-        }
-
-        if (enemyPoise != null)
-        {
-            if (poiseSlider != null)
-            {
-                poiseSlider.maxValue = enemyPoise.MaxPoise;
-                poiseSlider.value = enemyPoise.CurrentPoise;
-            }
-
-            if (poiseText != null)
-            {
-                poiseText.text = enemyPoise.CurrentPoise + "/" + enemyPoise.MaxPoise;
-            }
-        }
-
         UpdateIntentDisplay();
         UpdateDebuffDisplay();
-    }
-
-    private void UpdateHealthBar()
-    {
-        if (hpSlider == null)
-        {
-            return;
-        }
-
-        hpSlider.maxValue = enemyActor.maxHp;
-        float targetValue = enemyActor.currentHp;
-        float nextValue = Mathf.MoveTowards(hpSlider.value, targetValue, smoothSpeed * Time.deltaTime);
-
-        if (!Mathf.Approximately(hpSlider.value, nextValue))
-        {
-            hpSlider.value = nextValue;
-        }
-
-        if (hpText != null)
-        {
-            string nextText = enemyActor.currentHp + "/" + enemyActor.maxHp;
-            if (hpText.text != nextText)
-            {
-                hpText.text = nextText;
-            }
-        }
-    }
-
-    private void UpdatePoiseBar()
-    {
-        if (enemyPoise == null)
-        {
-            return;
-        }
-
-        if (poiseSlider != null)
-        {
-            poiseSlider.maxValue = enemyPoise.MaxPoise;
-            float nextValue = Mathf.MoveTowards(poiseSlider.value, enemyPoise.CurrentPoise, smoothSpeed * Time.deltaTime);
-
-            if (!Mathf.Approximately(poiseSlider.value, nextValue))
-            {
-                poiseSlider.value = nextValue;
-            }
-        }
-
-        if (poiseText != null)
-        {
-            string nextText = enemyPoise.CurrentPoise + "/" + enemyPoise.MaxPoise;
-            if (poiseText.text != nextText)
-            {
-                poiseText.text = nextText;
-            }
-        }
     }
 
     private void UpdateIntentDisplay()
