@@ -158,6 +158,13 @@ public class BattleBombManager : MonoBehaviour
     {
         Debug.Log($"[炸彈] ResolveTurn 被呼叫，目前場上炸彈數={activeBombs.Count}");
 
+        // 最後一隻敵人剛倒下時，死亡動畫還沒播完、戰鬥還沒判定勝利，回合就先清算了，炸彈不能再倒數
+        if (CombatTargetQuery.FrontEnemy == null)
+        {
+            ClearAllBombs();
+            return;
+        }
+
         List<BombState> detonatedThisResolve = new List<BombState>();
 
         foreach (BombState bomb in activeBombs.Values.ToList())
