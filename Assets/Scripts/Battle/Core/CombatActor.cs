@@ -159,6 +159,38 @@ public class CombatActor : MonoBehaviour
 
     public bool IsDead { get; private set; }
 
+    /// <summary>把另一個角色目前的戰鬥狀態整份抄過來（給預覽用的影子角色）。事件訂閱不抄。</summary>
+    public void CopyStateFrom(CombatActor source)
+    {
+        actorId = source.actorId;
+        maxHp = source.maxHp;
+        currentHp = source.currentHp;
+        IsDead = source.IsDead;
+        attackPower = source.attackPower;
+        defensePower = source.defensePower;
+        shield = source.shield;
+        attackBuff = source.attackBuff;
+        HitDamageBonus = source.HitDamageBonus;
+        ActionMultiplier = source.ActionMultiplier;
+        weakReductionPerStack = source.weakReductionPerStack;
+        weakMinMultiplier = source.weakMinMultiplier;
+
+        debuffs.Clear();
+        for (int i = 0; i < source.debuffs.Count; i++)
+        {
+            DebuffState state = source.debuffs[i];
+            if (state != null)
+                debuffs.Add(new DebuffState { debuffId = state.debuffId, stacks = state.stacks, remainingTurns = state.remainingTurns });
+        }
+
+        regens.Clear();
+        for (int i = 0; i < source.regens.Count; i++)
+            regens.Add(new RegenState { healPerTurn = source.regens[i].healPerTurn, remainingTurns = source.regens[i].remainingTurns });
+
+        statModifiers.Clear();
+        statModifiers.AddRange(source.statModifiers);
+    }
+
     private void Awake()
     {
         currentHp = Mathf.Clamp(currentHp <= 0 ? maxHp : currentHp, 0, maxHp);

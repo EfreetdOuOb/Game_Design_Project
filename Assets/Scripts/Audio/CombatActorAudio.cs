@@ -14,6 +14,9 @@ public class CombatActorAudio : MonoBehaviour
     [Tooltip("留空 = 用 SoundBank 的預設倒下聲（玩家倒下另外有失敗旋律）")]
     [SerializeField] private SoundCue _deathSound;
 
+    /// <summary>一筆連擊時逐下升高的音高</summary>
+    public static float ComboPitch = 1f;
+
     private CombatActor actor;
     private EnemyPoise poise;
     private bool isPlayer;
@@ -62,13 +65,13 @@ public class CombatActorAudio : MonoBehaviour
     private void HandleDamage(DamageResult result)
     {
         if (result.FullyBlocked)
-            GameAudio.Play(Sounds.blocked);
+            GameAudio.Play(Sounds.blocked, ComboPitch);
         else if (result.HpLoss > 0)
-            GameAudio.Play(_hitSound != null ? _hitSound : isPlayer ? Sounds.hitPlayer : Sounds.hitEnemy);
+            GameAudio.Play(_hitSound != null ? _hitSound : isPlayer ? Sounds.hitPlayer : Sounds.hitEnemy, ComboPitch);
     }
 
     private void HandleHealed(int amount) => GameAudio.Play(Sounds.healed);
-    private void HandleShieldGained(int amount) => GameAudio.Play(Sounds.shieldGained);
+    private void HandleShieldGained(int amount) => GameAudio.Play(Sounds.shieldGained, ComboPitch);
     private void HandleDebuff(string debuffId, int stacks, int turns) => GameAudio.Play(Sounds.debuffed);
     private void HandleAttackBuffed(int amount) => GameAudio.Play(Sounds.enemyEmpower);
     private void HandlePoiseReduced(int amount) => GameAudio.Play(Sounds.poiseHit);

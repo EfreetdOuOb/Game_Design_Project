@@ -19,6 +19,11 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
     public RectTransform fingerLine;
     public RectTransform jointPrefab;
 
+    [Header("連線規則")]
+    [Tooltip("打開：線不能交叉，也不能跨過別的點")]
+    [SerializeField] private bool _forbidCrossing = true;
+    [SerializeField] private Color _rejectedLineColor = new Color32(0x8B, 0x81, 0x72, 0xFF);
+
     [Header("回合開始的準備時間")]
     [Tooltip("換玩家畫時，先鎖幾秒才能畫（讓玩家看清楚法陣，避免誤觸）。0 = 只要求先提筆／放開滑鼠")]
     [SerializeField, Min(0f)] private float _prepareSeconds = 1f;
@@ -56,6 +61,17 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
     private bool isPreparing;
     private float prepareEndTime;
     private GameObject prepareHint;
+    private GameObject ruleHint;
+    private Graphic fingerGraphic;
+    private Color fingerColor;
+    private GestureCombatActionHandler combat;
+    private GestureActionRouter router;
+    private PlayerCharge charge;
+    private readonly StrokeForecast forecaster = new StrokeForecast();
+    private readonly StrokeForecastView forecastView = new StrokeForecastView();
+
+    /// <summary>目前這一筆的預覽結果；沒有在畫線時是 null</summary>
+    public StrokeForecastResult LastForecast { get; private set; }
 
     /// <summary>連到一個點（這一筆的第幾個點、點的功能），給音效之類的表現用</summary>
     public static event Action<int, PointFunction> PointConnected;
@@ -90,7 +106,9 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
         DisableRaycast(fingerLine);
         DisableRaycast(jointPrefab);
 
-        
+        fingerGraphic = fingerLine != null ? fingerLine.GetComponent<Graphic>() : null;
+        if (fingerGraphic != null)
+            fingerColor = fingerGraphic.color;
     }
 
     private void OnEnable()
@@ -112,6 +130,136 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
     private void Start()
     {
         SubscribeToTurnManager();
+
+        combat = FindAnyObjectByType<GestureCombatActionHandler>();
+        router = FindAnyObjectByType<GestureActionRouter>();
+        if (combat == null)
+            return;
+
+        combat.OnTargetChanged += HandleTargetChanged;
+        charge = combat.GetComponent<PlayerCharge>();
+        if (charge != null)
+            gameObject.AddComponent<ChargeBarUI>().Bind(this, charge);
+    }
+
+    private void OnDestroy()
+    {
+        if (combat != null)
+            combat.OnTargetChanged -= HandleTargetChanged;
+    }
+
+    private void HandleTargetChanged(CombatActor target) => RefreshForecast();
+
+    /// <summary>現在能不能按重抽／加倍：玩家回合，而且還沒開始畫</summary>
+    public bool CanUseCharge =>
+        TurnManager.Instance != null
+        && TurnManager.Instance.CurrentPhase == TurnPhase.PlayerTurn
+        && !TurnManager.Instance.IsBattleLocked
+        && !IsInputLocked && !isPlayingActionAnimations && !isPreparing
+        && selectedPoints.Count == 0;
+
+    public void TryReroll()
+    {
+        if (CanUseCharge && router != null && charge != null && charge.TrySpend(PlayerCharge.RerollCost))
+            router.RerollAll();
+    }
+
+    public void TryToggleBoost()
+    {
+        if (CanUseCharge)
+            charge?.ToggleBoost();
+    }
+
+    // 沒有技能的技能格不能連
+    private bool IsPointAvailable(RectTransform point)
+    {
+        if (router == null || pointRegistry == null || pointRegistry.GetPointFunction(point) != PointFunction.Skill)
+            return true;
+
+        return router.TryGetSkillIdForPoint(GetPointId(point), out _);
+    }
+
+    private int AvailablePointCount()
+    {
+        if (pointRegistry == null)
+            return 0;
+
+        int count = 0;
+        foreach (GesturePointRegistry.PointRule rule in pointRegistry.GetAllRules())
+        {
+            if (rule != null && rule.point != null && IsPointAvailable(rule.point))
+                count++;
+        }
+
+        return count;
+    }
+
+    private Vector2 LocalCenter(RectTransform point)
+    {
+        return transform.InverseTransformPoint(point.TransformPoint(point.rect.center));
+    }
+
+    /// <summary>從目前的點拉到 end（目標點或游標）違反哪條規則；null = 可以</summary>
+    private string RejectReason(Vector2 end, RectTransform target)
+    {
+        if (!_forbidCrossing)
+            return null;
+
+        Vector2 from = LocalCenter(start);
+        for (int i = 1; i < selectedPoints.Count; i++)
+        {
+            if (GestureBoardRules.SegmentsCross(from, end, LocalCenter(selectedPoints[i - 1]), LocalCenter(selectedPoints[i])))
+                return "線不能交叉";
+        }
+
+        if (target == null || pointRegistry == null)
+            return null;
+
+        foreach (GesturePointRegistry.PointRule rule in pointRegistry.GetAllRules())
+        {
+            RectTransform other = rule != null ? rule.point : null;
+            if (other == null || other == start || other == target)
+                continue;
+
+            float radius = other.rect.width * 0.5f * other.localScale.x * GestureBoardRules.SkipRadiusRatio;
+            if (GestureBoardRules.DistanceToSegment(LocalCenter(other), from, end) < radius)
+                return "要一個一個連";
+        }
+
+        return null;
+    }
+
+    private void ShowRule(string reason, PointerEventData eventData)
+    {
+        if (fingerGraphic != null)
+            fingerGraphic.color = reason == null ? fingerColor : _rejectedLineColor;
+
+        if (reason == null)
+        {
+            if (ruleHint != null)
+                ruleHint.SetActive(false);
+            return;
+        }
+
+        if (ruleHint == null)
+            ruleHint = CreateHint("RuleHint", new Vector2(250f, 70f), 32);
+
+        ruleHint.GetComponentInChildren<Text>().text = reason;
+        ruleHint.SetActive(true);
+        ruleHint.transform.SetAsLastSibling();
+        if (RectTransformUtility.ScreenPointToWorldPointInRectangle(
+                (RectTransform)transform, eventData.position, eventData.pressEventCamera, out Vector3 world))
+            ruleHint.transform.position = world + transform.TransformVector(new Vector3(150f, 70f));
+    }
+
+    private void RefreshForecast()
+    {
+        if (combat == null || selectedPoints.Count == 0)
+            return;
+
+        GestureResult preview = BuildGestureResult(ResolveFunctionByPath());
+        LastForecast = forecaster.Compute(combat, preview, charge != null ? charge.Multiplier : 1f, router);
+        forecastView.Show(LastForecast, combat.self);
     }
 
     private void SubscribeToTurnManager()
@@ -139,10 +287,12 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
         UnsubscribeFromTurnManager();
         isPlayingActionAnimations = false;   // 物件關閉時協程會中斷，旗標沒清掉的話下次就不能畫了
         EndPrepare();
+        actionAnimationSequence?.ResetSpeed();
     }
 
     private void HandlePlayerTurnStart()
     {
+        charge?.SetBoost(false);
         SetInputLocked(false);
         BeginPrepare();
     }
@@ -159,7 +309,7 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
         prepareEndTime = Time.unscaledTime + _prepareSeconds;
 
         if (prepareHint == null)
-            prepareHint = CreatePrepareHint();
+            prepareHint = CreateHint("PrepareHint", new Vector2(240f, 110f), 56, "準備");
         prepareHint.SetActive(true);
         prepareHint.transform.SetAsLastSibling();
     }
@@ -178,14 +328,14 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
             || (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.isPressed);
     }
 
-    // 法陣中央的「準備」牌子：跟懸浮說明框同一種底框，不接收游標，下面點位的說明照樣看得到
-    private GameObject CreatePrepareHint()
+    // 「準備」和規則提示的牌子：跟懸浮說明框同一種底框，不接收游標，下面點位的說明照樣看得到
+    private GameObject CreateHint(string hintName, Vector2 size, int fontSize, string message = "")
     {
-        GameObject box = new GameObject("PrepareHint", typeof(RectTransform), typeof(UiPanelFrame));
+        GameObject box = new GameObject(hintName, typeof(RectTransform), typeof(UiPanelFrame));
         box.layer = gameObject.layer;
         RectTransform boxRect = (RectTransform)box.transform;
         boxRect.SetParent(transform, false);
-        boxRect.sizeDelta = new Vector2(240f, 110f);
+        boxRect.sizeDelta = size;
         box.GetComponent<UiPanelFrame>().raycastTarget = false;
 
         GameObject label = new GameObject("Text", typeof(RectTransform), typeof(Text));
@@ -198,9 +348,9 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
         labelRect.offsetMax = Vector2.zero;
 
         Text text = label.GetComponent<Text>();
-        text.text = "準備";
+        text.text = message;
         text.font = UiFonts.Bold;
-        text.fontSize = 56;
+        text.fontSize = fontSize;
         text.color = TooltipContent.TitleColor;
         text.alignment = TextAnchor.MiddleCenter;
         text.raycastTarget = false;
@@ -273,6 +423,7 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
         actionDispatcher.DispatchTransformActivated(previewResult);
         transformTriggeredThisGesture = true;
         TransformActivated?.Invoke();
+        RefreshForecast();
     }
 
 
@@ -393,6 +544,8 @@ private Color GetBaseColorForFunction(PointFunction func)
         // 不然單純點一下轉換點（沒有出手）就能無限重抽技能。
         if (selectedPointCount > 1 || hasDraggedThisGesture)
             DispatchTransformActivatedIfNeeded();
+
+        RefreshForecast();
     }
 
     private void LogGestureSummary(GestureResult result)
@@ -474,6 +627,9 @@ private Color GetBaseColorForFunction(PointFunction func)
 
         if(eventData.pointerEnter != null && eventData.pointerEnter.GetComponent<sta>() != null)
         {
+            if (!IsPointAvailable((RectTransform)eventData.pointerEnter.transform))
+                return;
+
             if (pointRegistry != null)
             {
                 pointRegistry.Rebuild();
@@ -509,35 +665,34 @@ private Color GetBaseColorForFunction(PointFunction func)
         {
             fingerLine.gameObject.SetActive(false);
         }
+        // 游標下的點（還沒連過、不是沒技能的空格）
+        RectTransform hovered = null;
         if (eventData.pointerEnter != null && eventData.pointerEnter.GetComponent<sta>() != null)
         {
-            if (eventData.pointerEnter.name != start.name)
-            {
-                bool cs = true;
-                for (int i = 0; i < games.Count; i++)
-                {
-                    if(games[i].name == eventData.pointerEnter.name+"cs")
-                    {
-                        cs = false;
-                    }
-                }
-                if (cs)
-                {
-                    RectTransform nextPoint = (RectTransform)eventData.pointerEnter.transform;
-                    if (!CanAddPoint(nextPoint))
-                    {
-                        return;
-                    }
-                    GameObject game = Instantiate(fingerLine.gameObject, start.position, Quaternion.identity, fingerLine.parent);
-                    game.name = start.gameObject.name + "cs";
-                    SetLine((RectTransform)game.transform, start.position, nextPoint.position);
-                    games.Add(game);
-                    CreateJoint(nextPoint.position);
-                    start = nextPoint;
-                    RegisterSelectedPoint(nextPoint);
-                }
-            }
+            RectTransform point = (RectTransform)eventData.pointerEnter.transform;
+            if (!selectedPoints.Contains(point) && IsPointAvailable(point) && CanAddPoint(point))
+                hovered = point;
         }
+
+        Vector2 end = hovered != null ? LocalCenter(hovered) : default;
+        if (hovered == null)
+        {
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                (RectTransform)transform, eventData.position, eventData.pressEventCamera, out end);
+        }
+
+        string reason = CanPreviewFingerLine() ? RejectReason(end, hovered) : null;
+        ShowRule(reason, eventData);
+        if (hovered == null || reason != null)
+            return;
+
+        GameObject game = Instantiate(fingerLine.gameObject, start.position, Quaternion.identity, fingerLine.parent);
+        game.name = start.gameObject.name + "cs";
+        SetLine((RectTransform)game.transform, start.position, hovered.position);
+        games.Add(game);
+        CreateJoint(hovered.position);
+        start = hovered;
+        RegisterSelectedPoint(hovered);
     }
     public void OnPointerEnter(PointerEventData eventData)
     {
@@ -555,13 +710,18 @@ private Color GetBaseColorForFunction(PointFunction func)
         GestureResult result = BuildGestureResult(resolvedFunction);
         LogGestureSummary(result);
 
-        // 起手就是轉換點的情況，轉換（重抽技能）已經在開始拖曳時觸發過了（見 OnDrag），這裡不再重複派發。
+        // 先扣加倍的格子，再發連滿的獎勵
+        float multiplier = charge != null ? charge.CommitBoost() : 1f;
+        if (charge != null && selectedPoints.Count >= AvailablePointCount())
+            charge.Gain(1);
+
+        // 起手就是轉換點的情況，轉換已經在開始拖曳時觸發過了（見 OnDrag），這裡不再重複派發。
         ResetGestureState();
 
-        StartCoroutine(PlayActionAnimationsAndEndTurn(result));
+        StartCoroutine(PlayActionAnimationsAndEndTurn(result, multiplier));
     }
 
-    private IEnumerator PlayActionAnimationsAndEndTurn(GestureResult result)
+    private IEnumerator PlayActionAnimationsAndEndTurn(GestureResult result, float multiplier)
     {
         isPlayingActionAnimations = true;
         SetInputLocked(true);
@@ -571,7 +731,7 @@ private Color GetBaseColorForFunction(PointFunction func)
             yield return stage.EnterAction();
 
         if (actionAnimationSequence != null)
-            yield return actionAnimationSequence.Play(result, actionDispatcher);
+            yield return actionAnimationSequence.Play(result, actionDispatcher, multiplier);
         else
             NotifyActionHandlers(result);
 
@@ -614,6 +774,12 @@ private Color GetBaseColorForFunction(PointFunction func)
         isPress = false;
         
         fingerLine.gameObject.SetActive(false);
+        if (fingerGraphic != null)
+            fingerGraphic.color = fingerColor;
+        if (ruleHint != null)
+            ruleHint.SetActive(false);
+        LastForecast = null;
+        forecastView.Clear();
     }
 
     // 公开：获取当前正在绘制的点位列表

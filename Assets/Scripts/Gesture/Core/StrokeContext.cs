@@ -7,6 +7,7 @@ public class StrokeContext
 {
     private readonly CombatActor actor;
     private float afterCenterBonus;
+    private readonly float baseMultiplier;
 
     /// <summary>這一筆到目前為止打中敵人幾下（普攻、技能的每一下都算，被護盾擋掉也算）</summary>
     public int HitsLanded { get; private set; }
@@ -14,13 +15,14 @@ public class StrokeContext
     /// <summary>是否已經過轉換點</summary>
     public bool PassedCenter { get; private set; }
 
-    public StrokeContext(CombatActor actor)
+    public StrokeContext(CombatActor actor, float baseMultiplier = 1f)
     {
         this.actor = actor;
+        this.baseMultiplier = baseMultiplier;
         if (actor == null)
             return;
 
-        actor.ActionMultiplier = 1f;
+        actor.ActionMultiplier = baseMultiplier;
         actor.OnHitDealt += HandleHitDealt;
     }
 
@@ -41,7 +43,7 @@ public class StrokeContext
 
         PassedCenter = true;
         if (actor != null)
-            actor.ActionMultiplier = 1f + afterCenterBonus;
+            actor.ActionMultiplier = baseMultiplier * (1f + afterCenterBonus);
     }
 
     public void End()

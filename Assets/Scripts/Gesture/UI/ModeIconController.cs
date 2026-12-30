@@ -40,6 +40,7 @@ public class ModeSwitchImageController : MonoBehaviour
     private List<int> previousPointIds = new List<int>();  // 上一帧的点位列表（用于历史追踪）
     private bool isDefenseMode = false;  // 当前是否为防御模式
     private readonly Text[] skillNameLabels = new Text[4];  // 沒有圖示的技能，用文字顯示名稱
+    private readonly Image[] emptyShades = new Image[4];    // 沒有技能的格子蓋一層暗色
     
     #endregion
 
@@ -192,6 +193,7 @@ public class ModeSwitchImageController : MonoBehaviour
             SkillDefinition 技能 = CombatCatalog.FindSkill(技能列表[i]);
             skillImages[i].sprite = 技能 != null ? 技能.icon : null;
             显示技能名称(i, 技能 != null && 技能.icon == null ? 技能.displayName : null);
+            显示空格(i, 技能 == null);
         }
     }
 
@@ -216,6 +218,31 @@ public class ModeSwitchImageController : MonoBehaviour
             label.enabled = showName;
         if (showName && label.text != skillName)
             label.text = skillName;
+    }
+
+    // 沒有技能的格子：變暗，手勢那邊也連不上
+    private void 显示空格(int index, bool empty)
+    {
+        if (emptyShades[index] == null)
+        {
+            if (!empty)
+                return;
+
+            GameObject go = new GameObject("EmptyShade", typeof(RectTransform), typeof(Image));
+            go.layer = skillImages[index].gameObject.layer;
+            RectTransform rect = (RectTransform)go.transform;
+            rect.SetParent(skillImages[index].transform.parent, false);
+            rect.position = skillImages[index].rectTransform.position;
+            rect.sizeDelta = skillImages[index].rectTransform.rect.size;
+            Image shade = go.GetComponent<Image>();
+            shade.sprite = CombatUiSprites.Disc;
+            shade.color = new Color(0.04f, 0.03f, 0.08f, 0.75f);
+            shade.raycastTarget = false;
+            emptyShades[index] = shade;
+        }
+
+        if (emptyShades[index].enabled != empty)
+            emptyShades[index].enabled = empty;
     }
 
     private static Text 建立技能名称文字(Image image)

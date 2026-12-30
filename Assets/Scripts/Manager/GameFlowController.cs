@@ -168,6 +168,7 @@ public class GameFlowController : MonoBehaviour
         RelicManager.Instance?.ResetForNewRun();
         SkillUpgradeManager.Instance?.ResetForNewRun();
         PlayerSkillPool.Instance?.ResetForNewRun();
+        PlayerCharge.Instance?.ResetForNewRun();
         ReturnToMap();
     }
 

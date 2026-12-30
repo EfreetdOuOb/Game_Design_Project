@@ -10,12 +10,14 @@ public static class CombatUiSprites
 
     private static Sprite shield;
     private static Sprite arrowDown;
+    private static Sprite disc;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetCache()
     {
         shield = null;
         arrowDown = null;
+        disc = null;
     }
 
     /// <summary>盾牌（上寬下尖），邊框較暗、內部較亮</summary>
@@ -23,6 +25,25 @@ public static class CombatUiSprites
 
     /// <summary>朝下的箭頭，標示目前選取的敵人</summary>
     public static Sprite ArrowDown => arrowDown != null ? arrowDown : arrowDown = BuildArrowDown();
+
+    /// <summary>實心圓</summary>
+    public static Sprite Disc
+    {
+        get
+        {
+            if (disc != null)
+                return disc;
+
+            Vector2[] ring = new Vector2[48];
+            for (int i = 0; i < ring.Length; i++)
+            {
+                float angle = i * Mathf.PI * 2f / ring.Length;
+                ring[i] = new Vector2(0.5f + 0.49f * Mathf.Cos(angle), 0.5f + 0.49f * Mathf.Sin(angle));
+            }
+
+            return disc = BuildSprite("DiscRuntime", ring, ring);
+        }
+    }
 
     private static Sprite BuildShield()
     {

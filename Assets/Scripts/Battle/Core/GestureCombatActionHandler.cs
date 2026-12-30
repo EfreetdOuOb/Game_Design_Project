@@ -50,6 +50,9 @@ public class GestureCombatActionHandler : MonoBehaviour, IGestureActionHandler
         // 多個敵人時，標示目前選取誰的箭頭（預設版本；想換圖就自己在玩家身上掛這個元件）
         if (GetComponent<TargetMarker>() == null)
             gameObject.AddComponent<TargetMarker>();
+
+        if (GetComponent<PlayerCharge>() == null)
+            gameObject.AddComponent<PlayerCharge>();
     }
 
     private void OnEnable()
@@ -68,10 +71,14 @@ public class GestureCombatActionHandler : MonoBehaviour, IGestureActionHandler
 
     // ---- 一筆的生命週期：由 PlayerActionAnimationSequence 在結算整條手勢時呼叫 ----
 
-    public void BeginStroke()
+    /// <summary>這回合累積、還沒換成削韌的攻擊點數</summary>
+    public int PendingAttackPoints => currentTurnAttackPointCount;
+
+    /// <param name="multiplier">這一筆的基礎倍率（加倍 = 2）</param>
+    public void BeginStroke(float multiplier = 1f)
     {
         EndStroke();
-        activeStroke = new StrokeContext(self);
+        activeStroke = new StrokeContext(self, multiplier);
     }
 
     public void NotifyStrokeCenter()
@@ -260,69 +267,12 @@ public class GestureCombatActionHandler : MonoBehaviour, IGestureActionHandler
 
     private int ExecuteAttack(int attackCount)
     {
-        if (target == null || target.currentHp <= 0 || attackCount <= 0)
-            return 0;
-
-        // 一個攻擊點 = 出手一次；傷害多少完全由 self 的攻擊力決定
-        int totalDamage = 0;
-        for (int i = 0; i < attackCount; i++)
-        {
-            if (target == null || target.currentHp <= 0)
-                break;
-
-            totalDamage += CombatActionResolver.Strike(self, target).HpLoss;
-        }
-
-        return totalDamage;
+        return StrokeRules.Attack(self, target, attackCount);
     }
 
     private void AccumulateAttackPointsAndApplyPoise(int attackCount)
     {
-        if (attackCount <= 0)
-            return;
-
-        if (target == null)
-        {
-            Debug.Log("[韌性判定] target 是 null，無法累積韌性扣除");
-            return;
-        }
-
-        if (target.currentHp <= 0)
-        {
-            Debug.Log($"[韌性判定] {target.actorId} 已死亡，不進行韌性累積");
-            return;
-        }
-
-        EnemyPoise poise = target.GetComponent<EnemyPoise>();
-        if (poise == null)
-            poise = target.GetComponentInParent<EnemyPoise>();
-
-        if (poise == null)
-        {
-            Debug.LogWarning($"[韌性判定] 在 {target.actorId} 身上找不到 EnemyPoise");
-            return;
-        }
-
-        currentTurnAttackPointCount += attackCount;
-        Debug.Log($"[韌性判定] 本回合累積攻擊點 = {currentTurnAttackPointCount}");
-
-        if (attackPointsPerPoiseDamage <= 0)
-            attackPointsPerPoiseDamage = 3;
-
-        int poiseDamage = currentTurnAttackPointCount / attackPointsPerPoiseDamage;
-
-        if (poiseDamage <= 0)
-        {
-            Debug.Log($"[韌性判定] 尚未達到 {attackPointsPerPoiseDamage} 點攻擊，不扣韌性");
-            return;
-        }
-
-        currentTurnAttackPointCount %= attackPointsPerPoiseDamage;
-
-        Debug.Log($"[韌性判定] 達成扣韌性條件，扣除 {poiseDamage} 點韌性，剩餘累積攻擊點 = {currentTurnAttackPointCount}");
-
-        poise.ReducePoise(poiseDamage);
-        CombatUI.Instance?.AppendBattleLog($"{target.actorId} 因連續攻擊，韌性 -{poiseDamage}");
+        StrokeRules.AccumulatePoise(target, attackCount, AttackPointsPerPoiseDamage, ref currentTurnAttackPointCount);
     }
 
     private int ExecuteDefense(int defenseCount)
@@ -359,16 +309,7 @@ public class GestureCombatActionHandler : MonoBehaviour, IGestureActionHandler
     private SkillExecutionContext CreateSkillExecutionContext(string skillId, GestureResult result, SkillExecutionReport report)
     {
         CombatTargetQuery.CollectAliveEnemies(aliveEnemies);
-        return new SkillExecutionContext
-        {
-            self = self,
-            target = target,
-            gestureResult = result,
-            report = report,
-            skillUpgraded = SkillUpgradeManager.Instance != null && SkillUpgradeManager.Instance.IsUpgraded(skillId),
-            allEnemies = aliveEnemies,
-            stroke = activeStroke
-        };
+        return StrokeRules.SkillContext(skillId, self, target, result, report, aliveEnemies, activeStroke);
     }
 
 

@@ -150,9 +150,12 @@ public class CombatUI : MonoBehaviour
         battleLogText.text = string.Join("\n", battleLog);
     }
 
+    /// <summary>預覽（影子角色結算）期間關掉戰報</summary>
+    public static bool Muted;
+
     public void AppendBattleLog(string line)
     {
-        if (string.IsNullOrWhiteSpace(line)) return;
+        if (Muted || string.IsNullOrWhiteSpace(line)) return;
 
         battleLog.Add(line);
         if (battleLog.Count > maxBattleLogLines)

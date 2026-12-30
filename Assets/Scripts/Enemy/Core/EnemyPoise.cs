@@ -48,6 +48,17 @@ public class EnemyPoise : MonoBehaviour
 
     private string ActorName => actor != null ? actor.actorId : gameObject.name;
 
+    /// <summary>把另一隻的韌性、暈眩狀態抄過來（給預覽用的影子角色）</summary>
+    public void CopyStateFrom(EnemyPoise source)
+    {
+        maxPoise = source.maxPoise;
+        currentPoise = source.currentPoise;
+        stunTurnsOnBreak = source.stunTurnsOnBreak;
+        pendingStunTurns = source.pendingStunTurns;
+        restorePoiseAfterStun = source.restorePoiseAfterStun;
+        actor = GetComponent<CombatActor>();
+    }
+
     public void ResetPoiseToFull()
     {
         currentPoise = maxPoise;

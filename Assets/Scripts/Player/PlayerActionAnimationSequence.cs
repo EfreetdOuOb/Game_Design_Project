@@ -19,14 +19,45 @@ public class PlayerActionAnimationSequence : MonoBehaviour
 
     public bool IsPlaying { get; private set; }
 
-    public IEnumerator Play(GestureResult result, GestureActionDispatcher actionDispatcher)
+    // 一筆最多 9 個動作：前 3 下原速，之後逐漸加快到 2 倍，連擊音一下比一下高
+    private const int NormalSpeedActions = 3;
+    private const float SpeedStep = 0.25f;
+    private const float MaxSpeed = 2f;
+    private const float PitchStep = 0.06f;
+    private bool speedChanged;
+
+    private void SetComboSpeed(int actionIndex)
+    {
+        Time.timeScale = Mathf.Min(MaxSpeed, 1f + SpeedStep * Mathf.Max(0, actionIndex - NormalSpeedActions + 1));
+        CombatActorAudio.ComboPitch = 1f + PitchStep * actionIndex;
+        speedChanged = true;
+    }
+
+    /// <summary>出招中途被關掉時也要呼叫，速度才不會停在加快的狀態</summary>
+    public void ResetSpeed()
+    {
+        if (!speedChanged)
+            return;
+
+        speedChanged = false;
+        Time.timeScale = 1f;
+        CombatActorAudio.ComboPitch = 1f;
+    }
+
+    private void OnDisable()
+    {
+        ResetSpeed();
+    }
+
+    public IEnumerator Play(GestureResult result, GestureActionDispatcher actionDispatcher, float multiplier = 1f)
     {
         if (result == null || playerAnimator == null)
             yield break;
 
         IsPlaying = true;
         GestureCombatActionHandler combat = playerAnimator.combatActionHandler;
-        combat?.BeginStroke();
+        combat?.BeginStroke(multiplier);
+        int actionIndex = 0;
 
         for (int i = 0; i < result.pointSnapshots.Count; i++)
         {
@@ -42,6 +73,8 @@ public class PlayerActionAnimationSequence : MonoBehaviour
 
             if (snapshot.finalFunction == PointFunction.None)
                 continue;
+
+            SetComboSpeed(actionIndex++);
 
             GestureResult singleResult = new GestureResult
             {
@@ -70,7 +103,7 @@ public class PlayerActionAnimationSequence : MonoBehaviour
             {
                 string skillId = combat != null ? combat.ResolveSkillIdForAnimation(snapshot) : snapshot.resolvedSkillId;
                 SkillDefinition skill = CombatCatalog.FindSkill(skillId);
-                if (combat != null && skill is DamageSkillDefinition && HasConfiguredAnimationStages(skill))
+                if (combat != null && StrokeRules.UsesStagedDamage(skill))
                 {
                     GestureCombatActionHandler.StagedSkillAnimationExecution stagedExecution =
                         combat.BeginStagedSkillAnimation(skillId, singleResult);
@@ -130,6 +163,7 @@ public class PlayerActionAnimationSequence : MonoBehaviour
             yield return new WaitForSeconds(retargetDelay);
         }
 
+        ResetSpeed();
         combat?.EndStroke();
         IsPlaying = false;
     }
@@ -189,19 +223,5 @@ public class PlayerActionAnimationSequence : MonoBehaviour
         playerAnimator.PlaySkillCastEffect(skill);
         actionDispatcher?.Dispatch(singleResult);
         yield break;
-    }
-
-    private static bool HasConfiguredAnimationStages(SkillDefinition skill)
-    {
-        if (skill == null || !skill.useMultipleAnimationStages || skill.animationStages == null || skill.animationStages.Count < 2)
-            return false;
-
-        for (int i = 0; i < skill.animationStages.Count; i++)
-        {
-            if (skill.animationStages[i] == null || string.IsNullOrEmpty(skill.animationStages[i].animationStateName))
-                return false;
-        }
-
-        return true;
     }
 }

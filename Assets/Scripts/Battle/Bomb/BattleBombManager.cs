@@ -207,6 +207,12 @@ public class BattleBombManager : MonoBehaviour
         OnBombDetonatedByTimer?.Invoke(bomb.pointId);
     }
 
+    /// <summary>打破韌性時 bombCount 顆炸彈反打 target 的傷害（實際結算和預覽共用）</summary>
+    public DamageRequest PoiseBreakDamage(int bombCount, CombatActor target)
+    {
+        return new DamageRequest(null, target, bombCount * damagePerBombOnPoiseBreak);
+    }
+
     public void ConsumeAllBombsForDamage(CombatActor targetEnemy)
     {
         if (activeBombs.Count == 0)
@@ -216,13 +222,13 @@ public class BattleBombManager : MonoBehaviour
         }
 
         int bombCount = activeBombs.Count;
-        int totalDamage = bombCount * damagePerBombOnPoiseBreak;
+        int totalDamage = PoiseBreakDamage(bombCount, targetEnemy).baseAmount;
 
         activeBombs.Clear();
 
         if (targetEnemy != null)
         {
-            int actualDamage = DamageCalculator.Deal(new DamageRequest(null, targetEnemy, totalDamage)).HpLoss;
+            int actualDamage = DamageCalculator.Deal(PoiseBreakDamage(bombCount, targetEnemy)).HpLoss;
             Debug.Log($"[炸彈] 敵人暈眩，消耗 {bombCount} 顆未爆炸彈，造成 {actualDamage} 傷害");
             CombatUI.Instance?.AppendBattleLog($"{targetEnemy.actorId} 暈眩，{bombCount} 顆未爆炸彈反打造成 {actualDamage} 傷害");
         }

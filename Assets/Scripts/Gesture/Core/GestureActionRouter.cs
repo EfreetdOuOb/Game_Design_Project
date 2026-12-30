@@ -17,6 +17,8 @@ public class GestureActionRouter : MonoBehaviour, IGestureActionHandler, IGestur
     [SerializeField, Range(0f, 1f)] private float leaningChance = 0.25f;
     [SerializeField] private List<string> shownSkills = new List<string>();
     public bool enableDebugLogs = false;
+    [Tooltip("過中心重抽：手勢經過轉換點時，重抽還沒連到的技能格（舊規則，留著比較用）")]
+    [SerializeField] private bool _rerollOnTransform = false;
 
     public IReadOnlyList<string> ShownSkills => shownSkills;
     
@@ -128,16 +130,29 @@ public bool IsSlotLocked(int slotIndex) => lockedSlots.Contains(slotIndex);
                 onSkill?.Invoke();
                 break;
             case PointFunction.Transform:
-                
-                RerollShownSkills();
+                if (_rerollOnTransform)
+                    RerollShownSkills();
                 onTransform?.Invoke();
                 break;
 
         }
     }
 
+    /// <summary>花充能重抽：整盤換掉</summary>
+    public void RerollAll()
+    {
+        UnlockAllSlots();
+        RerollShownSkills();
+    }
+
     public void OnTransformActivated(GestureResult previewResult)
     {
+        if (!_rerollOnTransform)
+        {
+            onTransform?.Invoke();
+            return;
+        }
+
         if (previewResult.transformPointIndex > 0)
         {
             foreach (var snap in previewResult.pointSnapshots)

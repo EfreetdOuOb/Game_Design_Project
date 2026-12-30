@@ -1,0 +1,231 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+public sealed class EnemyForecast
+{
+    public CombatActor enemy;
+    public int hpLoss;
+    public int poiseLoss;
+}
+
+public sealed class StrokeForecastResult
+{
+    public int shieldGain;
+    public readonly List<EnemyForecast> enemies = new List<EnemyForecast>();
+}
+
+/// <summary>
+/// 「這一筆放開後會怎樣」：讓真的技能打在影子角色身上，再讀結果，所以新增技能不用另外寫預覽公式。
+/// 影子是停用的物件（Awake、Start 不會跑，沒有跳字、聲音、回合訂閱），重複使用。
+/// </summary>
+public sealed class StrokeForecast
+{
+    private sealed class Shadow
+    {
+        public CombatActor actor;
+        public EnemyPoise poise;
+        /// <summary>打破韌性時，場上的炸彈會不會反打在這隻身上</summary>
+        public bool bombBridge;
+    }
+
+    private Shadow selfShadow;
+    private readonly List<Shadow> pool = new List<Shadow>();
+    private readonly List<CombatActor> realEnemies = new List<CombatActor>();
+    private readonly List<CombatActor> aliveShadows = new List<CombatActor>();
+    private int enemyCount;
+    private int bombsLeft;
+
+    public StrokeForecastResult Compute(
+        GestureCombatActionHandler combat, GestureResult gesture, float multiplier, ISkillSlotProvider skills)
+    {
+        StrokeForecastResult forecast = new StrokeForecastResult();
+        if (combat == null || combat.self == null || gesture == null)
+            return forecast;
+
+        // 影子身上的結算會走一樣的程式，戰報和 Console 紀錄要先關掉
+        bool logEnabled = Debug.unityLogger.logEnabled;
+        Debug.unityLogger.logEnabled = false;
+        CombatUI.Muted = true;
+        StrokeContext stroke = null;
+        try
+        {
+            if (selfShadow == null || selfShadow.actor == null)
+                selfShadow = CreateShadow("ForecastPlayer", false);
+            CombatActor self = selfShadow.actor;
+            self.CopyStateFrom(combat.self);
+
+            CombatTargetQuery.CollectAliveEnemies(realEnemies);
+            enemyCount = realEnemies.Count;
+            CombatActor target = null;
+            for (int i = 0; i < enemyCount; i++)
+            {
+                Shadow shadow = EnemyShadow(i);
+                shadow.actor.CopyStateFrom(realEnemies[i]);
+                EnemyPoise poise = CombatTargetQuery.FindPoise(realEnemies[i]);
+                if (poise != null)
+                    shadow.poise.CopyStateFrom(poise);
+                BombPoiseBridge bridge = realEnemies[i].GetComponent<BombPoiseBridge>();
+                shadow.bombBridge = bridge != null && bridge.enabled;
+
+                if (realEnemies[i] == combat.CurrentTarget)
+                    target = shadow.actor;
+            }
+
+            bombsLeft = BattleBombManager.Instance != null ? BattleBombManager.Instance.ActiveBombCount : 0;
+            stroke = new StrokeContext(self, multiplier);
+            Run(combat, gesture, skills, self, target, stroke);
+
+            forecast.shieldGain = self.shield - combat.self.shield;
+            for (int i = 0; i < enemyCount; i++)
+            {
+                EnemyPoise poise = CombatTargetQuery.FindPoise(realEnemies[i]);
+                forecast.enemies.Add(new EnemyForecast
+                {
+                    enemy = realEnemies[i],
+                    hpLoss = realEnemies[i].currentHp - pool[i].actor.currentHp,
+                    poiseLoss = poise != null ? poise.CurrentPoise - pool[i].poise.CurrentPoise : 0
+                });
+            }
+        }
+        finally
+        {
+            stroke?.End();
+            CombatUI.Muted = false;
+            Debug.unityLogger.logEnabled = logEnabled;
+        }
+
+        return forecast;
+    }
+
+    // 順序和 PlayerActionAnimationSequence.Play 一樣：逐點結算，目標倒下就換下一隻，全倒就停
+    private void Run(
+        GestureCombatActionHandler combat, GestureResult gesture, ISkillSlotProvider skills,
+        CombatActor self, CombatActor target, StrokeContext stroke)
+    {
+        if (!CombatTargetQuery.IsAlive(target))
+            target = FirstAlive();
+
+        int pendingPoise = combat.PendingAttackPoints;
+        for (int i = 0; i < gesture.pointSnapshots.Count; i++)
+        {
+            GesturePointSnapshot snap = gesture.pointSnapshots[i];
+            if (snap.finalFunction == PointFunction.Transform)
+            {
+                stroke.EnterCenter();
+                continue;
+            }
+
+            if (snap.finalFunction == PointFunction.Attack)
+            {
+                StrokeRules.Attack(self, target, 1);
+                StrokeRules.AccumulatePoise(target, 1, combat.AttackPointsPerPoiseDamage, ref pendingPoise);
+            }
+            else if (snap.finalFunction == PointFunction.Defense)
+            {
+                CombatActionResolver.Defend(self, 1);
+            }
+            else if (snap.finalFunction == PointFunction.Skill)
+            {
+                RunSkill(snap, gesture, skills, self, target, stroke);
+            }
+            else
+            {
+                continue;
+            }
+
+            if (CombatTargetQuery.IsAlive(target))
+                continue;
+
+            target = FirstAlive();
+            if (target == null)
+                break;
+        }
+    }
+
+    private void RunSkill(
+        GesturePointSnapshot snap, GestureResult gesture, ISkillSlotProvider skills,
+        CombatActor self, CombatActor target, StrokeContext stroke)
+    {
+        if (skills == null || !skills.TryGetSkillIdForPoint(snap.pointId, out string skillId))
+            return;
+
+        SkillDefinition skill = CombatCatalog.FindSkill(skillId);
+        if (skill == null)
+            return;
+
+        aliveShadows.Clear();
+        for (int i = 0; i < enemyCount; i++)
+        {
+            if (CombatTargetQuery.IsAlive(pool[i].actor))
+                aliveShadows.Add(pool[i].actor);
+        }
+
+        SkillExecutionContext context = StrokeRules.SkillContext(
+            skillId, self, target, gesture, new SkillExecutionReport(), aliveShadows, stroke);
+
+        if (StrokeRules.UsesStagedDamage(skill))
+        {
+            DamageSkillDefinition damageSkill = (DamageSkillDefinition)skill;
+            DamageSkillDefinition.AnimationExecution execution = damageSkill.BeginAnimationExecution(context);
+            for (int i = 0; i < skill.animationStages.Count; i++)
+            {
+                if (skill.animationStages[i].dealDamageAtEnd)
+                    damageSkill.ExecuteAnimationDamageHit(execution);
+            }
+
+            damageSkill.CompleteAnimationExecution(execution);
+        }
+        else
+        {
+            skill.Execute(context);
+        }
+    }
+
+    private CombatActor FirstAlive()
+    {
+        for (int i = 0; i < enemyCount; i++)
+        {
+            if (CombatTargetQuery.IsAlive(pool[i].actor))
+                return pool[i].actor;
+        }
+
+        return null;
+    }
+
+    private Shadow EnemyShadow(int index)
+    {
+        while (pool.Count <= index)
+            pool.Add(CreateShadow("ForecastEnemy" + pool.Count, true));
+
+        // 換場景後舊的影子會被銷毀
+        if (pool[index].actor == null)
+            pool[index] = CreateShadow("ForecastEnemy" + index, true);
+
+        return pool[index];
+    }
+
+    private Shadow CreateShadow(string name, bool enemy)
+    {
+        GameObject go = new GameObject(name) { hideFlags = HideFlags.HideInHierarchy | HideFlags.DontSave };
+        go.SetActive(false); // 先停用再加元件，Awake 才不會跑
+
+        Shadow shadow = new Shadow { actor = go.AddComponent<CombatActor>() };
+        if (enemy)
+        {
+            shadow.poise = go.AddComponent<EnemyPoise>();
+            shadow.poise.OnPoiseBroken += () => ConsumeBombs(shadow);
+        }
+
+        return shadow;
+    }
+
+    // 對應 BombPoiseBridge：打破韌性時，未爆的炸彈反打敵人，不消耗真的炸彈
+    private void ConsumeBombs(Shadow shadow)
+    {
+        if (!shadow.bombBridge || bombsLeft <= 0 || BattleBombManager.Instance == null)
+            return;
+
+        DamageCalculator.Deal(BattleBombManager.Instance.PoiseBreakDamage(bombsLeft, shadow.actor));
+        bombsLeft = 0;
+    }
+}
