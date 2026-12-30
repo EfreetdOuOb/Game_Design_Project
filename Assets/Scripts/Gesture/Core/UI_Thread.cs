@@ -3,6 +3,7 @@ using System.Collections;
 using System;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerEnterHandler, IEndDragHandler, IPointerUpHandler
@@ -17,6 +18,10 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
     public Canvas canvas;
     public RectTransform fingerLine;
     public RectTransform jointPrefab;
+
+    [Header("回合開始的準備時間")]
+    [Tooltip("換玩家畫時，先鎖幾秒才能畫（讓玩家看清楚法陣，避免誤觸）。0 = 只要求先提筆／放開滑鼠")]
+    [SerializeField, Min(0f)] private float _prepareSeconds = 1f;
 
     [Header("Debug Colors")]
     [Range(0f, 1f)]
@@ -48,6 +53,9 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
     private bool hasDraggedThisGesture = false;
     private bool isPlayingActionAnimations = false;
     private bool subscribedToTurnManager;
+    private bool isPreparing;
+    private float prepareEndTime;
+    private GameObject prepareHint;
 
     /// <summary>連到一個點（這一筆的第幾個點、點的功能），給音效之類的表現用</summary>
     public static event Action<int, PointFunction> PointConnected;
@@ -88,6 +96,17 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
     private void OnEnable()
     {
         SubscribeToTurnManager();
+
+        // 開戰時回合事件比戰鬥畫面打開得早，這裡收不到，所以打開時自己補一次
+        if (TurnManager.Instance == null || TurnManager.Instance.CurrentPhase == TurnPhase.PlayerTurn)
+            BeginPrepare();
+    }
+
+    private void Update()
+    {
+        // 時間到了還要等筆提起、滑鼠放開，壓著不放的那一下永遠不會變成線
+        if (isPreparing && Time.unscaledTime >= prepareEndTime && !IsPointerHeld())
+            EndPrepare();
     }
 
     private void Start()
@@ -119,16 +138,73 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
     {
         UnsubscribeFromTurnManager();
         isPlayingActionAnimations = false;   // 物件關閉時協程會中斷，旗標沒清掉的話下次就不能畫了
+        EndPrepare();
     }
 
     private void HandlePlayerTurnStart()
     {
         SetInputLocked(false);
+        BeginPrepare();
     }
 
     private void HandleEnemyTurnStart()
     {
         SetInputLocked(true);
+        EndPrepare();
+    }
+
+    private void BeginPrepare()
+    {
+        isPreparing = true;
+        prepareEndTime = Time.unscaledTime + _prepareSeconds;
+
+        if (prepareHint == null)
+            prepareHint = CreatePrepareHint();
+        prepareHint.SetActive(true);
+        prepareHint.transform.SetAsLastSibling();
+    }
+
+    private void EndPrepare()
+    {
+        isPreparing = false;
+        if (prepareHint != null)
+            prepareHint.SetActive(false);
+    }
+
+    private static bool IsPointerHeld()
+    {
+        return (Pen.current != null && Pen.current.tip.isPressed)
+            || (Mouse.current != null && Mouse.current.leftButton.isPressed)
+            || (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.isPressed);
+    }
+
+    // 法陣中央的「準備」牌子：跟懸浮說明框同一種底框，不接收游標，下面點位的說明照樣看得到
+    private GameObject CreatePrepareHint()
+    {
+        GameObject box = new GameObject("PrepareHint", typeof(RectTransform), typeof(UiPanelFrame));
+        box.layer = gameObject.layer;
+        RectTransform boxRect = (RectTransform)box.transform;
+        boxRect.SetParent(transform, false);
+        boxRect.sizeDelta = new Vector2(240f, 110f);
+        box.GetComponent<UiPanelFrame>().raycastTarget = false;
+
+        GameObject label = new GameObject("Text", typeof(RectTransform), typeof(Text));
+        label.layer = gameObject.layer;
+        RectTransform labelRect = (RectTransform)label.transform;
+        labelRect.SetParent(boxRect, false);
+        labelRect.anchorMin = Vector2.zero;
+        labelRect.anchorMax = Vector2.one;
+        labelRect.offsetMin = Vector2.zero;
+        labelRect.offsetMax = Vector2.zero;
+
+        Text text = label.GetComponent<Text>();
+        text.text = "準備";
+        text.font = UiFonts.Bold;
+        text.fontSize = 56;
+        text.color = TooltipContent.TitleColor;
+        text.alignment = TextAnchor.MiddleCenter;
+        text.raycastTarget = false;
+        return box;
     }
 
     public void SetInputLocked(bool locked)
@@ -393,7 +469,7 @@ private Color GetBaseColorForFunction(PointFunction func)
 
     public void OnPointerDown(PointerEventData eventData)
     {
-        if (IsInputLocked || isPlayingActionAnimations)
+        if (IsInputLocked || isPlayingActionAnimations || isPreparing)
             return;
 
         if(eventData.pointerEnter != null && eventData.pointerEnter.GetComponent<sta>() != null)
@@ -416,16 +492,14 @@ private Color GetBaseColorForFunction(PointFunction func)
     }
     public void OnDrag(PointerEventData eventData)
     {
-        if (IsInputLocked)
+        // start 是空的：這一下不是從點位按下去的（或是準備時間裡按的），拖到點位上也不算
+        if (IsInputLocked || start == null)
             return;
 
-        if (start != null)
-        {
-            isPress = true;
-            hasDraggedThisGesture = true;
-            touchPos = eventData.position;
-            DispatchTransformActivatedIfNeeded();
-        }
+        isPress = true;
+        hasDraggedThisGesture = true;
+        touchPos = eventData.position;
+        DispatchTransformActivatedIfNeeded();
         if (isPress && CanPreviewFingerLine())
         {
             fingerLine.gameObject.SetActive(true);

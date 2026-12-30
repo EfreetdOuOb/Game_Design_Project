@@ -3528,7 +3528,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.EventSystems.EventSystem
   m_FirstSelected: {fileID: 0}
   m_sendNavigationEvents: 1
-  m_DragThreshold: 10
+  m_DragThreshold: 25
 --- !u!4 &267178568
 Transform:
   m_ObjectHideFlags: 0
@@ -24500,6 +24500,7 @@ MonoBehaviour:
   canvas: {fileID: 732069549}
   fingerLine: {fileID: 973800068}
   jointPrefab: {fileID: 1179633876}
+  _prepareSeconds: 1
   lockedOverlayStrength: 0.55
   useDebugColors: 1
   idleColor: {r: 1, g: 1, b: 1, a: 1}
