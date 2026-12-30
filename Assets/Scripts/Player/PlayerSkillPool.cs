@@ -34,6 +34,8 @@ public class PlayerSkillPool : MonoBehaviour
     public IReadOnlyList<SkillDefinition> Lineup => lineup;
     public int LineupLimit => lineupLimit;
 
+    public IReadOnlyList<SkillDefinition> StartingSkills => startingSkills;
+
     public event Action<SkillDefinition> OnSkillAdded;
     /// <summary>上場名單或上限改變</summary>
     public event Action OnLineupChanged;
@@ -76,6 +78,20 @@ public class PlayerSkillPool : MonoBehaviour
                 owned.Add(startingSkills[i]);
         }
 
+        FillLineup();
+        unseen.Clear();
+        OnLineupChanged?.Invoke();
+        OnUnseenChanged?.Invoke();
+    }
+
+    /// <summary>測試入口用：擁有和上場整批換成這些技能。</summary>
+    public void ReplaceForTest(IReadOnlyList<SkillDefinition> skills)
+    {
+        owned.Clear();
+        picked.Clear();
+        lineup.Clear();
+        owned.AddRange(skills);
+        lineupLimit = Mathf.Max(DefaultLineupLimit, skills.Count);
         FillLineup();
         unseen.Clear();
         OnLineupChanged?.Invoke();

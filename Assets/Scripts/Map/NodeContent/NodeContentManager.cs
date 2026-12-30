@@ -120,6 +120,30 @@ public class NodeContentManager : MonoBehaviour
             return;
         }
 
+        SpawnBattle(encounter);
+    }
+
+    /// <summary>測試入口用：不經過地圖節點直接開打，玩家回到滿血。回傳生出來的敵人。</summary>
+    public List<CombatActor> StartTestBattle(BattleEncounterDefinition encounter)
+    {
+        // 中途換場時舊敵人要到這一格結束才真的銷毀，先停用才不會被當成目標
+        foreach (GameObject spawned in _spawnedObjects)
+        {
+            if (spawned != null)
+                spawned.SetActive(false);
+        }
+
+        _playerGestureHandler?.ClearTarget();
+        ResetPlayerForNewRun();
+        List<CombatActor> actors = new();
+        foreach (EnemyDead enemy in SpawnBattle(encounter))
+            actors.Add(enemy.GetComponent<CombatActor>());
+
+        return actors;
+    }
+
+    private List<EnemyDead> SpawnBattle(BattleEncounterDefinition encounter)
+    {
         List<EnemyDead> spawnedEnemies = new();
 
         // 站位由 BattleFormation 排：第一隻上場，其他的在後面等
@@ -158,6 +182,7 @@ public class NodeContentManager : MonoBehaviour
 
         _battleEncounterActive = true;
         _battleController.StartBattleWithEnemies(spawnedEnemies, _playerActor);
+        return spawnedEnemies;
     }
 
     /// <summary>目前的節點是不是菁英戰</summary>

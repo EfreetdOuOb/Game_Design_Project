@@ -21,6 +21,9 @@ public class BattleController : MonoBehaviour
     private bool _isRunningEnemyTurn = false;
     private EnemyCombatAI _frontAtTurnStart;
 
+    /// <summary>分出勝負（true = 贏），在切到勝利／失敗畫面之前</summary>
+    public event System.Action<bool> OnBattleEnded;
+
     private void OnEnable()
     {
         if (_turnManager != null)
@@ -108,6 +111,7 @@ public class BattleController : MonoBehaviour
         }
 
         CombatUI.Instance?.AppendBattleLog("玩家陣亡");
+        OnBattleEnded?.Invoke(false);
         GameFlowController.Instance?.EnterDefeat();
     }
 
@@ -190,6 +194,7 @@ public class BattleController : MonoBehaviour
 
         _turnManager.IsBattleLocked = true;
 
+        OnBattleEnded?.Invoke(true);
         GameFlowController.Instance.EnterVictory();
     }
 }

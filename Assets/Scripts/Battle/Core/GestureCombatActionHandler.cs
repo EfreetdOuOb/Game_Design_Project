@@ -33,6 +33,9 @@ public class GestureCombatActionHandler : MonoBehaviour, IGestureActionHandler
     /// <summary>每累計幾個攻擊點削 1 點敵人韌性（說明文字用）</summary>
     public int AttackPointsPerPoiseDamage => Mathf.Max(1, attackPointsPerPoiseDamage);
 
+    /// <summary>實際放了一次技能（預覽不算），給測試紀錄用</summary>
+    public event System.Action<SkillDefinition> OnSkillUsed;
+
     private ISkillSlotProvider skillSlotProvider;
     private int currentTurnAttackPointCount = 0;
     private StrokeContext activeStroke;
@@ -306,6 +309,7 @@ public class GestureCombatActionHandler : MonoBehaviour, IGestureActionHandler
         if (skill == null)
             return null;
 
+        OnSkillUsed?.Invoke(skill);
         SkillExecutionReport report = new SkillExecutionReport();
         SkillExecutionContext context = CreateSkillExecutionContext(skillId, result, report);
         return new StagedSkillAnimationExecution
@@ -368,6 +372,7 @@ public class GestureCombatActionHandler : MonoBehaviour, IGestureActionHandler
         }
 
         SkillExecutionContext context = CreateSkillExecutionContext(skillId, result, report);
+        OnSkillUsed?.Invoke(skill);
         skill.Execute(context);
         return report;
     }

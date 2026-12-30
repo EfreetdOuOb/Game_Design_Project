@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -25,6 +26,8 @@ public class GameFlowController : MonoBehaviour
     public GamePhase CurrentPhase { get; private set; } = GamePhase.Map;
 
     private bool currentNodeIsBoss;
+    // 測試入口開的戰鬥：打完直接回地圖，不給獎勵、不推進地圖
+    private bool testBattle;
 
     [Header("Scene Roots")]
     [SerializeField] private GameObject _mapRoot;
@@ -83,6 +86,8 @@ public class GameFlowController : MonoBehaviour
             return;
         }
 
+        BattleTestSession.Abort();
+        testBattle = false;
         currentNodeIsBoss = nodeData.mapNodeType == MapNodeType.Boss;
         _nodeContentManager.EnterNode(nodeData);
 
@@ -90,6 +95,24 @@ public class GameFlowController : MonoBehaviour
         {
             EnterBattle();
         }
+    }
+
+    public List<CombatActor> StartTestBattle(BattleEncounterDefinition encounter)
+    {
+        testBattle = true;
+        currentNodeIsBoss = false;
+        _mapController?.CloseMap();
+        List<CombatActor> enemies = _nodeContentManager.StartTestBattle(encounter);
+        EnterBattle();
+        return enemies;
+    }
+
+    // 落敗時這一格還在處理玩家死亡事件，下一格才把玩家救回來
+    private IEnumerator LeaveLostTestBattle()
+    {
+        yield return null;
+        _nodeContentManager.ResetPlayerForNewRun();
+        ReturnToMap();
     }
 
     public void EnterBattle()
@@ -100,6 +123,13 @@ public class GameFlowController : MonoBehaviour
 
     public void EnterVictory()
     {
+        if (testBattle)
+        {
+            testBattle = false;
+            ReturnToMap();
+            return;
+        }
+
         if (_nodeContentManager != null && _nodeContentManager.TryGetCurrentBossVictoryLines(out List<DialogueLine> bossVictoryLines))
         {
             EnterBossVictory(bossVictoryLines);
@@ -152,6 +182,13 @@ public class GameFlowController : MonoBehaviour
 
     public void EnterDefeat()
     {
+        if (testBattle)
+        {
+            testBattle = false;
+            StartCoroutine(LeaveLostTestBattle());
+            return;
+        }
+
         _nodeContentManager?.ClearCurrentContent();
         SetActiveRoots(map: false, battle: false, victory: false, defeat: true);
         SetPhase(GamePhase.Defeat);
@@ -182,6 +219,8 @@ public class GameFlowController : MonoBehaviour
 
     public void RestartRun()
     {
+        BattleTestSession.Abort();
+        testBattle = false;
         RunRestarting?.Invoke();
         TutorialUIControl.Instance?.ResetForNewRun();
 
