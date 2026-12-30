@@ -85,6 +85,14 @@ public class ChargeBarUI : MonoBehaviour
         });
     }
 
+    /// <summary>選角落時整排藏起來</summary>
+    public void SetVisible(bool visible)
+    {
+        reroll?.gameObject.SetActive(visible);
+        meter?.gameObject.SetActive(visible);
+        boost?.gameObject.SetActive(visible);
+    }
+
     private void Update()
     {
         if (charge == null)

@@ -39,8 +39,9 @@ public class ModeSwitchImageController : MonoBehaviour
     private HashSet<int> usedAttackPoints = new HashSet<int>();  // 已使用过的攻击点位（需要固定）
     private List<int> previousPointIds = new List<int>();  // 上一帧的点位列表（用于历史追踪）
     private bool isDefenseMode = false;  // 当前是否为防御模式
-    private readonly Text[] skillNameLabels = new Text[4];  // 沒有圖示的技能，用文字顯示名稱
-    private readonly Image[] emptyShades = new Image[4];    // 沒有技能的格子蓋一層暗色
+    private readonly Dictionary<Image, Text> skillNameLabels = new Dictionary<Image, Text>();  // 沒有圖示的技能，用文字顯示名稱
+    private readonly Dictionary<Image, Image> emptyShades = new Dictionary<Image, Image>();    // 沒有技能的格子蓋一層暗色
+    private Vector2[] cornerSizes;   // 角落原本的大小；變成技能槽時縮成跟技能點一樣
     
     #endregion
 
@@ -49,8 +50,14 @@ public class ModeSwitchImageController : MonoBehaviour
     private void Start()
     {
         初始化检查();
+        cornerSizes = new Vector2[attackDefenseImages.Length];
+        for (int i = 0; i < cornerSizes.Length; i++)
+            cornerSizes[i] = attackDefenseImages[i] != null ? attackDefenseImages[i].rectTransform.sizeDelta : Vector2.zero;
+
         初始化UI();
         订阅事件();
+        if (GesturePointRegistry.Instance != null)
+            GesturePointRegistry.Instance.OnSkillSlotsChanged += 套用角落外观;
 
         // 每個攻擊／防禦點旁標出實際數值（預設版本，沒有就自動掛上）
         if (GetComponent<GesturePointValueLabels>() == null)
@@ -64,6 +71,8 @@ public class ModeSwitchImageController : MonoBehaviour
     private void OnDestroy()
     {
         取消订阅事件();
+        if (GesturePointRegistry.Instance != null)
+            GesturePointRegistry.Instance.OnSkillSlotsChanged -= 套用角落外观;
     }
 
     private void Update()
@@ -172,7 +181,7 @@ public class ModeSwitchImageController : MonoBehaviour
 
     /// <summary>
     /// 实时更新技能显示
-    /// 从 GestureActionRouter 获取点5-8的技能信息
+    /// 每个技能槽（点5-8，以及变成技能的角落）显示 GestureActionRouter 抽到的技能
     /// </summary>
     private void 更新技能显示()
     {
@@ -181,39 +190,74 @@ public class ModeSwitchImageController : MonoBehaviour
 
         // 从 GestureActionRouter 获取技能列表
         var 技能列表 = gestureRouter.ShownSkills;
-        
+
         if (技能列表 == null || 技能列表.Count == 0) return;
 
-        // 更新点5-8的Image显示
-        for (int i = 0; i < skillImages.Length && i < 技能列表.Count; i++)
+        for (int i = 0; i < 技能列表.Count; i++)
         {
-            if (skillImages[i] == null) continue;
+            Image image = 技能槽图片(i);
+            if (image == null) continue;
 
             // 圖片與名稱都直接取自技能資產，新增技能不用在這裡登記
             SkillDefinition 技能 = CombatCatalog.FindSkill(技能列表[i]);
-            skillImages[i].sprite = 技能 != null ? 技能.icon : null;
-            显示技能名称(i, 技能 != null && 技能.icon == null ? 技能.displayName : null);
-            显示空格(i, 技能 == null);
+            image.sprite = 技能 != null ? 技能.icon : null;
+            显示技能名称(image, 技能 != null && 技能.icon == null ? 技能.displayName : null);
+            显示空格(image, 技能 == null);
         }
+    }
+
+    private Image 技能槽图片(int slot)
+    {
+        if (slot < skillImages.Length)
+            return skillImages[slot];
+
+        GesturePointRegistry registry = GesturePointRegistry.Instance;
+        int point = registry != null ? registry.PointOfSlot(slot) : -1;
+        return point >= ATTACK_POINT_START && point <= ATTACK_POINT_END ? attackDefenseImages[point - ATTACK_POINT_START] : null;
+    }
+
+    private static bool 是技能槽(int 点位)
+    {
+        return GesturePointRegistry.Instance != null && GesturePointRegistry.Instance.SlotOfPoint(点位) >= 0;
+    }
+
+    // 角落变成技能槽、或开新的一局改回攻击
+    private void 套用角落外观()
+    {
+        for (int i = 0; i < attackDefenseImages.Length; i++)
+        {
+            Image image = attackDefenseImages[i];
+            if (image == null) continue;
+
+            bool skill = 是技能槽(ATTACK_POINT_START + i);
+            image.rectTransform.sizeDelta = skill && skillImages[0] != null ? skillImages[0].rectTransform.sizeDelta : cornerSizes[i];
+            if (skill) continue;
+
+            image.canvasRenderer.SetAlpha(1f);
+            显示技能名称(image, null);
+            显示空格(image, false);
+            刷新单个Image(image, ATTACK_POINT_START + i);
+        }
+
+        更新技能显示();
     }
 
     /// <summary>
     /// 技能還沒有圖示時，點位上改顯示技能名稱（空的 Image 會變成白色方塊，所以把圖隱藏、只留文字）。
     /// 圖片仍保留原本的射線偵測，手勢照樣連得到。skillName 傳 null = 有圖，正常顯示。
     /// </summary>
-    private void 显示技能名称(int index, string skillName)
+    private void 显示技能名称(Image image, string skillName)
     {
         bool showName = !string.IsNullOrEmpty(skillName);
-        skillImages[index].canvasRenderer.SetAlpha(skillImages[index].sprite != null ? 1f : 0f);
+        image.canvasRenderer.SetAlpha(image.sprite != null ? 1f : 0f);
 
-        if (skillNameLabels[index] == null)
+        if (!skillNameLabels.TryGetValue(image, out Text label))
         {
             if (!showName)
                 return;
-            skillNameLabels[index] = 建立技能名称文字(skillImages[index]);
+            label = skillNameLabels[image] = 建立技能名称文字(image);
         }
 
-        Text label = skillNameLabels[index];
         if (label.enabled != showName)
             label.enabled = showName;
         if (showName && label.text != skillName)
@@ -221,28 +265,28 @@ public class ModeSwitchImageController : MonoBehaviour
     }
 
     // 沒有技能的格子：變暗，手勢那邊也連不上
-    private void 显示空格(int index, bool empty)
+    private void 显示空格(Image image, bool empty)
     {
-        if (emptyShades[index] == null)
+        if (!emptyShades.TryGetValue(image, out Image shade))
         {
             if (!empty)
                 return;
 
             GameObject go = new GameObject("EmptyShade", typeof(RectTransform), typeof(Image));
-            go.layer = skillImages[index].gameObject.layer;
+            go.layer = image.gameObject.layer;
             RectTransform rect = (RectTransform)go.transform;
-            rect.SetParent(skillImages[index].transform.parent, false);
-            rect.position = skillImages[index].rectTransform.position;
-            rect.sizeDelta = skillImages[index].rectTransform.rect.size;
-            Image shade = go.GetComponent<Image>();
+            rect.SetParent(image.transform.parent, false);
+            rect.position = image.rectTransform.position;
+            rect.sizeDelta = image.rectTransform.rect.size;
+            shade = go.GetComponent<Image>();
             shade.sprite = CombatUiSprites.Disc;
             shade.color = new Color(0.04f, 0.03f, 0.08f, 0.75f);
             shade.raycastTarget = false;
-            emptyShades[index] = shade;
+            emptyShades[image] = shade;
         }
 
-        if (emptyShades[index].enabled != empty)
-            emptyShades[index].enabled = empty;
+        if (shade.enabled != empty)
+            shade.enabled = empty;
     }
 
     private static Text 建立技能名称文字(Image image)
@@ -306,6 +350,7 @@ public class ModeSwitchImageController : MonoBehaviour
             if (attackDefenseImages[i] == null) continue;
 
             int 点位 = ATTACK_POINT_START + i;
+            if (是技能槽(点位)) continue;
             刷新单个Image(attackDefenseImages[i], 点位);
         }
     }
@@ -323,7 +368,7 @@ public class ModeSwitchImageController : MonoBehaviour
             int 点位 = ATTACK_POINT_START + i;
             
             // 跳过已使用的点位（保持锁定）
-            if (点位已使用(点位))
+            if (点位已使用(点位) || 是技能槽(点位))
             {
                 continue;
             }

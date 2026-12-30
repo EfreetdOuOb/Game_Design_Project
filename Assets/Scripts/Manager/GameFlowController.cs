@@ -40,6 +40,10 @@ public class GameFlowController : MonoBehaviour
     [SerializeField] private BossVictoryFlowController _bossVictoryFlowController;
     [Tooltip("一般戰鬥勝利後的技能獎勵畫面（Boss 戰不會出現）")]
     [SerializeField] private SkillRewardPanelUI _skillRewardPanel;
+    [Tooltip("選一個角落變成技能槽（第一隻菁英打贏後）")]
+    [SerializeField] private CornerPickPanelUI _cornerPickPanel;
+
+    private bool eliteCornerGiven;
 
     private void Awake()
     {
@@ -106,12 +110,37 @@ public class GameFlowController : MonoBehaviour
         if (_nodeContentManager != null && _nodeContentManager.IsCurrentNodeElite)
             _nodeContentManager.GrantEliteRelicReward();
 
-        // 有技能可以選就開全螢幕的獎勵畫面，技能都拿完了才顯示一般的勝利卡片
+        // 第一隻菁英先選角落再選技能：上場先變多，新技能就有機會直接上場
+        if (!eliteCornerGiven && _nodeContentManager != null && _nodeContentManager.IsCurrentNodeElite)
+        {
+            eliteCornerGiven = true;
+            SetActiveRoots(map: false, battle: false, victory: false, defeat: false);
+            SetPhase(GamePhase.Victory);
+            if (PickSkillCorner(ShowVictoryReward))
+                return;
+        }
+
+        ShowVictoryReward();
+    }
+
+    /// <summary>
+    /// 讓玩家選一個角落變成技能槽，選完呼叫 done。技能槽已經滿了就回傳 false，done 不會被呼叫。
+    /// 菁英獎勵和之後的必經事件（工作單 07）都走這裡。
+    /// </summary>
+    public bool PickSkillCorner(Action done)
+    {
+        return _cornerPickPanel != null && _cornerPickPanel.TryOpen(done);
+    }
+
+    // 有技能可以選就開全螢幕的獎勵畫面，技能都拿完了才顯示一般的勝利卡片
+    private void ShowVictoryReward()
+    {
         BattleEncounterDefinition encounter = _nodeContentManager != null ? _nodeContentManager.GetCurrentBattleEncounter() : null;
         bool rewardShown = _skillRewardPanel != null
             && _skillRewardPanel.TryOpen(encounter != null ? encounter.fixedSkillRewards : null);
         SetActiveRoots(map: false, battle: false, victory: !rewardShown, defeat: false);
-        SetPhase(GamePhase.Victory);
+        if (CurrentPhase != GamePhase.Victory)
+            SetPhase(GamePhase.Victory);
     }
 
     private void EnterBossVictory(List<DialogueLine> lines)
@@ -167,6 +196,9 @@ public class GameFlowController : MonoBehaviour
         PlayerCurrency.Instance?.ResetForNewRun();
         RelicManager.Instance?.ResetForNewRun();
         SkillUpgradeManager.Instance?.ResetForNewRun();
+        eliteCornerGiven = false;
+        _cornerPickPanel?.Close();
+        GesturePointRegistry.Instance?.ResetForNewRun();
         PlayerSkillPool.Instance?.ResetForNewRun();
         PlayerCharge.Instance?.ResetForNewRun();
         ReturnToMap();

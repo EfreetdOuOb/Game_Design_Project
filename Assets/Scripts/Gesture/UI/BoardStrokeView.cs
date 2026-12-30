@@ -27,6 +27,7 @@ public class BoardStrokeView : MonoBehaviour
 
     private class Plate
     {
+        public int pointId;
         public RectTransform root;
         public UiShape shape;
         public Text text;
@@ -40,7 +41,7 @@ public class BoardStrokeView : MonoBehaviour
     private RectTransform topLayer;
     private readonly List<UiShape> strokes = new List<UiShape>();
     private readonly List<UiShape> badges = new List<UiShape>();
-    private readonly Plate[] plates = new Plate[4];
+    private readonly Plate[] plates = new Plate[GesturePointRegistry.MaxSkillSlots];
     private int usedStrokes;
     private int drawnHash;
 
@@ -192,16 +193,29 @@ public class BoardStrokeView : MonoBehaviour
         var shown = router.ShownSkills;
         for (int i = 0; i < plates.Length; i++)
         {
-            RectTransform point = input.pointRegistry.GetPointTransformById(5 + i);
+            int pointId = input.pointRegistry.PointOfSlot(i);
+            RectTransform point = pointId > 0 ? input.pointRegistry.GetPointTransformById(pointId) : null;
+
+            // 這一格換了點（角落改回攻擊、或新的一局選了別的角落）：舊牌子丟掉
+            Plate plate = plates[i];
+            if (plate != null && plate.pointId != pointId)
+            {
+                plate.point.raycastPadding = Vector4.zero;
+                Destroy(plate.root.gameObject);
+                plate = plates[i] = null;
+            }
+
             if (point == null)
                 continue;
 
             SkillDefinition skill = shown != null && i < shown.Count ? CombatCatalog.FindSkill(shown[i]) : null;
             string label = skill != null ? skill.displayName : string.Empty;
 
-            Plate plate = plates[i];
             if (plate == null)
+            {
                 plate = plates[i] = CreatePlate(point);
+                plate.pointId = pointId;
+            }
 
             if (plate.shown == label)
                 continue;

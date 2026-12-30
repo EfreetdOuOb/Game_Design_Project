@@ -38,6 +38,8 @@ public class GestureActionRouter : MonoBehaviour, IGestureActionHandler, IGestur
     {
         // Start 在所有 Awake 之後執行，此時 TurnManager.Instance 已就緒
         SubscribeToTurnManager();
+        if (GesturePointRegistry.Instance != null)
+            GesturePointRegistry.Instance.OnSkillSlotsChanged += SyncSlotCount;
     }
 
     private void OnDisable()
@@ -53,6 +55,38 @@ public class GestureActionRouter : MonoBehaviour, IGestureActionHandler, IGestur
     private void OnDestroy()
     {
         UnsubscribeFromTurnManager();
+        if (GesturePointRegistry.Instance != null)
+            GesturePointRegistry.Instance.OnSkillSlotsChanged -= SyncSlotCount;
+    }
+
+    private static int SlotCount => GesturePointRegistry.Instance != null
+        ? GesturePointRegistry.Instance.SkillSlotCount
+        : GesturePointRegistry.BaseSkillSlots;
+
+    private static int SlotOfPoint(int pointId)
+    {
+        return GesturePointRegistry.Instance != null ? GesturePointRegistry.Instance.SlotOfPoint(pointId) : -1;
+    }
+
+    // 技能槽變多或改回來時，只補新的格子或拿掉多的，原本抽到的不動
+    private void SyncSlotCount()
+    {
+        if (shownSkills.Count > SlotCount)
+        {
+            shownSkills.RemoveRange(SlotCount, shownSkills.Count - SlotCount);
+            lockedSlots.RemoveWhere(slot => slot >= SlotCount);
+        }
+
+        if (skillPool == null)
+            skillPool = PlayerSkillPool.Instance;
+
+        HashSet<string> onBoard = new HashSet<string>(shownSkills);
+        while (shownSkills.Count < SlotCount)
+        {
+            string skillId = skillPool != null ? drawBag.Draw(skillPool.Lineup, onBoard) : null;
+            shownSkills.Add(skillId ?? string.Empty);
+            onBoard.Add(skillId);
+        }
     }
 
     private void SubscribeToTurnManager()
@@ -160,7 +194,7 @@ public bool IsSlotLocked(int slotIndex) => lockedSlots.Contains(slotIndex);
             {
                 if (snap.lockedBeforeTransform && snap.baseFunction == PointFunction.Skill)
                 {
-                    int slotIndex = snap.pointId - 5;
+                    int slotIndex = SlotOfPoint(snap.pointId);
                     LockSlot(slotIndex);
                 }
             }
@@ -196,8 +230,8 @@ public bool IsSlotLocked(int slotIndex) => lockedSlots.Contains(slotIndex);
 
     shownSkills.Clear();
 
-    // 先填 4 個空位（null 代表待抽）
-    for (int i = 0; i < 4; i++)
+    // 每個技能槽先留空位
+    for (int i = 0; i < SlotCount; i++)
         shownSkills.Add(string.Empty);
 
     // 把鎖定的技能放回原位
@@ -237,7 +271,7 @@ public bool IsSlotLocked(int slotIndex) => lockedSlots.Contains(slotIndex);
                 continue;
             }
 
-            int slotIndex = point.pointId - 5;
+            int slotIndex = SlotOfPoint(point.pointId);
             if (slotIndex < 0 || slotIndex >= shownSkills.Count)
             {
                 continue;
@@ -269,7 +303,7 @@ public bool IsSlotLocked(int slotIndex) => lockedSlots.Contains(slotIndex);
 
     public bool TryGetSkillIdForPoint(int pointId, out string skillId)
     {
-        int slotIndex = pointId - 5;
+        int slotIndex = SlotOfPoint(pointId);
         if (slotIndex < 0 || slotIndex >= shownSkills.Count)
         {
             skillId = string.Empty;

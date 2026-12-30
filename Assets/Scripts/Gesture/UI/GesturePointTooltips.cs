@@ -2,8 +2,8 @@ using UnityEngine;
 
 /// <summary>
 /// 法陣上每個點位的懸浮說明：
-///   點 1～4 → 目前是攻擊點還是防禦點（和 <see cref="GesturePointValueLabels"/> 一樣看現在放的是哪張圖）
-///   點 5～8 → 目前抽到的技能的詳細說明（自動由技能資產產生）
+///   角落（點 1～4，還沒變成技能槽的）→ 目前是攻擊點還是防禦點（和 <see cref="GesturePointValueLabels"/> 一樣看現在放的是哪張圖）
+///   技能槽（點 5～8 和變成技能的角落）→ 目前抽到的技能的詳細說明（自動由技能資產產生）
 ///   點 9    → 轉換點
 /// 如果這個點上有炸彈，會在最後補上炸彈的倒數與傷害。
 /// 掛在點位物件本身（不另外加圖形），手勢偵測才不會被影響；畫手勢（按住滑鼠）時說明也會顯示，停在點位上 0.35 秒就能看。
@@ -60,6 +60,14 @@ public class GesturePointTooltips : MonoBehaviour
         if (pointId == 9)
             return CombatTooltips.ForTransformPoint();
 
+        GesturePointRegistry registry = GesturePointRegistry.Instance;
+        int slot = registry != null ? registry.SlotOfPoint(pointId) : -1;
+        if (slot >= 0)
+        {
+            SkillDefinition skill = FindShownSkill(slot);
+            return skill != null ? CombatTooltips.ForSkill(skill, player) : null;
+        }
+
         if (pointId >= 1 && pointId <= 4)
         {
             UnityEngine.UI.Image image = controller != null && controller.attackDefenseImages != null
@@ -68,12 +76,6 @@ public class GesturePointTooltips : MonoBehaviour
 
             bool isDefense = image != null && image.sprite != null && image.sprite == controller.defenseSprite;
             return isDefense ? CombatTooltips.ForDefensePoint(player) : CombatTooltips.ForAttackPoint(player);
-        }
-
-        if (pointId >= 5 && pointId <= 8)
-        {
-            SkillDefinition skill = FindShownSkill(pointId - 5);
-            return skill != null ? CombatTooltips.ForSkill(skill, player) : null;
         }
 
         return null;

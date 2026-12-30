@@ -11,7 +11,6 @@ public class CombatUI : MonoBehaviour
     public CombatActor enemyActor;
 
     [Header("技能來源")]
-    public GestureActionRouter actionRouter;
 
     [Header("玩家 UI")]
     public Text playerHpText;
@@ -27,10 +26,6 @@ public class CombatUI : MonoBehaviour
     public Text enemyTempDefenseText;
 
     [Header("技能 UI")]
-    public Text skillSlot_Left;
-    public Text skillSlot_Right;
-    public Text skillSlot_Down;
-    public Text skillSlot_Up;
 
     [Header("戰鬥記錄")]
     public Text battleLogText;
@@ -73,7 +68,6 @@ public class CombatUI : MonoBehaviour
         RefreshActorUI(enemyActor,
             enemyHpText, enemyAttackText, enemyDefenseText, enemyTempDefenseText);
 
-        RefreshSkillUI();
         RefreshTurnUI();
         RefreshBattleLog();
     }
@@ -95,40 +89,6 @@ public class CombatUI : MonoBehaviour
             defenseText.text = $"防禦：{actor.EffectiveDefensePower}";
         if (tempDefenseText != null)
             tempDefenseText.text = $"護盾：{actor.shield}";
-    }
-
-    private void RefreshSkillUI()
-    {
-        if (actionRouter == null)
-        {
-            ClearSkillSlots();
-            return;
-        }
-
-        var skills = actionRouter.ShownSkills;
-        if (skills == null || skills.Count == 0)
-        {
-            ClearSkillSlots();
-            return;
-        }
-
-        // 分配技能到四个位置
-        if (skillSlot_Left != null)
-            skillSlot_Left.text = skills.Count > 0 ? skills[0] : "";
-        if (skillSlot_Right != null)
-            skillSlot_Right.text = skills.Count > 1 ? skills[1] : "";
-        if (skillSlot_Down != null)
-            skillSlot_Down.text = skills.Count > 2 ? skills[2] : "";
-        if (skillSlot_Up != null)
-            skillSlot_Up.text = skills.Count > 3 ? skills[3] : "";
-    }
-
-    private void ClearSkillSlots()
-    {
-        if (skillSlot_Left != null) skillSlot_Left.text = "";
-        if (skillSlot_Right != null) skillSlot_Right.text = "";
-        if (skillSlot_Down != null) skillSlot_Down.text = "";
-        if (skillSlot_Up != null) skillSlot_Up.text = "";
     }
 
     private void RefreshTurnUI()
