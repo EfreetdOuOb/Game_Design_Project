@@ -81,16 +81,49 @@ public class GestureCombatActionHandler : MonoBehaviour, IGestureActionHandler
     /// <summary>這回合累積、還沒換成削韌的攻擊點數</summary>
     public int PendingAttackPoints => currentTurnAttackPointCount;
 
-    public void BeginStroke()
+    // 蝕毒類技能要知道上回合走過哪些線段
+    private readonly System.Collections.Generic.HashSet<long> lastSegments = new System.Collections.Generic.HashSet<long>();
+    private readonly System.Collections.Generic.HashSet<long> turnSegments = new System.Collections.Generic.HashSet<long>();
+
+    public System.Collections.Generic.ICollection<long> LastTurnSegments => lastSegments;
+
+    /// <summary>埋雷放的炸彈，隨機挑一個沒有炸彈的點</summary>
+    private static void PlaceMine(int countdown)
+    {
+        BattleBombManager bombs = BattleBombManager.Instance;
+        GesturePointRegistry registry = GesturePointRegistry.Instance;
+        if (bombs == null || registry == null || !bombs.CanRegisterMoreBombs())
+            return;
+
+        System.Collections.Generic.List<int> free = new System.Collections.Generic.List<int>();
+        foreach (GesturePointRegistry.PointRule rule in registry.GetAllRules())
+        {
+            if (rule != null && rule.point != null && !bombs.HasBombAt(rule.pointId))
+                free.Add(rule.pointId);
+        }
+
+        if (free.Count > 0)
+            bombs.RegisterBomb(free[Random.Range(0, free.Count)], countdown);
+    }
+
+    public void BeginStroke(GestureResult stroke)
     {
         EndStroke();
-        activeStroke = new StrokeContext(self);
+        activeStroke = new StrokeContext(self) { LastSegments = lastSegments, MinePlacer = PlaceMine };
+        if (stroke == null)
+            return;
+
+        activeStroke.SetPath(stroke.pointSnapshots);
+        for (int i = 1; i < stroke.pointSnapshots.Count; i++)
+            turnSegments.Add(StrokeContext.Segment(stroke.pointSnapshots[i - 1].pointId, stroke.pointSnapshots[i].pointId));
     }
 
     /// <summary>準備結算這一筆的第 order 個點（從 1 開始，中心也算一個）</summary>
     public void BeginStrokePoint(int pointId, int order)
     {
-        activeStroke?.SetPointBonus(Light != null ? Light.BonusFor(pointId, order) : 0f);
+        activeStroke?.BeginPoint(order,
+            Light != null ? Light.BonusFor(pointId, order) : 0f,
+            Light != null ? Light.Ordinal : 0);
     }
 
     public void NotifyStrokeCenter()
@@ -107,11 +140,28 @@ public class GestureCombatActionHandler : MonoBehaviour, IGestureActionHandler
     private void Start()
     {
         TargetFrontEnemy();
+        if (TurnManager.Instance != null)
+            TurnManager.Instance.OnBattleStart += ForgetSegments;
+    }
+
+    private void OnDestroy()
+    {
+        if (TurnManager.Instance != null)
+            TurnManager.Instance.OnBattleStart -= ForgetSegments;
+    }
+
+    private void ForgetSegments()
+    {
+        lastSegments.Clear();
+        turnSegments.Clear();
     }
 
     private void HandlePlayerTurnStart()
     {
         currentTurnAttackPointCount = 0;
+        lastSegments.Clear();
+        lastSegments.UnionWith(turnSegments);
+        turnSegments.Clear();
         Debug.Log("[韌性判定] 玩家新回合開始，攻擊點累積已清空");
 
         if (!HasValidTarget())
@@ -230,6 +280,10 @@ public class GestureCombatActionHandler : MonoBehaviour, IGestureActionHandler
         int totalAttackDamage = ExecuteAttack(attackCount);
         int totalDefenseAdded = ExecuteDefense(defenseCount);
         AccumulateAttackPointsAndApplyPoise(attackCount);
+        if (attackCount > 0)
+            StrokeRules.ResolveNextBonus(self, target, activeStroke, PointFunction.Attack);
+        if (defenseCount > 0)
+            StrokeRules.ResolveNextBonus(self, target, activeStroke, PointFunction.Defense);
         SkillExecutionReport skillReport = stagedSkillReport ?? ExecuteSkill(result, skillCount);
 
         LogTurnSummary(result, attackCount, defenseCount, skillCount, totalAttackDamage, totalDefenseAdded, skillReport);

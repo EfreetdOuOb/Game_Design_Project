@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: EFF_Weak
   m_EditorClassIdentifier: Assembly-CSharp::WeakEffectDefinition
   stacks: 1
-  durationTurns: 3
-  upgradedBonusDuration: 2
+  durationTurns: 2
+  upgradedBonusDuration: 1

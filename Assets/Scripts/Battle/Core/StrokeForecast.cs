@@ -6,6 +6,8 @@ public sealed class EnemyForecast
     public CombatActor enemy;
     public int hpLoss;
     public int poiseLoss;
+    /// <summary>毒的層數變化</summary>
+    public int poisonGain;
 }
 
 public sealed class StrokeForecastResult
@@ -72,7 +74,12 @@ public sealed class StrokeForecast
             }
 
             bombsLeft = BattleBombManager.Instance != null ? BattleBombManager.Instance.ActiveBombCount : 0;
-            stroke = new StrokeContext(self);
+            stroke = new StrokeContext(self)
+            {
+                LastSegments = combat.LastTurnSegments,
+                MinePlacer = _ => PlaceShadowMine()
+            };
+            stroke.SetPath(gesture.pointSnapshots);
             Run(combat, gesture, skills, self, target, stroke);
 
             forecast.shieldGain = self.shield - combat.self.shield;
@@ -83,7 +90,8 @@ public sealed class StrokeForecast
                 {
                     enemy = realEnemies[i],
                     hpLoss = realEnemies[i].currentHp - pool[i].actor.currentHp,
-                    poiseLoss = poise != null ? poise.CurrentPoise - pool[i].poise.CurrentPoise : 0
+                    poiseLoss = poise != null ? poise.CurrentPoise - pool[i].poise.CurrentPoise : 0,
+                    poisonGain = pool[i].actor.PoisonStacks - realEnemies[i].PoisonStacks
                 });
             }
         }
@@ -115,16 +123,20 @@ public sealed class StrokeForecast
                 continue;
             }
 
-            stroke.SetPointBonus(combat.Light != null ? combat.Light.BonusFor(snap.pointId, i + 1) : 0f);
+            stroke.BeginPoint(i + 1,
+                combat.Light != null ? combat.Light.BonusFor(snap.pointId, i + 1) : 0f,
+                combat.Light != null ? combat.Light.Ordinal : 0);
 
             if (snap.finalFunction == PointFunction.Attack)
             {
                 StrokeRules.Attack(self, target, 1);
                 StrokeRules.AccumulatePoise(target, 1, combat.AttackPointsPerPoiseDamage, ref pendingPoise);
+                StrokeRules.ResolveNextBonus(self, target, stroke, PointFunction.Attack);
             }
             else if (snap.finalFunction == PointFunction.Defense)
             {
                 CombatActionResolver.Defend(self, 1);
+                StrokeRules.ResolveNextBonus(self, target, stroke, PointFunction.Defense);
             }
             else if (snap.finalFunction == PointFunction.Skill)
             {
@@ -181,6 +193,13 @@ public sealed class StrokeForecast
         {
             skill.Execute(context);
         }
+    }
+
+    // 埋雷：預覽只記多了一顆炸彈
+    private void PlaceShadowMine()
+    {
+        if (BattleBombManager.Instance != null && bombsLeft < BattleBombManager.Instance.MaxActiveBombs)
+            bombsLeft++;
     }
 
     private CombatActor FirstAlive()

@@ -21,7 +21,13 @@ public class ParalysisEffectDefinition : SkillEffectDefinition
         if (context == null || !CombatTargetQuery.IsAlive(context.target))
             return;
 
-        CombatActor target = context.target;
+        context.report?.appliedDebuffs.Add($"麻痺({stacks}層)");
+        AddStacks(context.target, stacks, stunTurns);
+    }
+
+    /// <summary>加麻痺層數，滿了就暈眩並歸零</summary>
+    public static void AddStacks(CombatActor target, int stacks, int stunTurns)
+    {
         EnemyPoise poise = CombatTargetQuery.FindPoise(target);
         if (poise == null)
         {
@@ -30,8 +36,6 @@ public class ParalysisEffectDefinition : SkillEffectDefinition
         }
 
         target.ApplyDebuff(CombatActor.ParalysisDebuffId, stacks, 0);
-        context.report?.appliedDebuffs.Add($"麻痺({stacks}層)");
-
         if (target.GetDebuffStacks(CombatActor.ParalysisDebuffId) < StacksToStun)
             return;
 

@@ -209,7 +209,9 @@ public class EnemyHealthBarUI : MonoBehaviour
     private static string ProgressBadge(CombatActor.DebuffState state)
     {
         StatusDefinition status = CombatCatalog.GetStatus(state.debuffId);
-        return status.persistent ? state.stacks + "/" + status.maxStacks : null;
+        return status.persistent && status.maxStacks > 0 && state.debuffId == CombatActor.ParalysisDebuffId
+            ? state.stacks + "/" + status.maxStacks
+            : null;
     }
 
     // 每種狀態固定用同一個格子（用 id 對應），這樣其他狀態到期、格子順序變動時，不會讓留著的圖示重播進場動畫

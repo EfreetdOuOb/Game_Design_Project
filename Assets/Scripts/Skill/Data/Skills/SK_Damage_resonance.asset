@@ -15,8 +15,8 @@ MonoBehaviour:
   skillId: "\u5171\u9CF4"
   displayName: "\u5171\u9CF4"
   icon: {fileID: -646421223, guid: 8052e52deaae2514f8894ece65c3abef, type: 3}
-  description: "\u9020\u6210 {\u50B7\u5BB3} \u9EDE\u50B7\u5BB3\u3002\n\u5982\u679C\u9019\u4E00\u7B46\u5DF2\u7D93\u5148\u7D93\u904E\u8F49\u63DB\u9EDE\uFF0C\u50B7\u5BB3\u589E\u52A0
-    {\u8F49\u63DB\u5F8C\u50B7\u5BB3}\uFF0C\u4E26\u7372\u5F97 {\u8F49\u63DB\u5F8C\u8B77\u76FE}
+  description: "\u9020\u6210 {\u50B7\u5BB3} \u9EDE\u50B7\u5BB3\u3002\n\u5982\u679C\u9019\u4E00\u7B46\u5DF2\u7D93\u5148\u7D93\u904E\u8F49\u63DB\u9EDE\uFF0C\u6539\u70BA
+    {\u52A0\u6210\u50B7\u5BB3} \u9EDE\u50B7\u5BB3\uFF0C\u4E26\u7372\u5F97 {\u8F49\u63DB\u5F8C\u8B77\u76FE}
     \u9EDE\u8B77\u76FE\u3002"
   upgradedDescription: 
   animationStateName: try
@@ -26,20 +26,27 @@ MonoBehaviour:
     lifetime: 1.7
     localPositionOffset: {x: 0, y: 0, z: 0}
     localEulerAnglesOffset: {x: 0, y: 0, z: 0}
+  flightEffect:
+    prefab: {fileID: 0}
+    lifetime: 2
+    localPositionOffset: {x: 0, y: 0, z: 0}
+    localEulerAnglesOffset: {x: 0, y: 0, z: 0}
+    flightSeconds: 0
+  releaseNormalizedTime: 0
+  castSound: {fileID: 0}
   useMultipleAnimationStages: 0
   animationStages: []
   archetype: 32
   role: 3
   designPurpose: "\u5728\u4E2D\u5FC3\u524D\u5F8C\u7528\u6548\u679C\u4E0D\u540C\uFF0C\u73A9\u5BB6\u8981\u5224\u65B7\u73FE\u5728\u62FF\uFF0C\u9084\u662F\u5192\u8457\u88AB\u91CD\u62BD\u6D17\u6389\u7684\u98A8\u96AA\u7559\u5230\u5F8C\u9762\u3002"
-  damage: 10
+  damage: 3
   scaleWithCasterAttackPower: 0
   hitCount: 1
   hitsAllEnemies: 0
   overflowToNextEnemy: 0
   extraEffects:
   - {fileID: 11400000, guid: 1c67d14b9d5a22442983943062d05a6e, type: 2}
-  afflictedTargetMultiplier: 1
   damageBonuses:
-  - {fileID: 11400000, guid: 32a2b97af6316934697656619c6ae5a2, type: 2}
-  upgradedBonusDamage: 4
+  - {fileID: 11400000, guid: c2427d5bd28696241ba8d6d9688ef3f2, type: 2}
+  upgradedBonusDamage: 0
   upgradedBonusHits: 0

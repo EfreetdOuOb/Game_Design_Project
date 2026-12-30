@@ -13,9 +13,15 @@ public class PoiseBreakEffectDefinition : SkillEffectDefinition
     [Min(0), Tooltip("技能升級後多扣幾點")]
     public int upgradedBonusPoiseDamage = 1;
 
+    [Tooltip("條件達成才削韌（重錘）")]
+    public SkillCondition condition = SkillCondition.None;
+
     public override void Apply(SkillExecutionContext context)
     {
         if (context == null || !CombatTargetQuery.IsAlive(context.target))
+            return;
+
+        if (!SkillConditions.IsMet(condition, context))
             return;
 
         EnemyPoise poise = CombatTargetQuery.FindPoise(context.target);

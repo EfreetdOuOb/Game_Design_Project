@@ -4,6 +4,12 @@ using UnityEngine;
 public class DefenseBuffEffectDefinition : SkillEffectDefinition
 {
     public int defenseBonus = 5;
+    [Min(0)] public int upgradedBonus;
+
+    [Header("條件達成時多給")]
+    public SkillCondition condition = SkillCondition.None;
+    [Min(0)] public int conditionBonus;
+    [Min(0)] public int upgradedConditionBonus;
 
     public override void Apply(SkillExecutionContext context)
     {
@@ -12,7 +18,11 @@ public class DefenseBuffEffectDefinition : SkillEffectDefinition
             return;
         }
 
-        int added = CombatActionResolver.GrantShield(context.self, defenseBonus);
+        int amount = defenseBonus + (context.skillUpgraded ? upgradedBonus : 0);
+        if (condition != SkillCondition.None && SkillConditions.IsMet(condition, context))
+            amount += conditionBonus + (context.skillUpgraded ? upgradedConditionBonus : 0);
+
+        int added = CombatActionResolver.GrantShield(context.self, amount);
         if (context.report != null)
         {
             context.report.totalDefenseAdded += added;
@@ -24,6 +34,8 @@ public class DefenseBuffEffectDefinition : SkillEffectDefinition
 
     public override void CollectTextValues(SkillTextValues values)
     {
-        values.Add("護盾", defenseBonus);
+        values.Add("護盾", defenseBonus, upgradedBonus);
+        if (condition != SkillCondition.None)
+            values.Add("條件護盾", defenseBonus + conditionBonus, upgradedBonus + upgradedConditionBonus);
     }
 }

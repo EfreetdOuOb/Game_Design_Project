@@ -14,7 +14,6 @@ public class DamageSkillDefinition : SkillDefinition
         internal int hitsApplied;
         internal int baseHitsApplied;
         internal int damagePerHit;
-        internal float damageMultiplier;
         internal int totalDamage;
     }
 
@@ -32,8 +31,6 @@ public class DamageSkillDefinition : SkillDefinition
     public List<SkillEffectDefinition> extraEffects = new List<SkillEffectDefinition>();
 
     [Header("條件加成")]
-    [Tooltip("目標處於暈眩或有任何 debuff（易傷、虛弱…）時，傷害乘上這個倍率（背刺用）。1 = 沒有加成。")]
-    public float afflictedTargetMultiplier = 1f;
     [Tooltip("依戰況增加傷害的零件（目標狀態層數、這一筆打中幾下、是否過轉換點…）")]
     public List<DamageBonusDefinition> damageBonuses = new List<DamageBonusDefinition>();
 
@@ -76,7 +73,6 @@ public class DamageSkillDefinition : SkillDefinition
         if (context == null)
             return null;
 
-        CombatActor target = context.target;
         int damagePerHit = damage + (context.skillUpgraded ? upgradedBonusDamage : 0);
         if (scaleWithCasterAttackPower && context.self != null)
             damagePerHit += context.self.EffectiveAttackPower;
@@ -92,10 +88,7 @@ public class DamageSkillDefinition : SkillDefinition
             context = context,
             baseHitCount = Mathf.Max(1, hitCount),
             upgradedBonusHitCount = context.skillUpgraded ? upgradedBonusHits : 0,
-            damagePerHit = damagePerHit,
-            damageMultiplier = target != null && CombatTargetQuery.CountAfflictionStacks(target) > 0
-                ? afflictedTargetMultiplier
-                : 1f
+            damagePerHit = damagePerHit
         };
     }
 
@@ -125,7 +118,7 @@ public class DamageSkillDefinition : SkillDefinition
             return false;
 
         int hpLoss = DamageCalculator.Deal(
-            new DamageRequest(context.self, target, execution.damagePerHit, execution.damageMultiplier)).HpLoss;
+            new DamageRequest(context.self, target, execution.damagePerHit)).HpLoss;
         execution.totalDamage += hpLoss;
         execution.hitsApplied++;
         if (context.report != null)
@@ -189,9 +182,6 @@ public class DamageSkillDefinition : SkillDefinition
 
         int hits = Mathf.Max(1, hitCount + (context.skillUpgraded ? upgradedBonusHits : 0));
 
-        // 暈眩（麻痺、韌性歸零）或身上有任何負面狀態
-        float multiplier = CombatTargetQuery.CountAfflictionStacks(target) > 0 ? afflictedTargetMultiplier : 1f;
-
         int totalActual = 0;
         for (int i = 0; i < hits; i++)
         {
@@ -205,7 +195,7 @@ public class DamageSkillDefinition : SkillDefinition
                 context.target = next;
             }
 
-            totalActual += DamageCalculator.Deal(new DamageRequest(self, target, perHit, multiplier)).HpLoss;
+            totalActual += DamageCalculator.Deal(new DamageRequest(self, target, perHit)).HpLoss;
         }
 
         if (context.report != null)
@@ -224,8 +214,6 @@ public class DamageSkillDefinition : SkillDefinition
         }
     }
 
-    private bool HasAfflictedBonus => afflictedTargetMultiplier > 1.001f;
-
     // 原本沒有傷害、強化後才有的技能（麻痺），強化前後要講的話不一樣
     protected override bool UpgradeRewritesText => damage <= 0 && upgradedBonusDamage > 0;
 
@@ -238,8 +226,6 @@ public class DamageSkillDefinition : SkillDefinition
                 + (hitCount + upgradedBonusHits > 1 ? " {攻擊次數} 次。" : "。"));
         }
 
-        if (HasAfflictedBonus)
-            lines.Add("目標暈眩或有負面狀態時，改為造成 {加成傷害} 點。");
         lines.Add(JoinDefaultTexts(damageBonuses));
         if (overflowToNextEnemy)
             lines.Add("目標倒下時，剩下的攻擊會打向下一個敵人。");
@@ -254,10 +240,11 @@ public class DamageSkillDefinition : SkillDefinition
         int baseDamage = damage + (scaleWithCasterAttackPower && values.Caster != null ? values.Caster.EffectiveAttackPower : 0);
         values.AddDamage("傷害", baseDamage, upgradedBonusDamage);
         values.Add("攻擊次數", Mathf.Max(1, hitCount), upgradedBonusHits);
-        if (HasAfflictedBonus)
+        for (int i = 0; i < damageBonuses.Count; i++)
         {
-            values.AddDamage("加成傷害", baseDamage, upgradedBonusDamage, afflictedTargetMultiplier);
-            values.Add("加成倍率", afflictedTargetMultiplier);
+            // 條件達成時的總傷害
+            if (damageBonuses[i] is ConditionDamageBonus condition)
+                values.AddDamage("加成傷害", baseDamage + condition.bonus, upgradedBonusDamage + condition.upgradedBonus);
         }
 
         CollectPartValues(damageBonuses, values);

@@ -56,7 +56,7 @@ public class PlayerActionAnimationSequence : MonoBehaviour
 
         IsPlaying = true;
         GestureCombatActionHandler combat = playerAnimator.combatActionHandler;
-        combat?.BeginStroke();
+        combat?.BeginStroke(result);
         int actionIndex = 0;
 
         for (int i = 0; i < result.pointSnapshots.Count; i++)

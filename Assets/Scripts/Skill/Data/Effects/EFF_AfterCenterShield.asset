@@ -12,4 +12,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 08d7538448575134491dd39e41c7ade3, type: 3}
   m_Name: EFF_AfterCenterShield
   m_EditorClassIdentifier: Assembly-CSharp::AfterCenterShieldEffectDefinition
-  shield: 8
+  shield: 6

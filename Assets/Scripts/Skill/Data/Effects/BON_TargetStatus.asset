@@ -12,5 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4db28aa80fc1aef4e8f2699f170bc1f9, type: 3}
   m_Name: BON_TargetStatus
   m_EditorClassIdentifier: Assembly-CSharp::TargetStatusDamageBonus
-  damagePerStack: 5
+  damagePerStack: 4
   maxStacks: 5
+  upgradedBonusMaxStacks: 3

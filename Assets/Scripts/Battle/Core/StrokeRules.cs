@@ -22,6 +22,36 @@ public static class StrokeRules
         return total;
     }
 
+    /// <summary>上毒。層數吃光點 2 倍（只吃單點倍率，不吃蓄勢）。</summary>
+    public static void ApplyPoison(CombatActor target, int stacks, StrokeContext stroke)
+    {
+        if (stacks <= 0 || !CombatTargetQuery.IsAlive(target))
+            return;
+
+        float point = stroke != null ? stroke.PointBonus : 0f;
+        target.ApplyDebuff(CombatActor.PoisonDebuffId, Mathf.RoundToInt(stacks * (1f + point)), 0);
+    }
+
+    /// <summary>攻擊點、防禦點結算完後，套用前一個技能留給它的「下一個」加成。</summary>
+    public static void ResolveNextBonus(CombatActor self, CombatActor target, StrokeContext stroke, PointFunction function)
+    {
+        if (stroke == null)
+            return;
+
+        NextPointBonus bonus = stroke.Incoming;
+        if (function == PointFunction.Attack)
+        {
+            Attack(self, target, bonus.extraHits);
+            ApplyPoison(target, bonus.poison, stroke);
+        }
+        else if (function == PointFunction.Defense)
+        {
+            if (bonus.extraDamage > 0 && CombatTargetQuery.IsAlive(target))
+                DamageCalculator.Deal(new DamageRequest(self, target, bonus.extraDamage));
+            CombatActionResolver.GrantShield(self, bonus.extraShield);
+        }
+    }
+
     /// <summary>累積攻擊點，每滿 perPoise 個削 1 點韌性。目標已經倒下時這幾個攻擊點不計。</summary>
     public static void AccumulatePoise(CombatActor target, int attackCount, int perPoise, ref int pending)
     {

@@ -15,8 +15,12 @@ MonoBehaviour:
   skillId: "\u9EBB\u75FA"
   displayName: "\u9EBB\u75FA"
   icon: {fileID: 1228385822, guid: c549be9e72825114ebae7e08137d769b, type: 3}
-  description: "\u65BD\u52A0 {\u9EBB\u75FA\u5C64\u6578} \u5C64\u9EBB\u75FA\u3002\n\u7D2F\u7A4D {\u767C\u4F5C\u5C64\u6578} \u5C64\u6642\uFF0C\u76EE\u6A19\u6688\u7729 {\u6688\u7729\u56DE\u5408} \u56DE\u5408\uFF0C\u8DF3\u904E\u884C\u52D5\u3002"
-  upgradedDescription: "\u9020\u6210 {\u50B7\u5BB3} \u9EDE\u50B7\u5BB3\uFF0C\u65BD\u52A0 {\u9EBB\u75FA\u5C64\u6578} \u5C64\u9EBB\u75FA\u3002\n\u7D2F\u7A4D {\u767C\u4F5C\u5C64\u6578} \u5C64\u6642\uFF0C\u76EE\u6A19\u6688\u7729 {\u6688\u7729\u56DE\u5408} \u56DE\u5408\uFF0C\u8DF3\u904E\u884C\u52D5\u3002"
+  description: "\u65BD\u52A0 {\u9EBB\u75FA\u5C64\u6578} \u5C64\u9EBB\u75FA\u3002\n\u7D2F\u7A4D
+    {\u767C\u4F5C\u5C64\u6578} \u5C64\u6642\uFF0C\u76EE\u6A19\u6688\u7729 {\u6688\u7729\u56DE\u5408}
+    \u56DE\u5408\uFF0C\u8DF3\u904E\u884C\u52D5\u3002"
+  upgradedDescription: "\u9020\u6210 {\u50B7\u5BB3} \u9EDE\u50B7\u5BB3\uFF0C\u65BD\u52A0
+    {\u9EBB\u75FA\u5C64\u6578} \u5C64\u9EBB\u75FA\u3002\n\u7D2F\u7A4D {\u767C\u4F5C\u5C64\u6578}
+    \u5C64\u6642\uFF0C\u76EE\u6A19\u6688\u7729 {\u6688\u7729\u56DE\u5408} \u56DE\u5408\uFF0C\u8DF3\u904E\u884C\u52D5\u3002"
   animationStateName: debuff
   castEffectTarget: 1
   castEffect:
@@ -24,6 +28,16 @@ MonoBehaviour:
     lifetime: 1.7
     localPositionOffset: {x: 0, y: 0, z: 0}
     localEulerAnglesOffset: {x: 0, y: 0, z: 0}
+  flightEffect:
+    prefab: {fileID: 0}
+    lifetime: 2
+    localPositionOffset: {x: 0, y: 0, z: 0}
+    localEulerAnglesOffset: {x: 0, y: 0, z: 0}
+    flightSeconds: 0
+  releaseNormalizedTime: 0
+  castSound: {fileID: 0}
+  useMultipleAnimationStages: 0
+  animationStages: []
   archetype: 2
   role: 0
   designPurpose: "\u5F9E\u6A5F\u7387\u6539\u6210\u7D2F\u7A4D\uFF1A\u554F\u984C\u5F9E\u300C\u6709\u6C92\u6709\u9AB0\u4E2D\u300D\u8B8A\u6210\u300C\u8981\u4E0D\u8981\u82B1\u7B2C\u4E8C\u500B\u540D\u984D\u5B8C\u6210\u5B83\u300D\uFF0C\u73A9\u5BB6\u53EF\u4EE5\u898F\u5283\u3002"
@@ -34,7 +48,6 @@ MonoBehaviour:
   overflowToNextEnemy: 0
   extraEffects:
   - {fileID: 11400000, guid: 1dc89b9e02cd4254baefd3544123be58, type: 2}
-  afflictedTargetMultiplier: 1
   damageBonuses: []
-  upgradedBonusDamage: 6
+  upgradedBonusDamage: 3
   upgradedBonusHits: 0

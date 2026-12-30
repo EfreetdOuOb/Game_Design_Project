@@ -240,6 +240,10 @@ public class EnemyCombatAI : MonoBehaviour
                 break;
         }
 
+        ApplyCounter();
+        if (enemyActor.currentHp <= 0)
+            yield break;
+
         if (enemyPoise != null && enemyPoise.IsStunned)
             yield break;
 
@@ -531,12 +535,31 @@ public class EnemyCombatAI : MonoBehaviour
         }
     }
 
+    private int counterDamage;
+
+    private void ApplyCounter()
+    {
+        if (counterDamage <= 0)
+            return;
+
+        CombatUI.Instance?.AppendBattleLog($"反震：打回 {counterDamage} 傷害");
+        DamageCalculator.Deal(new DamageRequest(null, enemyActor, counterDamage));
+        counterDamage = 0;
+    }
+
     private void DealDamage(float powerMultiplier, string actionName)
     {
         if (playerActor == null || playerActor.IsDead)
             return;
 
         DamageResult result = CombatActionResolver.Strike(enemyActor, playerActor, powerMultiplier);
+
+        // 反震：整下被擋住就記下來，這一招打完再打回去（一回合一次）
+        if (result.FullyBlocked && playerActor.CounterCap > 0 && counterDamage <= 0)
+        {
+            counterDamage = Mathf.RoundToInt(Mathf.Min(result.Calculated, playerActor.CounterCap) * playerActor.CounterMultiplier);
+            playerActor.ClearCounter();
+        }
 
         // 每一下各自判斷：這一下被護盾完全吃掉，就扣敵人 1 點韌性
         if (result.FullyBlocked && enemyPoise != null)

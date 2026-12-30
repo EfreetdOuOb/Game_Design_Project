@@ -7,8 +7,9 @@ public class CombatActor : MonoBehaviour
     public const string VulnerableDebuffId = "Vulnerable";
     public const string WeakDebuffId = "Weak";
     public const string ParalysisDebuffId = "Paralysis";
-    /// <summary>每一層易傷讓受到的傷害增加的比例</summary>
-    public const float VulnerableBonusPerStack = 0.2f;
+    public const string PoisonDebuffId = "Poison";
+    /// <summary>有易傷時，下一次受到的傷害乘上這個倍率（打中用掉 1 層）</summary>
+    public const float VulnerableMultiplier = 2f;
 
     public class DebuffState
     {
@@ -71,18 +72,105 @@ public class CombatActor : MonoBehaviour
     /// </summary>
     public float ActionMultiplier { get; set; } = 1f;
 
-    /// <summary>本場戰鬥每一下攻擊額外增加的基礎傷害（磨刃），戰鬥開始時歸零</summary>
+    /// <summary>這一筆之後每一下攻擊額外增加的基礎傷害（磨刃），一筆結束時歸零</summary>
     public int HitDamageBonus { get; private set; }
 
     /// <summary>一個攻擊點實際打多少（還沒吃倍率），畫面上的數字用這個</summary>
     public int AttackPointDamage => EffectiveAttackPower + HitDamageBonus;
 
-    public void AddHitDamageBonus(int amount, int cap)
+    public void AddHitDamageBonus(int amount)
     {
-        int before = HitDamageBonus;
-        HitDamageBonus = Mathf.Max(before, Mathf.Min(cap, before + Mathf.Max(0, amount)));
-        if (HitDamageBonus > before)
-            OnHitDamageBonusGained?.Invoke(HitDamageBonus - before);
+        if (amount <= 0)
+            return;
+
+        HitDamageBonus += amount;
+        OnHitDamageBonusGained?.Invoke(amount);
+    }
+
+    public void ClearHitDamageBonus() => HitDamageBonus = 0;
+
+    // ---- 反震：這回合敵人的攻擊被完全擋下時打回去，一回合一次 ----
+
+    /// <summary>可以打回去的傷害上限；0 = 沒有架起反震</summary>
+    public int CounterCap { get; private set; }
+    public float CounterMultiplier { get; private set; } = 1f;
+
+    public void ArmCounter(int cap, float multiplier)
+    {
+        CounterCap = Mathf.Max(CounterCap, cap);
+        CounterMultiplier = Mathf.Max(CounterMultiplier, multiplier);
+    }
+
+    public void ClearCounter()
+    {
+        CounterCap = 0;
+        CounterMultiplier = 1f;
+    }
+
+    // ---- 毒 ----
+
+    private bool poisonDormant;
+    private bool poisonAmplified;
+
+    public int PoisonStacks => GetDebuffStacks(PoisonDebuffId);
+
+    /// <summary>潛伏：這回合毒不扣血也不減少，下回合的傷害 2 倍</summary>
+    public void SuspendPoison() => poisonDormant = true;
+
+    public bool PoisonDormant => poisonDormant;
+    public bool PoisonAmplified => poisonAmplified;
+
+    public void ClearPoison()
+    {
+        RemoveDebuff(PoisonDebuffId);
+        poisonDormant = false;
+        poisonAmplified = false;
+    }
+
+    /// <summary>敵人回合結束時的毒：扣「層數」的血（無視護盾），再少 1 層。回傳扣掉的血。</summary>
+    public int TickPoison()
+    {
+        DebuffState state = FindDebuff(PoisonDebuffId);
+        if (state == null || IsDead)
+        {
+            poisonDormant = false;
+            poisonAmplified = false;
+            return 0;
+        }
+
+        if (poisonDormant)
+        {
+            poisonDormant = false;
+            poisonAmplified = true;
+            return 0;
+        }
+
+        int damage = state.stacks * (poisonAmplified ? 2 : 1);
+        poisonAmplified = false;
+        state.stacks--;
+        if (state.stacks <= 0)
+            debuffs.Remove(state);
+
+        CombatUI.Instance?.AppendBattleLog($"{actorId} 中毒");
+        return DamageCalculator.Deal(new DamageRequest(null, this, damage, 1f, DamageFlags.IgnoreShield | DamageFlags.Raw)).HpLoss;
+    }
+
+    /// <summary>用掉 1 層狀態（易傷被打中時）</summary>
+    public void ConsumeDebuffStack(string debuffId)
+    {
+        DebuffState state = FindDebuff(debuffId);
+        if (state == null)
+            return;
+
+        state.stacks--;
+        if (state.stacks <= 0)
+            debuffs.Remove(state);
+    }
+
+    public int GetDebuffTurns(string debuffId)
+    {
+        DebuffState state = FindDebuff(debuffId);
+        return state != null ? state.remainingTurns : 0;
     }
 
     /// <summary>戰鬥開始時呼叫：清掉只在單場戰鬥有效的增益</summary>
@@ -174,6 +262,10 @@ public class CombatActor : MonoBehaviour
         ActionMultiplier = source.ActionMultiplier;
         weakReductionPerStack = source.weakReductionPerStack;
         weakMinMultiplier = source.weakMinMultiplier;
+        CounterCap = source.CounterCap;
+        CounterMultiplier = source.CounterMultiplier;
+        poisonDormant = source.poisonDormant;
+        poisonAmplified = source.poisonAmplified;
 
         debuffs.Clear();
         for (int i = 0; i < source.debuffs.Count; i++)
@@ -269,6 +361,9 @@ public class CombatActor : MonoBehaviour
         ResetBattleBuffs();
         debuffs.Clear();
         regens.Clear();
+        poisonDormant = false;
+        poisonAmplified = false;
+        ClearCounter();
     }
 
     // 虛弱：降低這個角色「造成」的傷害。由 DamageCalculator 統一乘上。
@@ -343,6 +438,7 @@ public class CombatActor : MonoBehaviour
     {
         int expired = shield;
         shield = 0;
+        ClearCounter();
         if (expired > 0)
             OnShieldExpired?.Invoke(expired);
         Debug.Log($"[回合清算] {actorId} 護盾已清除");
@@ -436,26 +532,7 @@ public class CombatActor : MonoBehaviour
 
     public float GetDamageMultiplierFromDebuffs()
     {
-        if (debuffs == null || debuffs.Count == 0)
-        {
-            return 1f;
-        }
-
-        float multiplier = 1f;
-        for (int i = 0; i < debuffs.Count; i++)
-        {
-            if (debuffs[i] == null)
-            {
-                continue;
-            }
-
-            if (debuffs[i].debuffId == VulnerableDebuffId)
-            {
-                multiplier *= 1f + (VulnerableBonusPerStack * debuffs[i].stacks);
-            }
-        }
-
-        return multiplier;
+        return HasDebuff(VulnerableDebuffId) ? VulnerableMultiplier : 1f;
     }
 
     private void TickDebuffs()

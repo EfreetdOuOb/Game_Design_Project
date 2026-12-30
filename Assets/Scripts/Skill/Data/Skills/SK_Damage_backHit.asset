@@ -15,8 +15,9 @@ MonoBehaviour:
   skillId: "\u80CC\u523A"
   displayName: "\u80CC\u523A"
   icon: {fileID: -1801678520, guid: d19ef765474df304ba68ffc5e2e2352f, type: 3}
-  description: "\u9020\u6210 {\u50B7\u5BB3} \u9EDE\u50B7\u5BB3\u3002\n\u76EE\u6A19\u6688\u7729\u6216\u6709\u8CA0\u9762\u72C0\u614B\u6642\uFF0C\u6539\u70BA\u9020\u6210 {\u52A0\u6210\u50B7\u5BB3} \u9EDE\u3002"
-  upgradedDescription: ""
+  description: "\u9020\u6210 {\u50B7\u5BB3} \u9EDE\u50B7\u5BB3\u3002\n\u76EE\u6A19\u6709\u8CA0\u9762\u72C0\u614B\u6642\uFF0C\u6539\u70BA
+    {\u52A0\u6210\u50B7\u5BB3} \u9EDE\u3002"
+  upgradedDescription: 
   animationStateName: try
   castEffectTarget: 1
   castEffect:
@@ -24,17 +25,27 @@ MonoBehaviour:
     lifetime: 1.7
     localPositionOffset: {x: 0, y: 0, z: 0}
     localEulerAnglesOffset: {x: 0, y: 0, z: 0}
+  flightEffect:
+    prefab: {fileID: 0}
+    lifetime: 2
+    localPositionOffset: {x: 0, y: 0, z: 0}
+    localEulerAnglesOffset: {x: 0, y: 0, z: 0}
+    flightSeconds: 0
+  releaseNormalizedTime: 0
+  castSound: {fileID: 0}
+  useMultipleAnimationStages: 0
+  animationStages: []
   archetype: 1
   role: 2
   designPurpose: "\u9580\u6ABB\u53EA\u6709\u300C\u76EE\u6A19\u6709\u6C92\u6709\u8CA0\u9762\u72C0\u614B\u300D\uFF0C1
     \u5C64\u5C31\u6EFF\u8DB3\uFF0C\u662F\u7D66\u65B0\u624B\u7684\u6536\u5272\u3002"
-  damage: 12
+  damage: 2
   scaleWithCasterAttackPower: 0
   hitCount: 1
   hitsAllEnemies: 0
   overflowToNextEnemy: 0
   extraEffects: []
-  afflictedTargetMultiplier: 1.5
-  damageBonuses: []
-  upgradedBonusDamage: 6
+  damageBonuses:
+  - {fileID: 11400000, guid: 52fef1b057904c94a8d2b35c1e9a69d7, type: 2}
+  upgradedBonusDamage: 0
   upgradedBonusHits: 0

@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa9630c7bad553d4b846084f2dbad158, type: 3}
+  m_Name: SK_Damage_balance
+  m_EditorClassIdentifier: Assembly-CSharp::DamageSkillDefinition
+  skillId: "\u5747\u8861"
+  displayName: "\u5747\u8861"
+  icon: {fileID: 0}
+  description: "\u9020\u6210 {\u50B7\u5BB3} \u9EDE\u50B7\u5BB3\u3002\n\u7B2C\u4E00\u6B21\u904E\u4E2D\u5FC3\u7684\u524D\u5F8C\u9EDE\u6578\u4E00\u6A23\u591A\u6642\uFF0C\u6539\u70BA
+    {\u52A0\u6210\u50B7\u5BB3} \u9EDE\u3002"
+  upgradedDescription: 
+  animationStateName: try
+  castEffectTarget: 1
+  castEffect:
+    prefab: {fileID: 3744133877081091469, guid: a2d33da683caef44fa0c8fa50fdd14f6, type: 3}
+    lifetime: 1.7
+    localPositionOffset: {x: 0, y: 0, z: 0}
+    localEulerAnglesOffset: {x: 0, y: 0, z: 0}
+  flightEffect:
+    prefab: {fileID: 0}
+    lifetime: 2
+    localPositionOffset: {x: 0, y: 0, z: 0}
+    localEulerAnglesOffset: {x: 0, y: 0, z: 0}
+    flightSeconds: 0
+  releaseNormalizedTime: 0
+  castSound: {fileID: 0}
+  useMultipleAnimationStages: 0
+  animationStages: []
+  archetype: 32
+  role: 2
+  designPurpose: "\u903C\u73A9\u5BB6\u628A\u4E2D\u5FC3\u653E\u5728\u6574\u7B46\u6B63\u4E2D\u9593\u3002"
+  damage: 3
+  scaleWithCasterAttackPower: 0
+  hitCount: 1
+  hitsAllEnemies: 0
+  overflowToNextEnemy: 0
+  extraEffects: []
+  damageBonuses:
+  - {fileID: 11400000, guid: 6ca661cb0d21bce4896da12de1dad0a2, type: 2}
+  upgradedBonusDamage: 0
+  upgradedBonusHits: 0

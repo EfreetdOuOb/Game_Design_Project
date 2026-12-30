@@ -12,6 +12,9 @@ public class BattleController : MonoBehaviour
     [Tooltip("這回合才剛走上來的敵人要不要馬上出手。關閉時會先讓玩家看到牠的意圖，下一回合才開始行動。")]
     [SerializeField] private bool _newcomerActsImmediately = false;
 
+    [Tooltip("毒扣血後停多久再換回合（秒）")]
+    [SerializeField] private float _poisonBeat = 0.6f;
+
     private readonly List<EnemyDead> _enemies = new();
     private CombatActor _playerActor;
     private bool _battleEnded = false;
@@ -131,9 +134,15 @@ public class BattleController : MonoBehaviour
         if (front != null && front.CanAct() && (_newcomerActsImmediately || front == _frontAtTurnStart))
         {
             yield return front.ExecuteTurn();
-            CheckBattleResult();
+            // 敵人被反震打死時，勝利由死亡動畫播完後的 NotifyEnemyDeath 判定
             if (_battleEnded) yield break;
 
+            yield return WaitForFormation();
+        }
+
+        if (TickPoison())
+        {
+            yield return new WaitForSeconds(_poisonBeat);
             yield return WaitForFormation();
         }
 
@@ -145,6 +154,18 @@ public class BattleController : MonoBehaviour
 
         if (_turnManager != null && _turnManager.CurrentPhase == TurnPhase.EnemyTurn)
             _turnManager.EndEnemyTurn();
+    }
+
+    /// <summary>敵人回合結束時，所有中毒的敵人扣血。有人扣血回傳 true。</summary>
+    private bool TickPoison()
+    {
+        List<CombatActor> alive = new List<CombatActor>();
+        CombatTargetQuery.CollectAliveEnemies(alive);
+        bool ticked = false;
+        foreach (CombatActor enemy in alive)
+            ticked |= enemy.TickPoison() > 0;
+
+        return ticked;
     }
 
     private static IEnumerator WaitForFormation()

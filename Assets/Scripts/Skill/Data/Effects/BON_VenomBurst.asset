@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d09594098ba15b44795430af62d812da, type: 3}
+  m_Name: BON_VenomBurst
+  m_EditorClassIdentifier: Assembly-CSharp::ResourceDamageBonus
+  source: 1
+  perUnit: 4
+  upgradedBonusPerUnit: 1
+  minimum: 0
+  cap: 0
+  upgradedBonusCap: 0

@@ -225,9 +225,17 @@ public static class CombatTooltips
         TooltipContent content;
         if (debuffId == CombatActor.VulnerableDebuffId)
         {
-            int percent = Mathf.RoundToInt(CombatActor.VulnerableBonusPerStack * 100f * state.stacks);
-            content = new TooltipContent("易傷 ×" + state.stacks)
-                .Line("受到的傷害 +" + TooltipText.Damage(percent + "%"));
+            return new TooltipContent("易傷 ×" + state.stacks)
+                .Line("下一次受到的傷害變 " + TooltipText.Damage("2 倍") + "，打中用掉 1 層")
+                .Line(TooltipText.Dim("不會隨回合消失，最多 " + CombatCatalog.GetStatus(debuffId).maxStacks + " 層"));
+        }
+        else if (debuffId == CombatActor.PoisonDebuffId)
+        {
+            content = new TooltipContent("毒 " + state.stacks)
+                .Line("敵人回合結束時扣 " + TooltipText.Damage((state.stacks * (actor.PoisonAmplified ? 2 : 1)).ToString()) + " 點生命（無視護盾），然後少 1 層");
+            if (actor.PoisonDormant)
+                content.Line("潛伏：這回合不扣血也不減少，下回合傷害 2 倍");
+            return content;
         }
         else if (debuffId == CombatActor.WeakDebuffId)
         {
@@ -281,7 +289,7 @@ public static class CombatTooltips
 
         content.Gap();
         if (player.HitDamageBonus > 0)
-            content.Line("磨刃：本場戰鬥每一下攻擊傷害 +" + TooltipText.Damage(player.HitDamageBonus));
+            content.Line("磨刃：這一筆每一下攻擊傷害 +" + TooltipText.Damage(player.HitDamageBonus));
         content.Line("每個攻擊點 " + TooltipText.Damage(player.AttackPointDamage) + " 傷害　每個防禦點 " + TooltipText.Shield(player.EffectiveDefensePower) + " 護盾");
         return content;
     }

@@ -26,18 +26,25 @@ MonoBehaviour:
     lifetime: 1.7
     localPositionOffset: {x: 0, y: 0, z: 0}
     localEulerAnglesOffset: {x: 0, y: 0, z: 0}
+  flightEffect:
+    prefab: {fileID: 0}
+    lifetime: 2
+    localPositionOffset: {x: 0, y: 0, z: 0}
+    localEulerAnglesOffset: {x: 0, y: 0, z: 0}
+    flightSeconds: 0
+  releaseNormalizedTime: 0
+  castSound: {fileID: 0}
   useMultipleAnimationStages: 0
   animationStages: []
   archetype: 4
   role: 2
   designPurpose: "\u53EA\u6709\u653E\u5728\u6700\u5F8C\u624D\u5212\u7B97\uFF0C\u73A9\u5BB6\u6703\u628A\u6574\u7B46\u5012\u904E\u4F86\u898F\u5283\uFF1A\u5148\u6C7A\u5B9A\u7D42\u9EDE\uFF0C\u518D\u6C7A\u5B9A\u600E\u9EBC\u8D70\u904E\u53BB\u3002"
-  damage: 5
+  damage: 2
   scaleWithCasterAttackPower: 0
   hitCount: 1
   hitsAllEnemies: 0
   overflowToNextEnemy: 0
   extraEffects: []
-  afflictedTargetMultiplier: 1
   damageBonuses:
   - {fileID: 11400000, guid: 76deb1fd9da0065428a798a6866e9ba9, type: 2}
   upgradedBonusDamage: 0

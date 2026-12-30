@@ -6,7 +6,9 @@ public enum DamageFlags
 {
     None = 0,
     /// <summary>無視護盾，直接扣血（之後的穿透傷害用）</summary>
-    IgnoreShield = 1
+    IgnoreShield = 1,
+    /// <summary>不吃任何倍率，也不會用掉易傷（毒）</summary>
+    Raw = 2
 }
 
 /// <summary>一次傷害的「申請單」：誰打誰、基礎傷害多少。數值怎麼被加減，全部交給 DamageCalculator。</summary>
@@ -54,7 +56,7 @@ public readonly struct DamageResult
 
 /// <summary>
 /// 全遊戲唯一的傷害計算入口（普攻、技能、敵人攻擊、炸彈都走這裡）。
-/// 固定順序：（基礎傷害 + 來源的每擊加成）× 招式倍率 × 這一筆的出手倍率 × 來源的虛弱 × 目標的易傷 → 護盾吸收 → 剩下的扣血。
+/// 固定順序：（基礎傷害 + 來源的每擊加成）× 招式倍率 × 這一筆的出手倍率 × 來源的虛弱 × 目標的易傷（2 倍，用掉 1 層） → 護盾吸收 → 剩下的扣血。
 /// 之後要加傷害規則（暴擊、遺物加成、穿透…）只需要改這一個檔案。
 /// </summary>
 public static class DamageCalculator
@@ -68,6 +70,9 @@ public static class DamageCalculator
         CombatActor target = request.target;
         if (target == null || target.IsDead)
             return 0;
+
+        if ((request.flags & DamageFlags.Raw) != 0)
+            return Mathf.Max(0, request.baseAmount);
 
         float amount = OutgoingAmount(request.source, request.baseAmount, request.multiplier)
             * target.GetDamageMultiplierFromDebuffs();
@@ -98,6 +103,9 @@ public static class DamageCalculator
             return default;
 
         int calculated = Calculate(request);
+        // 易傷：打中一下用掉 1 層（多段攻擊只有第一下吃得到）
+        if (calculated > 0 && (request.flags & DamageFlags.Raw) == 0)
+            target.ConsumeDebuffStack(CombatActor.VulnerableDebuffId);
 
         bool ignoreShield = (request.flags & DamageFlags.IgnoreShield) != 0;
         int absorbed = ignoreShield ? 0 : target.AbsorbWithShield(calculated);

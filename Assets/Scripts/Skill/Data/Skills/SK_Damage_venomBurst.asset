@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa9630c7bad553d4b846084f2dbad158, type: 3}
+  m_Name: SK_Damage_venomBurst
+  m_EditorClassIdentifier: Assembly-CSharp::DamageSkillDefinition
+  skillId: "\u6BD2\u7206"
+  displayName: "\u6BD2\u7206"
+  icon: {fileID: 0}
+  description: "\u7528\u6389\u76EE\u6A19\u5168\u90E8\u7684\u6BD2\uFF0C\u6BCF\u5C64\u9020\u6210
+    {\u6BCF\u5C64\u50B7\u5BB3} \u9EDE\u50B7\u5BB3\u3002"
+  upgradedDescription: 
+  animationStateName: try
+  castEffectTarget: 1
+  castEffect:
+    prefab: {fileID: 3744133877081091469, guid: a2d33da683caef44fa0c8fa50fdd14f6, type: 3}
+    lifetime: 1.7
+    localPositionOffset: {x: 0, y: 0, z: 0}
+    localEulerAnglesOffset: {x: 0, y: 0, z: 0}
+  flightEffect:
+    prefab: {fileID: 0}
+    lifetime: 2
+    localPositionOffset: {x: 0, y: 0, z: 0}
+    localEulerAnglesOffset: {x: 0, y: 0, z: 0}
+    flightSeconds: 0
+  releaseNormalizedTime: 0
+  castSound: {fileID: 0}
+  useMultipleAnimationStages: 0
+  animationStages: []
+  archetype: 16
+  role: 2
+  designPurpose: "\u6536\u5272\u7D2F\u7A4D\u7684\u6BD2\u3002"
+  damage: 0
+  scaleWithCasterAttackPower: 0
+  hitCount: 1
+  hitsAllEnemies: 0
+  overflowToNextEnemy: 0
+  extraEffects:
+  - {fileID: 11400000, guid: ffbcf05de0c100241a838c807478d872, type: 2}
+  damageBonuses:
+  - {fileID: 11400000, guid: c5a56d7ee7b625e41bc19e853d9960a3, type: 2}
+  upgradedBonusDamage: 0
+  upgradedBonusHits: 0

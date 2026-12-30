@@ -16,4 +16,4 @@ MonoBehaviour:
   displayName: "\u6613\u50B7"
   icon: {fileID: -1708121119, guid: 6049020b2cab69f4e816d272cdf7a150, type: 3}
   maxStacks: 3
-  persistent: 0
+  persistent: 1
