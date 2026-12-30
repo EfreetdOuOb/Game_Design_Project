@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using Pointer = UnityEngine.InputSystem.Pointer;
 
 /// <summary>
 /// 掛在任何 UI 物件上，游標移上去就顯示一個懸浮說明。內容由呼叫端用函式提供（每次顯示時重新取，數字永遠是最新的）。
@@ -59,9 +60,9 @@ public class TooltipTrigger : MonoBehaviour, IPointerEnterHandler, IPointerExitH
         if (!manualHitTest)
             return;
 
-        Mouse mouse = Mouse.current;
-        bool inside = mouse != null && rect != null
-            && RectTransformUtility.RectangleContainsScreenPoint(rect, mouse.position.ReadValue(), EventCamera());
+        Pointer pointer = Pointer.current;   // 滑鼠、電繪筆、觸控共用
+        bool inside = pointer != null && rect != null
+            && RectTransformUtility.RectangleContainsScreenPoint(rect, pointer.position.ReadValue(), EventCamera());
 
         if (inside && !hovering)
             Begin();

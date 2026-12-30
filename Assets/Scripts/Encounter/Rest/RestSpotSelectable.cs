@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using Pointer = UnityEngine.InputSystem.Pointer;
 
 public enum RestSpotState
 {
@@ -188,12 +189,12 @@ public class RestSpotSelectable : MonoBehaviour
     private static bool IsPointerOverUi()
     {
         EventSystem eventSystem = EventSystem.current;
-        Mouse mouse = Mouse.current;
-        if (eventSystem == null || mouse == null)
+        Pointer pointer = Pointer.current;
+        if (eventSystem == null || pointer == null)
             return false;
 
         uiHits.Clear();
-        eventSystem.RaycastAll(new PointerEventData(eventSystem) { position = mouse.position.ReadValue() }, uiHits);
+        eventSystem.RaycastAll(new PointerEventData(eventSystem) { position = pointer.position.ReadValue() }, uiHits);
         for (int i = 0; i < uiHits.Count; i++)
         {
             if (uiHits[i].module is GraphicRaycaster)

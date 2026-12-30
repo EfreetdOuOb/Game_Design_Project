@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using Pointer = UnityEngine.InputSystem.Pointer;
 
 /// <summary>
 /// 還沒上場的敵人先不顯示血條、意圖和狀態；玩家把游標移到牠身上才顯示，並附上敵人概況。
@@ -109,11 +110,11 @@ public class WaitingEnemyInfo : MonoBehaviour
     private bool IsPointerOver()
     {
         Camera cam = Camera.main;
-        Mouse mouse = Mouse.current;
-        if (cam == null || mouse == null)
+        Pointer device = Pointer.current;   // 滑鼠、電繪筆、觸控共用
+        if (cam == null || device == null)
             return false;
 
-        Vector2 pointer = mouse.position.ReadValue();
+        Vector2 pointer = device.position.ReadValue();
         if (body != null && body.Raycast(cam.ScreenPointToRay(pointer), out _, 500f))
             return true;
 

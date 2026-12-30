@@ -2,6 +2,7 @@ using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using Pointer = UnityEngine.InputSystem.Pointer;
 
 /// <summary>
 /// 全遊戲唯一的懸浮說明框：跟著游標走，自動避開螢幕邊緣。第一次用到時自己建立（不需要放進場景）。
@@ -93,9 +94,11 @@ public class TooltipSystem : MonoBehaviour
         if (owner == null || provider == null)
             return;
 
-        // 按住滑鼠（畫手勢、拖曳）時先藏起來，放開還在原處就再顯示；法陣點位的說明例外（畫到一半想看技能）
-        Mouse mouse = Mouse.current;
-        if (!showWhilePressed && mouse != null && (mouse.leftButton.isPressed || mouse.rightButton.isPressed))
+        // 按住滑鼠或筆尖壓著（畫手勢、拖曳）時先藏起來，放開還在原處就再顯示；法陣點位的說明例外（畫到一半想看技能）
+        Pointer pointer = Pointer.current;
+        bool held = (pointer != null && pointer.press.isPressed)
+            || (Mouse.current != null && Mouse.current.rightButton.isPressed);
+        if (!showWhilePressed && held)
         {
             SetVisible(false);
             return;
@@ -149,11 +152,11 @@ public class TooltipSystem : MonoBehaviour
 
     private void Position()
     {
-        Mouse mouse = Mouse.current;
-        if (mouse == null || canvasRect == null || group.alpha <= 0f)
+        Pointer pointer = Pointer.current;
+        if (pointer == null || canvasRect == null || group.alpha <= 0f)
             return;
 
-        RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, mouse.position.ReadValue(), null, out Vector2 local);
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, pointer.position.ReadValue(), null, out Vector2 local);
 
         Vector2 size = panel.rect.size;
         Rect bounds = canvasRect.rect;
