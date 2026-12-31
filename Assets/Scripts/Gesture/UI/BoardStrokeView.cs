@@ -410,13 +410,13 @@ public class BoardStrokeView : MonoBehaviour
         }
     }
 
-    // 蝕毒的舊線：開放蝕毒動作、或法陣上有循跡時，玩家回合一直顯示
+    // 蝕毒的舊線：只有開放蝕毒動作時，玩家回合一直顯示
     private void UpdateOldLines()
     {
         ICollection<long> segments = input.LastTurnSegments;
         bool visible = segments != null && input.pointRegistry != null
             && (TurnManager.Instance == null || TurnManager.Instance.CurrentPhase == TurnPhase.PlayerTurn)
-            && ((StyleActions.Open & SkillArchetype.Venom) != 0 || ReadsOldLines());
+            && (StyleActions.Open & SkillArchetype.Venom) != 0;
 
         int state = 0;
         if (visible)
@@ -460,22 +460,6 @@ public class BoardStrokeView : MonoBehaviour
 
         for (int i = used; i < oldDashes.Count; i++)
             oldDashes[i].gameObject.SetActive(false);
-    }
-
-    private bool ReadsOldLines()
-    {
-        if (router == null)
-            return false;
-
-        var shown = router.ShownSkills;
-        for (int i = 0; i < shown.Count; i++)
-        {
-            SkillDefinition skill = CombatCatalog.FindSkill(shown[i]);
-            if (skill != null && skill.ReadsLastSegment)
-                return true;
-        }
-
-        return false;
     }
 
     private void Segment(Vector2 from, Vector2 to, Color32 edge, Color32 core)
