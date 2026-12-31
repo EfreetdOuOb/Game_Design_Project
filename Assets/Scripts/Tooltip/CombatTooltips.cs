@@ -78,7 +78,9 @@ public static class CombatTooltips
 
         lines.Add("<color=#FF9F4A><b>這個點上有炸彈</b></color>");
         lines.Add(TooltipText.Keyword(remaining) + " 回合後引爆，對你造成 " + TooltipText.Damage(bombs.PreviewSingleBombDamage(player)) + " 點傷害");
-        lines.Add("手勢經過這個點，倒數延緩 " + TooltipText.Keyword(bombs.DelayOnTouch) + " 回合");
+        lines.Add(bombs.HasBeenDelayed(pointId)
+            ? "已經延過，不能再延"
+            : "連過這個點，倒數延 " + TooltipText.Keyword(bombs.DelayOnTouch) + " 回合（每顆只能延一次）");
         return lines;
     }
 

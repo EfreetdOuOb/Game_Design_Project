@@ -15,6 +15,7 @@ public class BattleBombManager : MonoBehaviour
         public int pointId;
         public int remainingTurns;
         public bool touchedThisTurn;
+        public bool delayed; // 每顆只能延一次
     }
 
     [Header("炸彈數量上限")]
@@ -22,11 +23,11 @@ public class BattleBombManager : MonoBehaviour
     [SerializeField] private int maxActiveBombs = 3;
 
     [Header("引爆傷害設定")]
-    [SerializeField] private int damageOnTimerDetonate = 15;
+    [SerializeField] private int damageOnTimerDetonate = 20;
     [SerializeField] private int damagePerBombOnPoiseBreak = 20;
 
     [Header("延緩設定")]
-    [Tooltip("玩家碰到炸彈時，額外增加的回合數（在本回合正常倒數之前套用）")]
+    [Tooltip("玩家碰到炸彈時，額外增加的回合數（在本回合正常倒數之前套用），每顆炸彈只生效一次")]
     [SerializeField] private int delayAmountOnTouch = 2;
 
     [SerializeField] private CombatActor playerActor;
@@ -140,7 +141,7 @@ public class BattleBombManager : MonoBehaviour
         if (activeBombs.TryGetValue(pointId, out BombState bomb))
         {
             bomb.touchedThisTurn = true;
-            Debug.Log($"[炸彈] pointId={pointId} 本回合被碰到，倒數將延緩");
+            Debug.Log($"[炸彈] pointId={pointId} 本回合被碰到" + (bomb.delayed ? "，已經延過" : "，倒數將延緩"));
         }
     }
 
@@ -169,13 +170,15 @@ public class BattleBombManager : MonoBehaviour
 
         foreach (BombState bomb in activeBombs.Values.ToList())
         {
-            if (bomb.touchedThisTurn)
+            // 第一步：先套用延緩加成
+            int delay = DelayThisTurn(bomb);
+            if (delay > 0)
             {
-                // 第一步：先套用延緩加成
-                bomb.remainingTurns += delayAmountOnTouch;
-                bomb.touchedThisTurn = false;
-                Debug.Log($"[炸彈] pointId={bomb.pointId} 被延緩 +{delayAmountOnTouch}，暫時剩餘回合={bomb.remainingTurns}");
+                bomb.remainingTurns += delay;
+                bomb.delayed = true;
+                Debug.Log($"[炸彈] pointId={bomb.pointId} 被延緩 +{delay}，暫時剩餘回合={bomb.remainingTurns}");
             }
+            bomb.touchedThisTurn = false;
 
             // 第二步：最後才扣本回合的正常倒數（無論本回合是否被摸過都要扣）
             bomb.remainingTurns--;
@@ -195,6 +198,12 @@ public class BattleBombManager : MonoBehaviour
         {
             DetonateByTimer(bomb);
         }
+    }
+
+    /// <summary>這回合結算時要加的延緩回合數（實際倒數和引爆預告共用）</summary>
+    private int DelayThisTurn(BombState bomb)
+    {
+        return bomb.touchedThisTurn && !bomb.delayed ? delayAmountOnTouch : 0;
     }
 
     private void DetonateByTimer(BombState bomb)
@@ -245,7 +254,7 @@ public class BattleBombManager : MonoBehaviour
 
     /// <summary>
     /// 預告：這回合結算時會引爆的炸彈，對 target 造成的傷害總和（吃完遺物與易傷等倍率，還沒扣護盾）。
-    /// 規則和 ResolveTurn 一致：本回合被碰到的炸彈先延緩，再倒數 1。
+    /// 規則和 ResolveTurn 一致：本回合被碰到且還沒延過的炸彈先延緩，再倒數 1。
     /// </summary>
     public int PreviewTimerDetonationDamage(CombatActor target)
     {
@@ -255,7 +264,7 @@ public class BattleBombManager : MonoBehaviour
         int total = 0;
         foreach (BombState bomb in activeBombs.Values)
         {
-            int remaining = bomb.remainingTurns + (bomb.touchedThisTurn ? delayAmountOnTouch : 0) - 1;
+            int remaining = bomb.remainingTurns + DelayThisTurn(bomb) - 1;
             if (remaining > 0)
                 continue;
 
@@ -270,6 +279,7 @@ public class BattleBombManager : MonoBehaviour
     }
 
     public bool HasBombAt(int pointId) => activeBombs.ContainsKey(pointId);
+    public bool HasBeenDelayed(int pointId) => activeBombs.TryGetValue(pointId, out BombState bomb) && bomb.delayed;
     public int ActiveBombCount => activeBombs.Count;
     public IReadOnlyCollection<int> ActiveBombPointIds => activeBombs.Keys;
 
