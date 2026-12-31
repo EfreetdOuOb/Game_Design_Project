@@ -120,7 +120,7 @@ public class NodeContentManager : MonoBehaviour
             return;
         }
 
-        SpawnBattle(encounter);
+        SpawnBattle(encounter, _currentNodeData.layerIndex);
     }
 
     /// <summary>測試入口用：不經過地圖節點直接開打，玩家回到滿血。回傳生出來的敵人。</summary>
@@ -136,15 +136,18 @@ public class NodeContentManager : MonoBehaviour
         _playerGestureHandler?.ClearTarget();
         ResetPlayerForNewRun();
         List<CombatActor> actors = new();
-        foreach (EnemyDead enemy in SpawnBattle(encounter))
+        foreach (EnemyDead enemy in SpawnBattle(encounter, 0))
             actors.Add(enemy.GetComponent<CombatActor>());
 
         return actors;
     }
 
-    private List<EnemyDead> SpawnBattle(BattleEncounterDefinition encounter)
+    private List<EnemyDead> SpawnBattle(BattleEncounterDefinition encounter, int layerIndex)
     {
         List<EnemyDead> spawnedEnemies = new();
+        EnemyScalingStep scaling = _database != null
+            ? EnemyScaling.Find(_database.enemyScaling, encounter.tier, layerIndex)
+            : null;
 
         // 站位由 BattleFormation 排：第一隻上場，其他的在後面等
         for (int i = 0; i < encounter.enemyPrefabs.Count; i++)
@@ -160,6 +163,7 @@ public class NodeContentManager : MonoBehaviour
             );
 
             _spawnedObjects.Add(enemyObj);
+            EnemyScaling.Apply(enemyObj, scaling);
 
             EnemyCombatAI ai = enemyObj.GetComponent<EnemyCombatAI>();
             if (ai != null)

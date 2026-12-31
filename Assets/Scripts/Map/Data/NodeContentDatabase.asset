@@ -37,3 +37,28 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 06da6c4e1f321b049948ec6a1d89f0ff, type: 2}
   - {fileID: 11400000, guid: 0d5ef2dc88f506943ad4541d8f2eb18e, type: 2}
   - {fileID: 11400000, guid: 09784479aa4e067409ba2aaaf5d35118, type: 2}
+  enemyScaling:
+  - tier: 0
+    fromLayer: 0
+    bodyMultiplier: 1
+    attackMultiplier: 1
+  - tier: 0
+    fromLayer: 2
+    bodyMultiplier: 1.15
+    attackMultiplier: 1.1
+  - tier: 0
+    fromLayer: 8
+    bodyMultiplier: 1.4
+    attackMultiplier: 1.25
+  - tier: 1
+    fromLayer: 5
+    bodyMultiplier: 0.8
+    attackMultiplier: 0.88
+  - tier: 1
+    fromLayer: 8
+    bodyMultiplier: 1
+    attackMultiplier: 1
+  - tier: 2
+    fromLayer: 14
+    bodyMultiplier: 1
+    attackMultiplier: 1
