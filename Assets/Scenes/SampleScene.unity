@@ -32239,10 +32239,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CombatActor
   actorId: Player
-  maxHp: 100
+  maxHp: 80
   attackPower: 4
   defensePower: 4
-  currentHp: 100
+  currentHp: 80
   shield: 0
   weakReductionPerStack: 0.2
   weakMinMultiplier: 0.2
