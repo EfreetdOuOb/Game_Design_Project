@@ -94,6 +94,13 @@ public class TooltipSystem : MonoBehaviour
         if (owner == null || provider == null)
             return;
 
+        // 有些說明直接讀游標位置，不會被測試面板擋住
+        if (BattleTestPanelUI.IsOpen)
+        {
+            SetVisible(false);
+            return;
+        }
+
         // 按住滑鼠或筆尖壓著（畫手勢、拖曳）時先藏起來，放開還在原處就再顯示；法陣點位的說明例外（畫到一半想看技能）
         Pointer pointer = Pointer.current;
         bool held = (pointer != null && pointer.press.isPressed)

@@ -127,6 +127,10 @@ public class NodeContentManager : MonoBehaviour
     }
 
     /// <summary>測試入口用：不經過地圖節點直接開打，玩家回到滿血。回傳生出來的敵人。</summary>
+    /// <summary>目錄裡全部的戰鬥</summary>
+    public IReadOnlyList<BattleEncounterDefinition> BattleEncounters =>
+        _database != null ? _database.battleEncounters : System.Array.Empty<BattleEncounterDefinition>();
+
     public List<CombatActor> StartTestBattle(BattleEncounterDefinition encounter, int layerIndex)
     {
         // 中途換場時舊敵人要到這一格結束才真的銷毀，先停用才不會被當成目標

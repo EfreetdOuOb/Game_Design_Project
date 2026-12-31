@@ -103,9 +103,13 @@ public class GameFlowController : MonoBehaviour
         }
     }
 
+    /// <summary>測試面板能選的戰鬥</summary>
+    public IReadOnlyList<BattleEncounterDefinition> TestEncounters => _nodeContentManager.BattleEncounters;
+
     public List<CombatActor> StartTestBattle(BattleEncounterDefinition encounter, int layerIndex)
     {
         testBattle = true;
+        _cornerPickPanel?.Close();
         currentNodeIsBoss = false;
         _mapController?.CloseMap();
         List<CombatActor> enemies = _nodeContentManager.StartTestBattle(encounter, layerIndex);
