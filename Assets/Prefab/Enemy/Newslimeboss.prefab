@@ -1309,7 +1309,7 @@ MonoBehaviour:
     intentIcon: {fileID: 8013622325258983359}
     weight: 2
     maxInARow: 0
-    windupPause: 0
+    windupPause: 0.35
     healAmount: 0
     attackPowerIncrease: 0
     damageMultiplier: 1.55

@@ -1258,7 +1258,7 @@ MonoBehaviour:
     releaseNormalizedTime: 0
     finishAnimationStateName: "\u653B\u64CA-2"
   - actionType: 1
-    animationStateName: 1
+    animationStateName: IDLE
     animationDuration: 0.3
     intentIcon: {fileID: 4600523670333746829}
     weight: 1
