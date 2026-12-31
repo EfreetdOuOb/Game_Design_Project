@@ -98,9 +98,17 @@ public abstract class SkillDefinition : ScriptableObject
         // 列出變動的數值：傷害 8 → 14
         SkillTextValues values = GetTextValues(true);
         List<string> lines = new List<string>();
+        // 「加成傷害」是條件達成時的總傷害，有它就不用再列只算加多少的「條件傷害」
+        bool hasBonusTotal = false;
+        for (int i = 0; i < values.Entries.Count; i++)
+            hasBonusTotal |= values.Entries[i].name == "加成傷害" && values.Entries[i].IsChanged;
+
         for (int i = 0; i < values.Entries.Count; i++)
         {
             SkillTextValues.Entry entry = values.Entries[i];
+            if (hasBonusTotal && entry.name == "條件傷害")
+                continue;
+
             if (entry.IsChanged)
                 lines.Add(entry.name + " " + entry.ColoredOriginal + " → " + entry.Colored);
         }
