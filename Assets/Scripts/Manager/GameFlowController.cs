@@ -97,12 +97,12 @@ public class GameFlowController : MonoBehaviour
         }
     }
 
-    public List<CombatActor> StartTestBattle(BattleEncounterDefinition encounter)
+    public List<CombatActor> StartTestBattle(BattleEncounterDefinition encounter, int layerIndex)
     {
         testBattle = true;
         currentNodeIsBoss = false;
         _mapController?.CloseMap();
-        List<CombatActor> enemies = _nodeContentManager.StartTestBattle(encounter);
+        List<CombatActor> enemies = _nodeContentManager.StartTestBattle(encounter, layerIndex);
         EnterBattle();
         return enemies;
     }

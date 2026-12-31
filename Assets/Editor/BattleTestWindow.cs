@@ -3,7 +3,7 @@ using System.Linq;
 using UnityEditor;
 using UnityEngine;
 
-/// <summary>測試用：選流派、階段、敵人直接開打。規則在 <see cref="BattleTestSession"/>。</summary>
+/// <summary>測試用：選流派、階段、敵人、層數直接開打。規則在 <see cref="BattleTestSession"/>。</summary>
 public class BattleTestWindow : EditorWindow
 {
     private const string Path = "Tools/測試/戰鬥測試";
@@ -12,11 +12,12 @@ public class BattleTestWindow : EditorWindow
     [SerializeField] private int second;    // 0 = 不選
     [SerializeField] private int stage;
     [SerializeField] private BattleEncounterDefinition encounter;
+    [SerializeField] private int floor = 1;
 
     [MenuItem(Path)]
     private static void Open()
     {
-        GetWindow<BattleTestWindow>("戰鬥測試").minSize = new Vector2(280f, 160f);
+        GetWindow<BattleTestWindow>("戰鬥測試").minSize = new Vector2(280f, 180f);
     }
 
     private void OnGUI()
@@ -34,6 +35,7 @@ public class BattleTestWindow : EditorWindow
         int index = Mathf.Max(0, encounters.IndexOf(encounter));
         index = EditorGUILayout.Popup("敵人", index, encounters.Select(e => e.name).ToArray());
         encounter = index < encounters.Count ? encounters[index] : null;
+        floor = EditorGUILayout.IntSlider("層數", floor, 1, 15);
 
         EditorGUILayout.Space();
         string blocked = BattleTestSession.BlockedReason();
@@ -45,7 +47,8 @@ public class BattleTestWindow : EditorWindow
                     SkillArchetypes.All[first],
                     second == 0 ? SkillArchetype.None : SkillArchetypes.All[second - 1],
                     BattleTestSession.Stages[stage],
-                    encounter);
+                    encounter,
+                    floor);
             }
         }
 

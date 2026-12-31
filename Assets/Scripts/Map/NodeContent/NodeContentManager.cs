@@ -124,7 +124,7 @@ public class NodeContentManager : MonoBehaviour
     }
 
     /// <summary>測試入口用：不經過地圖節點直接開打，玩家回到滿血。回傳生出來的敵人。</summary>
-    public List<CombatActor> StartTestBattle(BattleEncounterDefinition encounter)
+    public List<CombatActor> StartTestBattle(BattleEncounterDefinition encounter, int layerIndex)
     {
         // 中途換場時舊敵人要到這一格結束才真的銷毀，先停用才不會被當成目標
         foreach (GameObject spawned in _spawnedObjects)
@@ -136,7 +136,7 @@ public class NodeContentManager : MonoBehaviour
         _playerGestureHandler?.ClearTarget();
         ResetPlayerForNewRun();
         List<CombatActor> actors = new();
-        foreach (EnemyDead enemy in SpawnBattle(encounter, 0))
+        foreach (EnemyDead enemy in SpawnBattle(encounter, layerIndex))
             actors.Add(enemy.GetComponent<CombatActor>());
 
         return actors;

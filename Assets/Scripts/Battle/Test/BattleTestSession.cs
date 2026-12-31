@@ -4,7 +4,7 @@ using System.Text;
 using UnityEngine;
 
 /// <summary>
-/// 測試入口（工作單 05 第 6 節）：指定流派、技能數和敵人直接開打，打完在 Console 印一份數字。
+/// 測試入口（工作單 05 第 6 節）：指定流派、技能數、敵人和層數直接開打，打完在 Console 印一份數字。
 /// 視窗在 Tools/測試/戰鬥測試。測試戰鬥打完直接回地圖，不給獎勵。
 /// </summary>
 public class BattleTestSession
@@ -24,6 +24,7 @@ public class BattleTestSession
     private readonly List<SkillDefinition> lineup;
     private readonly SkillArchetype[] styles;
     private readonly string enemyName;
+    private readonly int floor;
     private readonly List<TurnStats> turns = new List<TurnStats>();
     private readonly Dictionary<SkillDefinition, int> skillUses = new Dictionary<SkillDefinition, int>();
     private readonly Dictionary<SkillArchetype, int> styleUses = new Dictionary<SkillArchetype, int>();
@@ -34,11 +35,12 @@ public class BattleTestSession
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics() => current = null;
 
-    private BattleTestSession(List<SkillDefinition> lineup, SkillArchetype[] styles, string enemyName)
+    private BattleTestSession(List<SkillDefinition> lineup, SkillArchetype[] styles, string enemyName, int floor)
     {
         this.lineup = lineup;
         this.styles = styles;
         this.enemyName = enemyName;
+        this.floor = floor;
     }
 
     /// <summary>不能開打的原因；可以開打回傳 null。</summary>
@@ -59,7 +61,8 @@ public class BattleTestSession
     }
 
     /// <param name="second">第二個流派；None = 只測一派</param>
-    public static bool Start(SkillArchetype first, SkillArchetype second, int skillCount, BattleEncounterDefinition encounter)
+    /// <param name="floor">玩家看到的層數（第一層是 1），敵人照這層加強</param>
+    public static bool Start(SkillArchetype first, SkillArchetype second, int skillCount, BattleEncounterDefinition encounter, int floor)
     {
         string blocked = BlockedReason();
         if (blocked != null || encounter == null || first == SkillArchetype.None)
@@ -81,7 +84,7 @@ public class BattleTestSession
         List<SkillDefinition> lineup = BuildLineup(first, second, skillCount);
         PlayerSkillPool.Instance.ReplaceForTest(lineup);
 
-        List<CombatActor> enemies = GameFlowController.Instance.StartTestBattle(encounter);
+        List<CombatActor> enemies = GameFlowController.Instance.StartTestBattle(encounter, floor - 1);
         if (enemies == null || enemies.Count == 0)
         {
             Debug.LogWarning("[測試戰鬥] 沒有生出敵人：" + encounter.name);
@@ -89,7 +92,7 @@ public class BattleTestSession
         }
 
         SkillArchetype[] styles = second == SkillArchetype.None ? new[] { first } : new[] { first, second };
-        current = new BattleTestSession(lineup, styles, encounter.name);
+        current = new BattleTestSession(lineup, styles, encounter.name, floor);
         current.Subscribe(enemies);
         Debug.Log($"[測試戰鬥] 開打｜{current.Header()}\n上場：{string.Join("、", lineup.Select(s => s.displayName))}");
         return true;
@@ -210,7 +213,7 @@ public class BattleTestSession
     private void HandleBattleEnded(bool won) => Finish(won ? Won : "落敗");
 
     private string Header() =>
-        $"流派：{string.Join("＋", styles.Select(s => SkillArchetypes.DisplayName(s)))}｜{lineup.Count} 個技能｜敵人：{enemyName}";
+        $"流派：{string.Join("＋", styles.Select(s => SkillArchetypes.DisplayName(s)))}｜{lineup.Count} 個技能｜敵人：{enemyName}｜第 {floor} 層";
 
     private void Finish(string outcome)
     {
