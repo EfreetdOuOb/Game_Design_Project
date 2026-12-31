@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: df1d6db80f3bacd40bc046d592865104, type: 3}
+  m_Name: Event_Mandatory_01
+  m_EditorClassIdentifier: Assembly-CSharp::EventDefinition
+  contentId: event_mandatory_01
+  eventText: "\u77F3\u7891\u4E0A\u523B\u8457\u4E00\u5EA7\u6CD5\u9663\uFF0C\u548C\u4F60\u7684\u4E00\u6A21\u4E00\u6A23\uFF0C\u53EA\u6709\u4E00\u500B\u89D2\u843D\u662F\u7A7A\u7684\u3002\u4F60\u4F38\u624B\u78B0\u5B83\uFF0C\u90A3\u500B\u89D2\u843D\u958B\u59CB\u6539\u5BEB\u3002"
+  icon: {fileID: 0}
+  photoLabel: "\u77F3\u7891"
+  choices:
+  - buttonText: "\u89F8\u78B0\u77F3\u7891"
+    goldCost: 0
+    hpCost: 0
+    reward: 3
+    amount: 0
+    diceWinTotal: 11
+    resultText: 
+    loseText: 
+  mandatory: 1

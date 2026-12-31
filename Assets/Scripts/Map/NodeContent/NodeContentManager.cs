@@ -21,6 +21,12 @@ public class NodeContentManager : MonoBehaviour
     [Header("Event Encounter")]
     [SerializeField] private GameObject _eventPanelRoot;
     [SerializeField] private EventEncounterPanelUI _eventPanelUI;
+    [Tooltip("事件裡「學一個技能」用的技能獎勵畫面")]
+    [SerializeField] private SkillRewardPanelUI _skillRewardPanel;
+    [Tooltip("抽到有效果事件的機率，其餘抽純文字事件")]
+    [Range(0f, 1f)] [SerializeField] private float _effectEventChance = 0.7f;
+    [Tooltip("純文字事件給的金幣")]
+    [Min(0)] [SerializeField] private int _textEventGold = 15;
 
     [Header("Treasure Encounter")]
     [SerializeField] private CinemachineCamera _playerFollowCamera;
@@ -51,6 +57,9 @@ public class NodeContentManager : MonoBehaviour
 
     private MapNodeData _currentNodeData;
     private EventDefinition _currentEventDefinition;
+    private readonly EventPicker _eventPicker = new();
+    private readonly System.Random _eventRandom = new();
+    private bool _learningSkill;
     private bool _eventEncounterActive;
     private bool _treasureEncounterActive;
     private bool _treasureOpened;
@@ -262,7 +271,12 @@ public class NodeContentManager : MonoBehaviour
         _eventEncounterActive = true;
         SetMapToggleButtonVisible(false);
 
-        _currentEventDefinition = _database != null ? _database.GetRandomEventDefinition() : null;
+        _currentEventDefinition = null;
+        if (_database != null)
+        {
+            _currentEventDefinition = _database.GetMandatoryEvent(contentId)
+                ?? _eventPicker.Pick(_database.eventDefinitions, _effectEventChance, _eventRandom);
+        }
 
         if (_eventPanelRoot != null)
         {
@@ -274,14 +288,93 @@ public class NodeContentManager : MonoBehaviour
         }
 
         if (_currentEventDefinition != null)
-            _eventPanelUI?.Display(_currentEventDefinition);
+            ShowEvent(_currentEventDefinition);
         else
             Debug.LogWarning("NodeContentDatabase 裡沒有設定任何 EventDefinition，事件面板不會顯示對應的文本/圖示");
 
-        // 抽到哪個事件，金幣獎勵就查那個事件自己的 contentId；抽不到就退回節點本身的 contentId 當保底
-        GrantNodeGoldReward(_currentEventDefinition != null ? _currentEventDefinition.contentId : contentId);
-
         Debug.Log($"事件節點開啟：節點 contentId = {contentId}，抽到的事件 = {(_currentEventDefinition != null ? _currentEventDefinition.contentId : "無")}");
+    }
+
+    private void ShowEvent(EventDefinition definition)
+    {
+        // 純文字事件進來就給金幣，結尾寫出來
+        if (!definition.HasEffect)
+        {
+            PlayerCurrency.Instance?.AddGold(_textEventGold);
+            _eventPanelUI?.Display(definition, _textEventGold);
+            return;
+        }
+
+        _eventPanelUI?.Display(definition, 0);
+    }
+
+    /// <summary>重新開始一局：事件可以重新抽到</summary>
+    public void ResetEventHistory() => _eventPicker.Reset();
+
+    public CombatActor PlayerActor => _playerActor;
+
+    /// <summary>事件選項現在能不能選；不能的話回傳要寫給玩家看的原因</summary>
+    public string GetEventChoiceBlockReason(EventChoice choice)
+    {
+        int gold = PlayerCurrency.Instance != null ? PlayerCurrency.Instance.CurrentGold : 0;
+        if (gold < choice.goldCost)
+            return "金幣不夠";
+
+        if (_playerActor != null && choice.hpCost > 0 && _playerActor.currentHp <= choice.hpCost)
+            return "生命不夠";
+
+        if (choice.reward == EventRewardType.Heal && _playerActor != null && _playerActor.currentHp >= _playerActor.maxHp)
+            return "生命已滿";
+
+        if (choice.reward == EventRewardType.LearnSkill
+            && (PlayerSkillPool.Instance == null
+                || SkillRewardGenerator.Candidates(CombatCatalog.Skills, PlayerSkillPool.Instance).Count == 0))
+            return "沒有技能可學";
+
+        return null;
+    }
+
+    /// <summary>付掉代價。現在不能選就什麼都不扣、回傳 false。</summary>
+    public bool TryPayEventChoice(EventChoice choice)
+    {
+        if (!_eventEncounterActive || GetEventChoiceBlockReason(choice) != null)
+            return false;
+
+        if (choice.goldCost > 0 && !PlayerCurrency.Instance.TrySpendGold(choice.goldCost))
+            return false;
+
+        if (choice.hpCost > 0)
+            _playerActor?.ApplyHpLoss(choice.hpCost);
+
+        return true;
+    }
+
+    public void HealFromEvent(int amount) => _playerActor?.Heal(amount);
+
+    /// <summary>開技能三選一；選完（或略過）照戰鬥獎勵的「繼續」回地圖、節點完成</summary>
+    public void LearnSkillFromEvent()
+    {
+        _learningSkill = _skillRewardPanel != null
+            && _skillRewardPanel.TryOpen(null, title: "學一個技能", viewMap: OnClickViewMap);
+
+        if (_learningSkill && _eventPanelRoot != null)
+            _eventPanelRoot.SetActive(false);
+        else if (!_learningSkill)
+            CloseEventPanel();
+    }
+
+    /// <summary>必經事件：選一個角落，選完直接回地圖</summary>
+    public void PickCornerFromEvent()
+    {
+        if (GameFlowController.Instance == null || !GameFlowController.Instance.PickSkillCorner(CloseEventPanel))
+        {
+            CloseEventPanel();
+            return;
+        }
+
+        // 事件紙張會蓋住法陣
+        if (_eventPanelRoot != null)
+            _eventPanelRoot.SetActive(false);
     }
 
     // Event / Treasure 共用：依 contentId 查表發放固定金幣獎勵，查不到或獎勵是 0 就什麼都不做
@@ -662,6 +755,9 @@ public class NodeContentManager : MonoBehaviour
 
     private GameObject GetActiveNodePanelRoot()
     {
+        if (_eventEncounterActive && _learningSkill)
+            return _skillRewardPanel.gameObject;
+
         if (_eventEncounterActive && _eventPanelRoot != null)
             return _eventPanelRoot;
 
@@ -718,6 +814,10 @@ public class NodeContentManager : MonoBehaviour
             _mapController.SetNodeInteractionEnabled(true);
         }
 
+        if (_learningSkill)
+            _skillRewardPanel.Close();
+
+        _learningSkill = false;
         _eventEncounterActive = false;
         _currentEventDefinition = null;
         _treasureEncounterActive = false;

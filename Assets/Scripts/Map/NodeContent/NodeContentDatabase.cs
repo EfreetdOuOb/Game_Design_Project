@@ -42,16 +42,9 @@ public class NodeContentDatabase : ScriptableObject
         return nodeRewards.Find(x => x != null && x.contentId == contentId);
     }
 
-    // 每次進事件節點時呼叫，從所有已設定的事件裡隨機抽一個
-    public EventDefinition GetRandomEventDefinition()
+    /// <summary>用 contentId 找必經事件；不是必經事件節點就回傳 null</summary>
+    public EventDefinition GetMandatoryEvent(string contentId)
     {
-        if (eventDefinitions == null || eventDefinitions.Count == 0)
-            return null;
-
-        List<EventDefinition> validEvents = eventDefinitions.FindAll(x => x != null);
-        if (validEvents.Count == 0)
-            return null;
-
-        return validEvents[Random.Range(0, validEvents.Count)];
+        return eventDefinitions.Find(x => x != null && x.mandatory && x.contentId == contentId);
     }
 }

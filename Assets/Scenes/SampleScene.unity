@@ -2855,6 +2855,14 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: 117.88
       objectReference: {fileID: 0}
+    - target: {fileID: 739740146422193064, guid: a468b1b69ea422942a2cb3e9be06120e, type: 3}
+      propertyPath: _mapButton
+      value: 
+      objectReference: {fileID: 853511388}
+    - target: {fileID: 739740146422193064, guid: a468b1b69ea422942a2cb3e9be06120e, type: 3}
+      propertyPath: _titleText
+      value: 
+      objectReference: {fileID: 1452238216}
     - target: {fileID: 6037693433743168564, guid: a468b1b69ea422942a2cb3e9be06120e, type: 3}
       propertyPath: m_Name
       value: SkillRewardScreen
@@ -2943,9 +2951,20 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 8515421216958726337, guid: a468b1b69ea422942a2cb3e9be06120e, type: 3}
+      propertyPath: _still.Array.size
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 8515421216958726337, guid: a468b1b69ea422942a2cb3e9be06120e, type: 3}
+      propertyPath: '_still.Array.data[2]'
+      value: 
+      objectReference: {fileID: 853511391}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
-    m_AddedGameObjects: []
+    m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: 8046906271459148661, guid: a468b1b69ea422942a2cb3e9be06120e, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 853511391}
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: a468b1b69ea422942a2cb3e9be06120e, type: 3}
 --- !u!224 &216570444 stripped
@@ -4903,6 +4922,10 @@ MonoBehaviour:
   _nodeContentManager: {fileID: 2007795492}
   _eventText: {fileID: 76490336}
   _eventIcon: {fileID: 1545370969}
+  _closeButton: {fileID: 1470842441}
+  _choicePrefab: {fileID: 7400566613202712300, guid: bcb71f9647b32bb42929e18b99796bf9, type: 3}
+  _leavePrefab: {fileID: 7400566613202712300, guid: 4e934b09edacf604c89aec6e4ac34c48, type: 3}
+  _diceStopSound: {fileID: 11400000, guid: 85b08cda4c9f68c4496883578cb33b69, type: 2}
 --- !u!114 &347312023
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -14089,6 +14112,126 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 851018054}
   m_CullTransparentMesh: 1
+--- !u!1 &853511387
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 853511391}
+  - component: {fileID: 853511390}
+  - component: {fileID: 853511389}
+  - component: {fileID: 853511388}
+  m_Layer: 5
+  m_Name: MapBtn
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!114 &853511388
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 853511387}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
+  m_Navigation:
+    m_Mode: 3
+    m_WrapAround: 0
+    m_SelectOnUp: {fileID: 0}
+    m_SelectOnDown: {fileID: 0}
+    m_SelectOnLeft: {fileID: 0}
+    m_SelectOnRight: {fileID: 0}
+  m_Transition: 1
+  m_Colors:
+    m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
+    m_HighlightedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
+    m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
+    m_SelectedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
+    m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
+    m_ColorMultiplier: 1
+    m_FadeDuration: 0.1
+  m_SpriteState:
+    m_HighlightedSprite: {fileID: 0}
+    m_PressedSprite: {fileID: 0}
+    m_SelectedSprite: {fileID: 0}
+    m_DisabledSprite: {fileID: 0}
+  m_AnimationTriggers:
+    m_NormalTrigger: Normal
+    m_HighlightedTrigger: Highlighted
+    m_PressedTrigger: Pressed
+    m_SelectedTrigger: Selected
+    m_DisabledTrigger: Disabled
+  m_Interactable: 1
+  m_TargetGraphic: {fileID: 853511389}
+  m_OnClick:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!114 &853511389
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 853511387}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 1
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 1266621723, guid: 025d6776b0685784ea81fcf3879cf93e, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
+--- !u!222 &853511390
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 853511387}
+  m_CullTransparentMesh: 1
+--- !u!224 &853511391
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 853511387}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 216570444}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 100, y: -100}
+  m_SizeDelta: {x: 100, y: 100}
+  m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &853835309
 GameObject:
   m_ObjectHideFlags: 0
@@ -23004,6 +23147,17 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1428894428}
   m_CullTransparentMesh: 1
+--- !u!114 &1452238216 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 1592355118892471799, guid: a468b1b69ea422942a2cb3e9be06120e, type: 3}
+  m_PrefabInstance: {fileID: 216570443}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5f7201a12d95ffc409449d95f23cf332, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Text
 --- !u!1 &1455476715
 GameObject:
   m_ObjectHideFlags: 0
@@ -30578,6 +30732,9 @@ MonoBehaviour:
   _mapToggleButtonRoot: {fileID: 1632647098}
   _eventPanelRoot: {fileID: 347312018}
   _eventPanelUI: {fileID: 347312022}
+  _skillRewardPanel: {fileID: 216570445}
+  _effectEventChance: 0.7
+  _textEventGold: 15
   _playerFollowCamera: {fileID: 858928957}
   _treasureCamera: {fileID: 1830763721}
   _activeCameraPriority: 20

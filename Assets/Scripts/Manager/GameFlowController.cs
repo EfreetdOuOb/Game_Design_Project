@@ -253,6 +253,7 @@ public class GameFlowController : MonoBehaviour
         }
 
         _nodeContentManager?.ResetPlayerForNewRun();
+        _nodeContentManager?.ResetEventHistory();
         _mapController?.ResetRun();
         CombatUI.Instance?.ClearBattleLog();
         PlayerCurrency.Instance?.ResetForNewRun();
