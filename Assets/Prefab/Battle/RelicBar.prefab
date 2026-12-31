@@ -48,4 +48,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5465424ea1bbac741bd9e35713b7ed11, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RelicBarUI
-  _origin: {x: 38, y: 385}
+  _origin: {x: 57, y: 385}

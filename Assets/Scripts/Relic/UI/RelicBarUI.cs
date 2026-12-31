@@ -18,7 +18,7 @@ public class RelicBarUI : MonoBehaviour
     private const float BesideTextSize = 46f;
 
     [Tooltip("第一個遺物的左上角，離畫面左上角多遠")]
-    [SerializeField] private Vector2 _origin = new Vector2(38f, 385f);
+    [SerializeField] private Vector2 _origin = new Vector2(57f, 385f);
 
     private readonly List<RectTransform> icons = new List<RectTransform>();
     private RelicManager manager;

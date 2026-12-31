@@ -12,7 +12,7 @@ public class StyleBadgesUI : MonoBehaviour
     private const float Width = 112f;
     private const float Height = 40f;
     private const float Spacing = 120f;
-    private static readonly Vector2 First = new Vector2(200f, -44f);
+    private static readonly Vector2 First = new Vector2(200f, -56f);
 
     private static readonly Color32 Brown = new Color32(0x2A, 0x10, 0x06, 0xFF);
     private static readonly Color32 Frame = new Color32(0x5A, 0x3C, 0x1C, 0xFF);
