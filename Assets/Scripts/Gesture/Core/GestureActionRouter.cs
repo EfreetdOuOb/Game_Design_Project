@@ -173,6 +173,16 @@ public bool IsSlotLocked(int slotIndex) => lockedSlots.Contains(slotIndex);
         }
     }
 
+    private IReadOnlyList<string> fixedLayout;
+
+    /// <summary>教學用：每一格固定放哪個技能（照技能槽順序，空字串 = 空格）。null = 恢復隨機抽。</summary>
+    public void SetFixedLayout(IReadOnlyList<string> slotSkillIds)
+    {
+        fixedLayout = slotSkillIds;
+        if (fixedLayout != null)
+            RerollShownSkills();
+    }
+
     /// <summary>花充能重抽：整盤換掉</summary>
     public void RerollAll()
     {
@@ -220,6 +230,14 @@ public bool IsSlotLocked(int slotIndex) => lockedSlots.Contains(slotIndex);
 
     private void RerollShownSkills()
 {
+    if (fixedLayout != null)
+    {
+        shownSkills.Clear();
+        for (int i = 0; i < SlotCount; i++)
+            shownSkills.Add(i < fixedLayout.Count ? fixedLayout[i] : string.Empty);
+        return;
+    }
+
     // 先把鎖定的技能記下來
     Dictionary<int, string> preserved = new Dictionary<int, string>();
     foreach (int lockedIdx in lockedSlots)

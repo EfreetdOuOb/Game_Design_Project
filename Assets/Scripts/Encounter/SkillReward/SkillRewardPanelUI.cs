@@ -52,6 +52,13 @@ public class SkillRewardPanelUI : MonoBehaviour
     private int roundCount;
     private float roundOpenedAt;
 
+    private SkillDefinition mustPick;
+
+    /// <summary>指定只能選的那一條（教學）；沒有指定是 null</summary>
+    public RectTransform MustPickBar { get; private set; }
+    /// <summary>這一次已經選好技能了</summary>
+    public bool HasChosen => chosen;
+
     // 換到下一次時，擋掉連點兩下把下一次直接略過
     private const float ContinueGuardSeconds = 0.4f;
 
@@ -72,9 +79,10 @@ public class SkillRewardPanelUI : MonoBehaviour
     /// <param name="noteRelic">note 講的那個遺物，旁邊放它的圖示；沒有就是 null</param>
     /// <param name="title">大標題；null 就用場景上原本的字（戰鬥勝利）</param>
     /// <param name="viewMap">要有看地圖按鈕時，按下去做什麼</param>
+    /// <param name="mustPick">三個選項裡指定要選的技能，選之前不能略過（教學）</param>
     /// <returns>有沒有打開；沒有任何技能可以給時是 false</returns>
     public bool TryOpen(IReadOnlyList<SkillDefinition> fixedRewards, int picks = 1, string note = null,
-        RelicDefinition noteRelic = null, string title = null, System.Action viewMap = null)
+        RelicDefinition noteRelic = null, string title = null, System.Action viewMap = null, SkillDefinition mustPick = null)
     {
         PlayerSkillPool pool = PlayerSkillPool.Instance;
         if (pool == null)
@@ -87,6 +95,16 @@ public class SkillRewardPanelUI : MonoBehaviour
         bool giveDirectly = offers.Count == 1;
         if (offers.Count == 0)
             offers = RandomOffers(pool, null);
+
+        this.mustPick = mustPick != null && !pool.Contains(mustPick.skillId) ? mustPick : null;
+        if (this.mustPick != null)
+        {
+            offers = RandomOffers(pool, new HashSet<SkillDefinition> { mustPick });
+            if (offers.Count > _offerCount - 1)
+                offers.RemoveRange(_offerCount - 1, offers.Count - (_offerCount - 1));
+            offers.Insert(Mathf.Min(1, offers.Count), mustPick);
+            giveDirectly = false;
+        }
 
         if (offers.Count == 0)
             return false;
@@ -128,7 +146,9 @@ public class SkillRewardPanelUI : MonoBehaviour
         _subtitleText.text = roundCount > 1 ? "選擇技能" + RoundLabel : "選擇一個技能";
         _continueLabel.text = "略過";
         ShowArrangeButton(false);
+        _continueButton.gameObject.SetActive(mustPick == null);
         BuildBars(offers);
+        MustPickBar = mustPick != null ? (RectTransform)bars[offers.IndexOf(mustPick)].transform : null;
 
         if (giveDirectly)
             Take(offers[0], bars[0], pickedByPlayer: false);
@@ -168,6 +188,7 @@ public class SkillRewardPanelUI : MonoBehaviour
             return;
 
         chosen = true;
+        _continueButton.gameObject.SetActive(true);
         for (int i = 0; i < bars.Count; i++)
         {
             if (bars[i] == chosenBar)

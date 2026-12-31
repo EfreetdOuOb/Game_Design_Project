@@ -109,11 +109,23 @@ public class GameFlowController : MonoBehaviour
 
     public List<CombatActor> StartTestBattle(BattleEncounterDefinition encounter, int layerIndex)
     {
+        TutorialDirector.Instance?.End();
         testBattle = true;
         _cornerPickPanel?.Close();
         currentNodeIsBoss = false;
         _mapController?.CloseMap();
         List<CombatActor> enemies = _nodeContentManager.StartTestBattle(encounter, layerIndex);
+        EnterBattle();
+        return enemies;
+    }
+
+    /// <summary>教學戰：不經過地圖節點直接開打，打贏照常給獎勵。</summary>
+    public List<CombatActor> StartTutorialBattle(BattleEncounterDefinition encounter)
+    {
+        testBattle = false;
+        currentNodeIsBoss = false;
+        _mapController?.CloseMap();
+        List<CombatActor> enemies = _nodeContentManager.StartTestBattle(encounter, 0);
         EnterBattle();
         return enemies;
     }
@@ -183,7 +195,8 @@ public class GameFlowController : MonoBehaviour
                 encounter != null ? encounter.fixedSkillRewards : null,
                 _nodeContentManager != null && _nodeContentManager.IsCurrentNodeElite ? 2 : 1,
                 eliteRewardNote,
-                eliteRelic);
+                eliteRelic,
+                mustPick: TutorialDirector.Instance != null ? TutorialDirector.Instance.ForcedReward : null);
         if (_victoryMessageText != null)
         {
             defaultVictoryMessage ??= _victoryMessageText.text;

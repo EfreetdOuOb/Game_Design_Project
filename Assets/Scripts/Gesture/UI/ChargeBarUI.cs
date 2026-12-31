@@ -49,6 +49,10 @@ public class ChargeBarUI : MonoBehaviour
     private readonly UiShape[] shines = new UiShape[PlayerCharge.Max];
     private int paintedState = -1;
 
+    /// <summary>重抽鈕和充能格（教學高亮用）</summary>
+    public RectTransform RerollRect => reroll?.shape.rectTransform;
+    public RectTransform MeterRect => meter?.shape.rectTransform;
+
     public void Bind(ui_thread owner, PlayerCharge playerCharge)
     {
         input = owner;

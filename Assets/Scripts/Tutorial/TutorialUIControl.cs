@@ -259,6 +259,10 @@ public class TutorialUIControl : MonoBehaviour
 
     private void TriggerMoment(TutorialMoment moment)
     {
+        // 高亮教學進行中不跳圖片頁
+        if (TutorialDirector.IsRunning)
+            return;
+
         if (!_triggeredMoments.Add(moment) || _tutorialPages == null)
             return;
 

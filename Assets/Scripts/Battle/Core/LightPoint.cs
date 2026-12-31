@@ -20,11 +20,17 @@ public class LightPoint : MonoBehaviour
     private int ordinal;
     private bool needsRoll = true;
 
-    /// <summary>這回合的光點；還抽不出來是 -1</summary>
+    /// <summary>教學還沒教到光點時關掉：不顯示也不生效</summary>
+    public bool Suppressed { get; set; }
+
+    /// <summary>這回合的光點；還抽不出來或被關掉是 -1</summary>
     public int PointId
     {
         get
         {
+            if (Suppressed)
+                return -1;
+
             RollIfNeeded();
             return pointId;
         }

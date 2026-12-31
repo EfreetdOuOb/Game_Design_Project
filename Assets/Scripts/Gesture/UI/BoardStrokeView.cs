@@ -691,6 +691,18 @@ public class BoardStrokeView : MonoBehaviour
         public void OnPointerClick(PointerEventData eventData) => clicked?.Invoke();
     }
 
+    /// <summary>這個點下面正在顯示的技能名稱牌；沒有是 null（教學高亮用）</summary>
+    public RectTransform PlateRect(int pointId)
+    {
+        foreach (Plate plate in plates)
+        {
+            if (plate != null && plate.pointId == pointId && plate.root.gameObject.activeSelf)
+                return plate.root;
+        }
+
+        return null;
+    }
+
     // 技能格下緣的名稱牌，跟著目前抽到的技能換
     private void UpdatePlates()
     {
@@ -737,6 +749,7 @@ public class BoardStrokeView : MonoBehaviour
 
             plate.text.text = label;
             float width = Mathf.Max(PlateWidth, plate.text.preferredWidth + 34f);
+            plate.root.sizeDelta = new Vector2(width, PlateHeight);
             plate.shape.Set(UiShape.Hexagon(width, PlateHeight, 14f, 4f),
                 new UiShape.Band(PlateFrame, 2f), new UiShape.Band(Copper, 3f), new UiShape.Band(Brown));
         }

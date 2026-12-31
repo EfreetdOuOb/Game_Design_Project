@@ -129,7 +129,8 @@ public static class StrokeRules
         EnemyPoise poise = CombatTargetQuery.FindPoise(target);
         if (poise == null)
         {
-            Debug.LogWarning($"[韌性判定] 在 {target.actorId} 身上找不到 EnemyPoise");
+            // 教學戰一、二的敵人故意沒有韌性
+            Debug.Log($"[韌性判定] {target.actorId} 沒有韌性");
             return;
         }
 

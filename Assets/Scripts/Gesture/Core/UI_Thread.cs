@@ -62,6 +62,36 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
     /// <summary>目前這一筆的預覽結果；沒有在畫線時是 null</summary>
     public StrokeForecastResult LastForecast { get; private set; }
 
+    // ---- 教學 ----
+
+    /// <summary>教學指定的路線（點位 ID）：只能照順序連完才出招。null = 自由畫。</summary>
+    public IReadOnlyList<int> GuidedRoute { get; set; }
+    /// <summary>照指定路線畫完、出招了</summary>
+    public event Action GuidedStrokeReleased;
+    /// <summary>連錯或中途放開，這一筆作廢</summary>
+    public event Action GuidedStrokeRejected;
+
+    private bool MatchesGuide()
+    {
+        if (selectedPointIds.Count != GuidedRoute.Count)
+            return false;
+
+        for (int i = 0; i < GuidedRoute.Count; i++)
+        {
+            if (selectedPointIds[i] != GuidedRoute[i])
+                return false;
+        }
+
+        return true;
+    }
+
+    private void RejectGuidedStroke()
+    {
+        ResetGestureState();
+        releasedStyles = SkillArchetype.None;
+        GuidedStrokeRejected?.Invoke();
+    }
+
     // ---- 流派動作 ----
 
     // 拉出去超過點半徑的幾倍算「拉出去」，回到幾倍以內算「拉回來」
@@ -762,6 +792,9 @@ private Color GetBaseColorForFunction(PointFunction func)
             if (!IsPointAvailable((RectTransform)eventData.pointerEnter.transform))
                 return;
 
+            if (GuidedRoute != null && GetPointId((RectTransform)eventData.pointerEnter.transform) != GuidedRoute[0])
+                return;
+
             if (pointRegistry != null)
             {
                 pointRegistry.Rebuild();
@@ -807,6 +840,14 @@ private Color GetBaseColorForFunction(PointFunction func)
             : null;
         RectTransform hovered = pointed != null && CanLink(pointed) ? pointed : null;
 
+        // 教學：連到路線上還沒輪到的點 = 連錯，從頭再來
+        if (GuidedRoute != null && hovered != null
+            && (selectedPointIds.Count >= GuidedRoute.Count || GetPointId(hovered) != GuidedRoute[selectedPointIds.Count]))
+        {
+            RejectGuidedStroke();
+            return;
+        }
+
         Vector2 end = hovered != null ? LocalCenter(hovered) : cursor;
         CursorPoint = CanPreviewFingerLine() ? cursor : (Vector2?)null;
 
@@ -831,6 +872,13 @@ private Color GetBaseColorForFunction(PointFunction func)
             return;
         }
 
+        bool guided = GuidedRoute != null;
+        if (guided && !MatchesGuide())
+        {
+            RejectGuidedStroke();
+            return;
+        }
+
         PointFunction resolvedFunction = ResolveFunctionByPath();
         GestureResult result = BuildGestureResult(resolvedFunction);
         LogGestureSummary(result);
@@ -844,6 +892,11 @@ private Color GetBaseColorForFunction(PointFunction func)
         ResetGestureState();
 
         StartCoroutine(PlayActionAnimationsAndEndTurn(result));
+        if (guided)
+        {
+            GuidedRoute = null;
+            GuidedStrokeReleased?.Invoke();
+        }
     }
 
     private IEnumerator PlayActionAnimationsAndEndTurn(GestureResult result)

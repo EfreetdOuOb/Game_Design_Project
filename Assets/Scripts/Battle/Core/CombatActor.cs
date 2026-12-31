@@ -320,6 +320,9 @@ public class CombatActor : MonoBehaviour
         }
     }
 
+    /// <summary>扣血最低只會扣到這裡（教學用）；0 = 不限制</summary>
+    public int HpFloor { get; set; }
+
     /// <summary>
     /// 直接扣血並處理受傷／死亡事件，不做任何傷害計算。
     /// 只給 <see cref="DamageCalculator"/> 呼叫；要傷害一個角色請走 DamageCalculator.Deal。
@@ -330,7 +333,7 @@ public class CombatActor : MonoBehaviour
             return 0;
 
         int loss = Mathf.Max(0, amount);
-        currentHp = Mathf.Max(0, currentHp - loss);
+        currentHp = Mathf.Max(Mathf.Min(HpFloor, currentHp), currentHp - loss);
         if (loss > 0 && currentHp > 0)
             OnDamaged?.Invoke(loss);
 

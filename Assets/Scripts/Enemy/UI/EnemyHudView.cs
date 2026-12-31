@@ -113,6 +113,8 @@ public class EnemyHudView : MonoBehaviour
     public RectTransform Bounds { get; private set; }
 
     public CombatActor Actor => actor;
+    /// <summary>意圖圖示和數字佔的範圍（教學高亮用）</summary>
+    public RectTransform IntentRect => textIntentArea != null ? (RectTransform)textIntentArea.transform : null;
 
     public void Bind(EnemyHealthBarUI source)
     {
