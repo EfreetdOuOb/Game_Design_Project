@@ -1688,7 +1688,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fcf977b73ba76b943abc8a126b98b6c2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerCurrency
-  startingGold: 0
+  startingGold: 70
 --- !u!1 &123501506
 GameObject:
   m_ObjectHideFlags: 0
