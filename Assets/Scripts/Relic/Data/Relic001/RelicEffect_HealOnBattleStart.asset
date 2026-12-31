@@ -12,4 +12,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5e90fe5fe1786a44880c0fe8037f37c1, type: 3}
   m_Name: RelicEffect_HealOnBattleStart
   m_EditorClassIdentifier: Assembly-CSharp::HealOnBattleStartRelicEffect
-  healAmount: 10
+  healAmount: 5
