@@ -101,7 +101,7 @@ public class SkillRewardPanelUI : MonoBehaviour
             if (bars[i] == chosenBar)
                 bars[i].ShowChosen("獲得");
             else
-                bars[i].ShowRejected(0f);
+                bars[i].ShowRejected(0.4f);
         }
 
         chosenSkillId = skill.skillId;
