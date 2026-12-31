@@ -1239,11 +1239,16 @@ MonoBehaviour:
   idleAnimationStateName: IDLE
   attackAnimationDuration: 0.3
   attackReleaseRatio: 0.6
+  firstActionIndex: -1
+  followSequenceOrder: 0
   actionSequence:
   - actionType: 0
     animationStateName: "\u653B\u64CA"
     animationDuration: 0.3
     intentIcon: {fileID: 7929588915405716053}
+    weight: 2
+    maxInARow: 0
+    windupPause: 0
     healAmount: 0
     attackPowerIncrease: 0
     damageMultiplier: 1
@@ -1256,6 +1261,9 @@ MonoBehaviour:
     animationStateName: "\u56DE\u8840"
     animationDuration: 0.3
     intentIcon: {fileID: 6029969600773433937}
+    weight: 1
+    maxInARow: 0
+    windupPause: 0
     healAmount: 0
     attackPowerIncrease: 0
     damageMultiplier: 1
@@ -1267,7 +1275,10 @@ MonoBehaviour:
     animationStateName: "\u56DE\u8840"
     animationDuration: 0.3
     intentIcon: {fileID: 2298376063024166157}
-    healAmount: 12
+    weight: 1
+    maxInARow: 0
+    windupPause: 0
+    healAmount: 10
     attackPowerIncrease: 0
     damageMultiplier: 1
     hitCount: 1
@@ -1346,10 +1357,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CombatActor
   actorId: Enemy
-  maxHp: 70
+  maxHp: 110
   attackPower: 20
   defensePower: 10
-  currentHp: 70
+  currentHp: 110
   shield: 0
   weakReductionPerStack: 0.2
   weakMinMultiplier: 0.2

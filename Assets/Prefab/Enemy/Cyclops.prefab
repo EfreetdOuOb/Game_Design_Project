@@ -379,7 +379,6 @@ RectTransform:
   - {fileID: 7470832265809789639}
   - {fileID: 1508854785094781746}
   - {fileID: 8396248438826952890}
-  - {fileID: 4553259562987255505}
   - {fileID: 612449284553019768}
   m_Father: {fileID: 4732278389062598454}
   m_LocalEulerAnglesHint: {x: 0, y: 170.373, z: 0.955}
@@ -990,81 +989,6 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
---- !u!1 &7802897686279291957
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 4553259562987255505}
-  - component: {fileID: 7052410162196956431}
-  - component: {fileID: 6664605634442767651}
-  m_Layer: 0
-  m_Name: Stronger
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 0
---- !u!224 &4553259562987255505
-RectTransform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7802897686279291957}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: -0}
-  m_LocalScale: {x: 0.02, y: 0.02, z: 0}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 3563390206414960868}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -1.1, y: 0.85}
-  m_SizeDelta: {x: 37, y: 37}
-  m_Pivot: {x: 0.5, y: 0.5}
---- !u!222 &7052410162196956431
-CanvasRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7802897686279291957}
-  m_CullTransparentMesh: 1
---- !u!114 &6664605634442767651
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7802897686279291957}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
-  m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_RaycastTarget: 1
-  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
-  m_Maskable: 1
-  m_OnCullStateChanged:
-    m_PersistentCalls:
-      m_Calls: []
-  m_Sprite: {fileID: -389058859, guid: 1599637b812357c46b74ff6deab7b2c6, type: 3}
-  m_Type: 0
-  m_PreserveAspect: 0
-  m_FillCenter: 1
-  m_FillMethod: 4
-  m_FillAmount: 1
-  m_FillClockwise: 1
-  m_FillOrigin: 0
-  m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 1
 --- !u!1 &8113869715446291071
 GameObject:
   m_ObjectHideFlags: 0
@@ -1152,11 +1076,44 @@ MonoBehaviour:
   idleAnimationStateName: IDLE
   attackAnimationDuration: 0.3
   attackReleaseRatio: 0.6
+  firstActionIndex: -1
+  followSequenceOrder: 0
   actionSequence:
+  - actionType: 6
+    animationStateName: "\u5F37\u5316"
+    animationDuration: 0.3
+    intentIcon: {fileID: 0}
+    weight: 2
+    maxInARow: 0
+    windupPause: 0
+    healAmount: 10
+    attackPowerIncrease: 2
+    damageMultiplier: 1
+    hitCount: 1
+    hitAnimationStateNames: []
+    releaseNormalizedTime: 0
+    finishAnimationStateName: 
+  - actionType: 2
+    animationStateName: "\u653B\u64CA"
+    animationDuration: 0.3
+    intentIcon: {fileID: 0}
+    weight: 0
+    maxInARow: 0
+    windupPause: 0
+    healAmount: 10
+    attackPowerIncrease: 2
+    damageMultiplier: 2.25
+    hitCount: 1
+    hitAnimationStateNames: []
+    releaseNormalizedTime: 0
+    finishAnimationStateName: 
   - actionType: 0
     animationStateName: "\u653B\u64CA"
     animationDuration: 0.3
     intentIcon: {fileID: 3230976037596686210}
+    weight: 1
+    maxInARow: 0
+    windupPause: 0
     healAmount: 0
     attackPowerIncrease: 0
     damageMultiplier: 1
@@ -1165,21 +1122,13 @@ MonoBehaviour:
     - "\u653B\u64CA-1"
     releaseNormalizedTime: 0
     finishAnimationStateName: "\u653B\u64CA-2"
-  - actionType: 5
-    animationStateName: "\u5F37\u5316"
-    animationDuration: 0.3
-    intentIcon: {fileID: 7802897686279291957}
-    healAmount: 0
-    attackPowerIncrease: 8
-    damageMultiplier: 1
-    hitCount: 1
-    hitAnimationStateNames: []
-    releaseNormalizedTime: 0
-    finishAnimationStateName: 
   - actionType: 1
     animationStateName: 1
     animationDuration: 0.3
     intentIcon: {fileID: 7450393443143067052}
+    weight: 1
+    maxInARow: 0
+    windupPause: 0
     healAmount: 0
     attackPowerIncrease: 0
     damageMultiplier: 1
@@ -1259,10 +1208,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CombatActor
   actorId: Enemy
-  maxHp: 100
-  attackPower: 20
+  maxHp: 190
+  attackPower: 16
   defensePower: 12
-  currentHp: 100
+  currentHp: 190
   shield: 0
   weakReductionPerStack: 0.2
   weakMinMultiplier: 0.2
