@@ -32,6 +32,10 @@ public class NodeContentManager : MonoBehaviour
     [SerializeField] private TreasureRewardPanelUI _treasureRewardPanelUI;
     [SerializeField] private GameObject _magicTownPanel;
 
+    [Header("菁英獎勵")]
+    [Tooltip("遺物全部都有了的時候，菁英改給多少金幣")]
+    [SerializeField] private int _eliteRelicFallbackGold = 50;
+
     [Header("Rest Encounter")]
     [SerializeField] private RestNodePanelUI _restPanelUI;
     [Tooltip("休息點回復的生命值比例（依玩家最大生命值計算）")]
@@ -191,14 +195,21 @@ public class NodeContentManager : MonoBehaviour
     /// <summary>目前的節點是不是菁英戰</summary>
     public bool IsCurrentNodeElite => _currentNodeData != null && _currentNodeData.mapNodeType == MapNodeType.Elite;
 
-    /// <summary>菁英戰的保證遺物：從還沒擁有的遺物裡隨機給一個。全部都有了就沒東西可給（回傳 null）。</summary>
-    public RelicDefinition GrantEliteRelicReward()
+    /// <summary>
+    /// 菁英戰的保證獎勵：一個還沒擁有的隨機遺物，全部都有了就改給金幣。回傳給獎勵畫面顯示的文字。
+    /// </summary>
+    public string GrantEliteRelicReward()
     {
         RelicDefinition relic = _database != null ? _database.GetRandomUnownedRelic() : null;
-        if (relic == null || RelicManager.Instance == null)
-            return null;
+        if (relic != null)
+        {
+            return RelicManager.Instance != null && RelicManager.Instance.TryAcquireRelic(relic)
+                ? $"獲得遺物「{relic.displayName}」"
+                : null;
+        }
 
-        return RelicManager.Instance.TryAcquireRelic(relic) ? relic : null;
+        PlayerCurrency.Instance?.AddGold(_eliteRelicFallbackGold);
+        return $"遺物已全部擁有，改得 {_eliteRelicFallbackGold} 金幣";
     }
 
     /// <summary>目前所在戰鬥節點的設定；不在戰鬥節點時是 null</summary>

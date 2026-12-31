@@ -15581,6 +15581,7 @@ MonoBehaviour:
   _bossVictoryFlowController: {fileID: 654143762}
   _skillRewardPanel: {fileID: 216570445}
   _cornerPickPanel: {fileID: 629944438441064163}
+  _victoryMessageText: {fileID: 1054141464}
 --- !u!1 &936700404
 GameObject:
   m_ObjectHideFlags: 0
@@ -30565,6 +30566,7 @@ MonoBehaviour:
   _treasureChestAnimator: {fileID: 670961476}
   _treasureRewardPanelUI: {fileID: 1206328586}
   _magicTownPanel: {fileID: 1230026007}
+  _eliteRelicFallbackGold: 50
   _restPanelUI: {fileID: 1547362151}
   _restHealPercent: 0.3
   _shopPanelUI: {fileID: 1331590304}

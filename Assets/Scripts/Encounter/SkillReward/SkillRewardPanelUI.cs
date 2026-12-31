@@ -36,8 +36,18 @@ public class SkillRewardPanelUI : MonoBehaviour
 
     private readonly List<SkillBarUI> bars = new List<SkillBarUI>();
     private readonly System.Random random = new System.Random();
+    // 第一次出現過的技能，第二次不再出現
+    private readonly HashSet<SkillDefinition> seen = new HashSet<SkillDefinition>();
+    private Text noteText;
     private bool chosen;
     private string chosenSkillId;
+    private bool anyBenched;
+    private int round;
+    private int roundCount;
+    private float roundOpenedAt;
+
+    // 換到下一次時，擋掉連點兩下把下一次直接略過
+    private const float ContinueGuardSeconds = 0.4f;
 
     private void Awake()
     {
@@ -49,8 +59,10 @@ public class SkillRewardPanelUI : MonoBehaviour
     /// 這一關指定的技能（可以是空的）。只剩一個還沒擁有時直接送給玩家，多個時讓玩家選一個；
     /// 沒指定或全部都有了，就照一般規則隨機。
     /// </param>
+    /// <param name="picks">可以選幾次（菁英 2 次）。第二次不出現第一次看過的技能，沒得出了就跳過。</param>
+    /// <param name="note">寫在畫面上的其他獎勵（菁英的遺物），可以是 null</param>
     /// <returns>有沒有打開；沒有任何技能可以給時是 false</returns>
-    public bool TryOpen(IReadOnlyList<SkillDefinition> fixedRewards)
+    public bool TryOpen(IReadOnlyList<SkillDefinition> fixedRewards, int picks = 1, string note = null)
     {
         PlayerSkillPool pool = PlayerSkillPool.Instance;
         if (pool == null)
@@ -62,26 +74,64 @@ public class SkillRewardPanelUI : MonoBehaviour
         List<SkillDefinition> offers = SkillRewardGenerator.FilterUnowned(fixedRewards, pool);
         bool giveDirectly = offers.Count == 1;
         if (offers.Count == 0)
-        {
-            offers = SkillRewardGenerator.Generate(
-                CombatCatalog.Skills, pool, ArchetypeLeaning.Resolve(pool), _leaningChance, _offerCount, random);
-        }
+            offers = RandomOffers(pool, null);
 
         if (offers.Count == 0)
             return false;
 
-        chosen = false;
-        _subtitleText.text = "選擇一個技能";
-        _continueLabel.text = "略過";
-        ShowArrangeButton(false);
+        anyBenched = false;
+        seen.Clear();
+        seen.UnionWith(offers);
+        round = 1;
+        roundCount = picks > 1 && SkillRewardGenerator.Candidates(CombatCatalog.Skills, pool, seen).Count > 0 ? 2 : 1;
+
+        ShowNote(note);
         gameObject.SetActive(true);
         transform.SetAsLastSibling();
         TutorialUIControl.Instance?.NotifySkillRewardDisplayed();
+        ShowRound(offers, giveDirectly);
+        return true;
+    }
+
+    private List<SkillDefinition> RandomOffers(PlayerSkillPool pool, ICollection<SkillDefinition> exclude)
+    {
+        return SkillRewardGenerator.Generate(
+            CombatCatalog.Skills, pool, ArchetypeLeaning.Resolve(pool), _leaningChance, _offerCount, random, exclude);
+    }
+
+    private void ShowRound(List<SkillDefinition> offers, bool giveDirectly)
+    {
+        chosen = false;
+        chosenSkillId = null;
+        roundOpenedAt = Time.unscaledTime;
+        _subtitleText.text = roundCount > 1 ? "選擇技能" + RoundLabel : "選擇一個技能";
+        _continueLabel.text = "略過";
+        ShowArrangeButton(false);
         BuildBars(offers);
 
         if (giveDirectly)
             Take(offers[0], bars[0], pickedByPlayer: false);
-        return true;
+    }
+
+    private string RoundLabel => roundCount > 1 ? $"（{round}／{roundCount}）" : string.Empty;
+
+    // 寫在副標題和技能長條之間；第一次用到時照副標題做一個
+    private void ShowNote(string note)
+    {
+        if (noteText == null)
+        {
+            if (string.IsNullOrEmpty(note))
+                return;
+
+            noteText = Instantiate(_subtitleText, _subtitleText.transform.parent);
+            noteText.name = "Note";
+            noteText.fontSize = 28;
+            noteText.color = UiPalette.Gold;
+            noteText.rectTransform.anchoredPosition += new Vector2(0f, -43f);
+        }
+
+        noteText.text = note;
+        noteText.gameObject.SetActive(!string.IsNullOrEmpty(note));
     }
 
     public void Close()
@@ -107,16 +157,32 @@ public class SkillRewardPanelUI : MonoBehaviour
         chosenSkillId = skill.skillId;
         PlayerSkillPool pool = PlayerSkillPool.Instance;
         bool joined = pool.IsInLineup(skill.skillId);
-        _subtitleText.text = joined
+        anyBenched |= !joined;
+        _subtitleText.text = (joined
             ? "獲得技能「" + skill.displayName + "」，已上場 " + pool.Lineup.Count + "／" + pool.LineupLimit
-            : "獲得「" + skill.displayName + "」，已放進備用";
+            : "獲得「" + skill.displayName + "」，已放進備用") + RoundLabel;
         _continueLabel.text = "繼續";
-        ShowArrangeButton(!joined);
+        // 還有下一次時不給編排：打開技能書會結束整個獎勵
+        ShowArrangeButton(anyBenched && round == roundCount);
         _continueButton.transform.DOPunchScale(Vector3.one * 0.08f, 0.3f, 5, 0.6f).SetUpdate(true).SetLink(gameObject);
     }
 
     private void Continue()
     {
+        if (round > 1 && Time.unscaledTime - roundOpenedAt < ContinueGuardSeconds)
+            return;
+
+        if (round < roundCount)
+        {
+            List<SkillDefinition> offers = RandomOffers(PlayerSkillPool.Instance, seen);
+            if (offers.Count > 0)
+            {
+                round++;
+                ShowRound(offers, false);
+                return;
+            }
+        }
+
         Close();
         GameFlowController.Instance?.ProceedAfterVictory();
     }
@@ -124,9 +190,14 @@ public class SkillRewardPanelUI : MonoBehaviour
     // 先照「繼續」回地圖（節點算完成），再把書蓋上去；關掉書就在地圖上
     private void Arrange()
     {
+        // 第二次略過時 chosenSkillId 是空的，技能書照平常打開
+        string skillId = chosenSkillId;
         Continue();
+        if (gameObject.activeSelf)
+            return;
+
         SkillListPanelUI book = FindAnyObjectByType<SkillListPanelUI>(FindObjectsInactive.Include);
-        book?.Open(chosenSkillId);
+        book?.Open(skillId);
     }
 
     private void ShowArrangeButton(bool show)

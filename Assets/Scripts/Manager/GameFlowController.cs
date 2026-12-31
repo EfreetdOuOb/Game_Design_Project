@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UI;
 
 /// <summary>遊戲目前在哪個階段（背景音樂之類的表現用）</summary>
 public enum GamePhase
@@ -45,8 +46,13 @@ public class GameFlowController : MonoBehaviour
     [SerializeField] private SkillRewardPanelUI _skillRewardPanel;
     [Tooltip("選一個角落變成技能槽（第一隻菁英打贏後）")]
     [SerializeField] private CornerPickPanelUI _cornerPickPanel;
+    [Tooltip("勝利卡片上的說明文字；菁英戰改寫成拿到的獎勵")]
+    [SerializeField] private Text _victoryMessageText;
 
     private bool eliteCornerGiven;
+    // 這場勝利要寫在獎勵畫面上的菁英獎勵；不是菁英戰就是 null
+    private string eliteRewardNote;
+    private string defaultVictoryMessage;
 
     private void Awake()
     {
@@ -136,12 +142,12 @@ public class GameFlowController : MonoBehaviour
             return;
         }
 
-        // 菁英戰：技能、金幣照常，另外保證一個還沒擁有的隨機遺物
-        if (_nodeContentManager != null && _nodeContentManager.IsCurrentNodeElite)
-            _nodeContentManager.GrantEliteRelicReward();
+        // 菁英戰：金幣照常掉，另外保證一個還沒擁有的隨機遺物，技能可以選兩次
+        bool elite = _nodeContentManager != null && _nodeContentManager.IsCurrentNodeElite;
+        eliteRewardNote = elite ? _nodeContentManager.GrantEliteRelicReward() : null;
 
         // 第一隻菁英先選角落再選技能：上場先變多，新技能就有機會直接上場
-        if (!eliteCornerGiven && _nodeContentManager != null && _nodeContentManager.IsCurrentNodeElite)
+        if (!eliteCornerGiven && elite)
         {
             eliteCornerGiven = true;
             SetActiveRoots(map: false, battle: false, victory: false, defeat: false);
@@ -167,7 +173,16 @@ public class GameFlowController : MonoBehaviour
     {
         BattleEncounterDefinition encounter = _nodeContentManager != null ? _nodeContentManager.GetCurrentBattleEncounter() : null;
         bool rewardShown = _skillRewardPanel != null
-            && _skillRewardPanel.TryOpen(encounter != null ? encounter.fixedSkillRewards : null);
+            && _skillRewardPanel.TryOpen(
+                encounter != null ? encounter.fixedSkillRewards : null,
+                _nodeContentManager != null && _nodeContentManager.IsCurrentNodeElite ? 2 : 1,
+                eliteRewardNote);
+        if (_victoryMessageText != null)
+        {
+            defaultVictoryMessage ??= _victoryMessageText.text;
+            _victoryMessageText.text = eliteRewardNote ?? defaultVictoryMessage;
+        }
+
         SetActiveRoots(map: false, battle: false, victory: !rewardShown, defeat: false);
         if (CurrentPhase != GamePhase.Victory)
             SetPhase(GamePhase.Victory);

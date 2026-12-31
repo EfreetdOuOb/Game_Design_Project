@@ -50,12 +50,21 @@ public static class SkillRewardGenerator
         return result;
     }
 
-    public static List<SkillDefinition> Generate(
-        IReadOnlyList<SkillDefinition> library, PlayerSkillPool pool,
-        SkillArchetype leaning, float leanChance, int count, System.Random random)
+    /// <summary>可以拿來抽的技能：還沒擁有、有流派、而且不在 exclude 裡</summary>
+    public static List<SkillDefinition> Candidates(
+        IReadOnlyList<SkillDefinition> library, PlayerSkillPool pool, ICollection<SkillDefinition> exclude = null)
     {
         List<SkillDefinition> candidates = FilterUnowned(library, pool);
-        candidates.RemoveAll(skill => skill.archetype == SkillArchetype.None);
+        candidates.RemoveAll(skill => skill.archetype == SkillArchetype.None || (exclude != null && exclude.Contains(skill)));
+        return candidates;
+    }
+
+    public static List<SkillDefinition> Generate(
+        IReadOnlyList<SkillDefinition> library, PlayerSkillPool pool,
+        SkillArchetype leaning, float leanChance, int count, System.Random random,
+        ICollection<SkillDefinition> exclude = null)
+    {
+        List<SkillDefinition> candidates = Candidates(library, pool, exclude);
 
         List<SkillDefinition> offers = new List<SkillDefinition>(count);
         while (offers.Count < count && candidates.Count > 0)
