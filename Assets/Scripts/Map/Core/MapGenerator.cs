@@ -45,6 +45,9 @@ public class MapGenerator
         for (int layerIndex = 0; layerIndex < _settings.layerCount; layerIndex++)
             AssignLayerContent(graphData, layerIndex);
 
+        // 菁英附近要有休息區，休息可能在後面的層，所以整張地圖排完才能檢查
+        PlaceElites(graphData);
+
         return graphData;
     }
 
@@ -91,6 +94,116 @@ public class MapGenerator
             nodes[step].mapNodeType = forced;
             nodes[step].contentId = TutorialRoute.ForcedContentId(layerIndex);
         }
+    }
+
+    // 抽到的菁英不合規則就挪到合規則的普通戰鬥節點；真的沒有位置才少一個
+    private void PlaceElites(MapGraphData graphData)
+    {
+        List<MapNodeData> elites = graphData.layers
+            .SelectMany(layer => layer.nodes)
+            .Where(node => node.mapNodeType == MapNodeType.Elite && GetFixedEncounter(node.layerIndex) == null)
+            .ToList();
+
+        foreach (MapNodeData node in elites)
+        {
+            // 這一層禁普通戰鬥（第 7 層）就改成寶箱
+            LayerNodeRuleSetting rule = _settings.layerNodeRuleSettings
+                .FirstOrDefault(x => x.layerIndex == node.layerIndex);
+            bool noEnemy = rule != null && rule.bannedNodeTypes.Contains(MapNodeType.Enemy);
+            SetType(node, noEnemy ? MapNodeType.Treasure : MapNodeType.Enemy);
+        }
+
+        int missing = 0;
+        foreach (MapNodeData node in elites)
+        {
+            if (CanBeElite(graphData, node))
+                SetType(node, MapNodeType.Elite);
+            else
+                missing++;
+        }
+
+        List<MapNodeData> candidates = graphData.layers
+            .SelectMany(layer => layer.nodes)
+            .Where(node => node.mapNodeType == MapNodeType.Enemy
+                           && GetFixedEncounter(node.layerIndex) == null && !IsOnRoute(node))
+            .ToList();
+        Shuffle(candidates);
+
+        foreach (MapNodeData node in candidates)
+        {
+            if (missing <= 0)
+                break;
+
+            if (!CanBeElite(graphData, node))
+                continue;
+
+            SetType(node, MapNodeType.Elite);
+            missing--;
+        }
+    }
+
+    private void SetType(MapNodeData node, MapNodeType type)
+    {
+        node.mapNodeType = type;
+        node.contentId = GetDefaultContentId(type, node.layerIndex, node.nodeIndex);
+    }
+
+    private bool IsOnRoute(MapNodeData node) =>
+        _route != null && node.layerIndex < TutorialRoute.Length && _route.NodeAt(node.layerIndex) == node.nodeIndex;
+
+    private bool CanBeElite(MapGraphData graphData, MapNodeData node)
+    {
+        int layer = node.layerIndex;
+        if (layer < _settings.eliteMinLayer || layer > _settings.eliteMaxLayer)
+            return false;
+
+        if (graphData.layers[layer].nodes.Count(x => x.mapNodeType == MapNodeType.Elite) >= _settings.eliteMaxPerLayer)
+            return false;
+
+        if (HasAncestorWithin(graphData, layer, node.nodeIndex, MapNodeType.Elite, _settings.eliteMinGap)
+            || HasDescendantWithin(graphData, layer, node.nodeIndex, MapNodeType.Elite, _settings.eliteMinGap))
+            return false;
+
+        int range = _settings.eliteRestRange;
+        return range <= 0
+               || EveryPathBeforeRests(graphData, layer, node.nodeIndex, range)
+               || EveryPathAfterRests(graphData, layer, node.nodeIndex, range);
+    }
+
+    private bool HasDescendantWithin(MapGraphData graphData, int layerIndex, int nodeIndex, MapNodeType type, int distance)
+    {
+        if (distance <= 0 || layerIndex >= graphData.layers.Count - 1)
+            return false;
+
+        return graphData.layers[layerIndex].nodes[nodeIndex].nextLayerConnectedNodes.Any(next =>
+            graphData.layers[layerIndex + 1].nodes[next].mapNodeType == type
+            || HasDescendantWithin(graphData, layerIndex + 1, next, type, distance - 1));
+    }
+
+    // 走到這個節點的每一條路，前 distance 步內都休息過
+    private bool EveryPathBeforeRests(MapGraphData graphData, int layerIndex, int nodeIndex, int distance)
+    {
+        if (distance <= 0 || layerIndex <= 0)
+            return false;
+
+        List<MapNodeData> parents = graphData.layers[layerIndex - 1].nodes
+            .Where(x => x.nextLayerConnectedNodes.Contains(nodeIndex))
+            .ToList();
+
+        return parents.Count > 0 && parents.All(parent => parent.mapNodeType == MapNodeType.Rest
+            || EveryPathBeforeRests(graphData, layerIndex - 1, parent.nodeIndex, distance - 1));
+    }
+
+    // 從這個節點出發的每一條路，後 distance 步內都會休息
+    private bool EveryPathAfterRests(MapGraphData graphData, int layerIndex, int nodeIndex, int distance)
+    {
+        if (distance <= 0 || layerIndex >= graphData.layers.Count - 1)
+            return false;
+
+        List<int> next = graphData.layers[layerIndex].nodes[nodeIndex].nextLayerConnectedNodes;
+        return next.Count > 0 && next.All(child =>
+            graphData.layers[layerIndex + 1].nodes[child].mapNodeType == MapNodeType.Rest
+            || EveryPathAfterRests(graphData, layerIndex + 1, child, distance - 1));
     }
 
     // 沿著連線挑一條路，相鄰兩個節點一定走得到

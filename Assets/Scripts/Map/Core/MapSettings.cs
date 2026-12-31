@@ -47,6 +47,10 @@ public class MapSettings : ScriptableObject
     [Min(0)] public int eliteMaxLayer = 12;
     [Tooltip("同一層最多幾個菁英節點")]
     [Min(0)] public int eliteMaxPerLayer = 1;
+    [Tooltip("同一條路上，兩個菁英之間至少隔幾個別的節點（1＝不能連續）")]
+    [Min(0)] public int eliteMinGap = 1;
+    [Tooltip("經過菁英的每一條路，往前或往後這麼多步之內一定有休息區。0＝不限制")]
+    [Min(0)] public int eliteRestRange = 2;
 
     [Header("戰鬥怪物來源")]
     [Tooltip("戰鬥節點會從這個目錄裡的所有 BattleEncounterDefinition 依「分級、最早／最晚出現層」自動挑選。新增戰鬥設定檔只要建資產就會自動登記並出現，不用改這裡。")]
