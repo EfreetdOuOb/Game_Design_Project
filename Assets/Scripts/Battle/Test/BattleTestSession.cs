@@ -138,8 +138,13 @@ public class BattleTestSession
         return result;
     }
 
+    // 引爆毒的技能排最前面：蝕毒只帶 3 個時開不了流派動作，沒有它毒就引爆不了
     private static List<SkillDefinition> OfStyle(SkillArchetype style) =>
-        Shuffle(CombatCatalog.Skills.Where(s => s != null && (s.archetype & style) != 0));
+        Shuffle(CombatCatalog.Skills.Where(s => s != null && (s.archetype & style) != 0))
+            .OrderByDescending(DetonatesPoison).ToList();
+
+    private static bool DetonatesPoison(SkillDefinition skill) =>
+        skill is DamageSkillDefinition damage && damage.extraEffects.Any(e => e is ConsumePoisonEffectDefinition);
 
     private static List<SkillDefinition> Shuffle(IEnumerable<SkillDefinition> skills) =>
         skills.OrderBy(_ => Random.value).ToList();
