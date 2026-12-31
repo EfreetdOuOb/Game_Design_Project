@@ -220,7 +220,7 @@ public class TutorialDirector : MonoBehaviour
 
         yield return WaitForTurn();
         yield return ClickStep(new[] { Target.Box(EnemyHud().IntentRect) },
-            $"敵人這回合要{Key("打你 8")}。", Side.Below);
+            $"敵人這回合要攻擊你，\n會造成 {Key("8 點傷害")}。", Side.Below);
         yield return DrawStep(RouteCenter, $"連過{Key("中心")}後，\n後面的攻擊點會變成{Key("防禦")}。");
 
         yield return DrawStep(RouteAll, $"把{Key("每個點")}都連到，\n就得到 {Key("1 格充能")}。");
@@ -261,7 +261,7 @@ public class TutorialDirector : MonoBehaviour
 
         yield return WaitForTurn();
         yield return ClickStep(new[] { Target.Box(EnemyHud().HpRect) },
-            $"反過來連只有 {Key("8")}，\n順序很重要。", Side.Below);
+            $"反過來連只能造成 {Key("8 點傷害")}，\n順序很重要。", Side.Below);
 
         StyleBadgesUI badges = FindAnyObjectByType<StyleBadgesUI>(FindObjectsInactive.Include);
         yield return ClickStep(new[] { Target.Box(badges.BadgeRect(SkillArchetype.Combo)) },
