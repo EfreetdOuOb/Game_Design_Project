@@ -277,13 +277,14 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
     // 被封住的點、沒有技能的技能格不能連
     private bool IsPointAvailable(RectTransform point)
     {
-        if (BoardInterference.IsSealed(GetPointId(point)))
-            return false;
+        return !BoardInterference.IsSealed(GetPointId(point)) && !IsEmptySlot(point);
+    }
 
-        if (router == null || pointRegistry == null || pointRegistry.GetPointFunction(point) != PointFunction.Skill)
-            return true;
-
-        return router.TryGetSkillIdForPoint(GetPointId(point), out _);
+    // 沒有技能的技能格：不能連，線也可以直接穿過去
+    private bool IsEmptySlot(RectTransform point)
+    {
+        return router != null && pointRegistry != null && pointRegistry.GetPointFunction(point) == PointFunction.Skill
+            && !router.TryGetSkillIdForPoint(GetPointId(point), out _);
     }
 
     private int AvailablePointCount()
@@ -339,7 +340,7 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
         foreach (GesturePointRegistry.PointRule rule in pointRegistry.GetAllRules())
         {
             RectTransform other = rule != null ? rule.point : null;
-            if (other == null || other == start || other == target)
+            if (other == null || other == start || other == target || IsEmptySlot(other))
                 continue;
 
             float radius = other.rect.width * 0.5f * other.localScale.x * GestureBoardRules.SkipRadiusRatio;
