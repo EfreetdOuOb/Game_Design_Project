@@ -60,7 +60,6 @@ public class RestNodePanelUI : MonoBehaviour
     public void Show()
     {
         gameObject.SetActive(true);
-        TutorialUIControl.Instance?.NotifyRestOpened();
 
         // 舊的 2D 按鈕已經被 3D 物件取代
         if (_restButton != null)

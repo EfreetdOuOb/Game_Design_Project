@@ -67,7 +67,6 @@ public class BattleController : MonoBehaviour
         BattleStageDirector.Instance?.ResetStage();
 
         _turnManager?.ResetBattle();
-        TutorialUIControl.Instance?.NotifyBattleStarted();
     }
 
     private void BindPlayer(CombatActor playerActor)

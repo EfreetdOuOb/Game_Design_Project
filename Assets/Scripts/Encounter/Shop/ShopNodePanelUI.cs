@@ -36,7 +36,6 @@ public class ShopNodePanelUI : MonoBehaviour
     public void Show()
     {
         gameObject.SetActive(true);
-        TutorialUIControl.Instance?.NotifyShopOpened();
 
         if (_resultText != null)
             _resultText.text = string.Empty;

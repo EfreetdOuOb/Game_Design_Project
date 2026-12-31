@@ -75,7 +75,6 @@ public class SkillListPanelUI : MonoBehaviour, IPointerClickHandler, IScrollHand
 
         gameObject.SetActive(true);
         transform.SetAsLastSibling();
-        TutorialUIControl.Instance?.NotifySkillBookOpened();
 
         // 這次打開期間「新」都留著；紅點現在就熄
         newSkills.Clear();

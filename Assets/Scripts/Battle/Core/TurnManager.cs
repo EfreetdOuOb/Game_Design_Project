@@ -64,7 +64,7 @@ public class TurnManager : MonoBehaviour
 
         TurnNumber++;
         CurrentPhase = TurnPhase.PlayerTurn;
-        TutorialUIControl.Instance?.NotifyPlayerTurnStarted(TurnNumber);
+        TutorialUIControl.Instance?.NotifyPlayerTurnStarted();
         OnPlayerTurnStart?.Invoke();
     }
 }

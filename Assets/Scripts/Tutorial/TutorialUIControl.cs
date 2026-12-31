@@ -1,45 +1,19 @@
-using System;
-using System.Collections.Generic;
 using DG.Tweening;
 using UnityEngine;
 using UnityEngine.UI;
 
+/// <summary>
+/// 彈出式教學頁，只剩炸彈這一頁：第一次遇到炸彈時跳一次，看過就存起來，之後開新局也不再跳。
+/// </summary>
 public class TutorialUIControl : MonoBehaviour
 {
-    public enum TutorialMoment
-    {
-        MapDisplayed,
-        FirstBattleStarted,
-        FirstBattleSecondTurnStarted,
-        SecondBattleStarted,
-        FirstBombPlaced,
-        SkillBookOpened,
-        FirstBattleSkillRewardDisplayed,
-        FirstShopOpened,
-        FirstRestOpened,
-        FirstSkillUpgradeOpened
-    }
-
-    [Serializable]
-    public class TutorialPageEntry
-    {
-        public TutorialMoment moment;
-        public GameObject pageRoot;
-    }
-
-    private struct PendingPage
-    {
-        public GameObject page;
-        public int index;
-        public int total;
-    }
+    private const string BombSeenKey = "TutorialPopup.Bomb";
 
     public static TutorialUIControl Instance { get; private set; }
 
     [Header("彈出式教學畫面")]
-    [Tooltip("每個觸發時機可設定多個畫面；符合的畫面會依陣列順序逐一顯示。")]
-    [SerializeField] private TutorialPageEntry[] _tutorialPages;
-    [Tooltip("可選的共用繼續按鈕；也可以在各畫面的 Button OnClick 呼叫 ContinueTutorial。")]
+    [SerializeField] private GameObject _bombPage;
+    [Tooltip("可選的共用繼續按鈕；也可以在畫面的 Button OnClick 呼叫 ContinueTutorial。")]
     [SerializeField] private Button _continueButton;
 
     [Header("顯示設定")]
@@ -52,11 +26,9 @@ public class TutorialUIControl : MonoBehaviour
     [Tooltip("教學頁關閉時向下落出所需的時間。")]
     [SerializeField, Min(0.01f)] private float _pageExitDuration = 0.3f;
 
-    private readonly Queue<PendingPage> _pendingPages = new();
-    private readonly HashSet<TutorialMoment> _triggeredMoments = new();
     private GameObject _currentPage;
     private BattleBombManager _subscribedBombManager;
-    private int _battleCount;
+    private bool _pending;
     private float _pageShownTime;
     private bool _holdUntilPlayerTurn;
     private Tween _pageTransition;
@@ -79,7 +51,7 @@ public class TutorialUIControl : MonoBehaviour
         }
 
         Instance = this;
-        HideAllPages();
+        HidePage();
         SetContinueButtonVisible(false);
 
         if (_continueButton != null)
@@ -113,76 +85,21 @@ public class TutorialUIControl : MonoBehaviour
             Instance = null;
     }
 
-    public void NotifyMapDisplayed()
+    public void NotifyPlayerTurnStarted()
     {
-        TriggerMoment(TutorialMoment.MapDisplayed);
-    }
-
-    public void NotifyBattleStarted()
-    {
-        _battleCount++;
-
-        if (_battleCount == 1)
-            TriggerMoment(TutorialMoment.FirstBattleStarted);
-        else if (_battleCount == 2)
-            TriggerMoment(TutorialMoment.SecondBattleStarted);
-    }
-
-    public void NotifyPlayerTurnStarted(int turnNumber)
-    {
-        // 回到玩家回合了：先前在敵人回合中被延後的教學（例如炸彈）可以放行
-        _holdUntilPlayerTurn = false;
-
-        if (_battleCount == 1 && turnNumber == 2)
-            TriggerMoment(TutorialMoment.FirstBattleSecondTurnStarted);
-
-        if (_currentPage == null)
-            ShowNextPendingPage();
-    }
-
-    public void NotifySkillBookOpened()
-    {
-        TriggerMoment(TutorialMoment.SkillBookOpened);
-    }
-
-    public void NotifySkillRewardDisplayed()
-    {
-        if (_battleCount == 1)
-            TriggerMoment(TutorialMoment.FirstBattleSkillRewardDisplayed);
-    }
-
-    public void NotifyShopOpened()
-    {
-        TriggerMoment(TutorialMoment.FirstShopOpened);
-    }
-
-    public void NotifyRestOpened()
-    {
-        TriggerMoment(TutorialMoment.FirstRestOpened);
-    }
-
-    public void NotifySkillUpgradeOpened()
-    {
-        TriggerMoment(TutorialMoment.FirstSkillUpgradeOpened);
+        // 炸彈是敵人回合放的，延到玩家回合才彈
+        if (_pending)
+            ShowBombPage();
     }
 
     public void ResetForNewRun()
     {
         StopPageTransition();
-        _battleCount = 0;
-        _holdUntilPlayerTurn = false;
-        _triggeredMoments.Clear();
-        _pendingPages.Clear();
-
-        if (_currentPage != null)
-        {
-            _currentPage.SetActive(false);
-            _currentPage = null;
-            _currentMotionRoot = null;
-        }
-
+        _pending = false;
+        _currentPage = null;
+        _currentMotionRoot = null;
         SetContinueButtonVisible(false);
-        HideAllPages();
+        HidePage();
     }
 
     public void ContinueTutorial()
@@ -211,8 +128,6 @@ public class TutorialUIControl : MonoBehaviour
             _currentPage.SetActive(false);
             _currentPage = null;
         }
-
-        ShowNextPendingPage();
     }
 
     private void FinishClosingCurrentPage()
@@ -228,7 +143,6 @@ public class TutorialUIControl : MonoBehaviour
 
         RestoreCurrentMotionPosition();
         _currentMotionRoot = null;
-        ShowNextPendingPage();
     }
 
     private void StopPageTransition()
@@ -257,107 +171,65 @@ public class TutorialUIControl : MonoBehaviour
             : Screen.height;
     }
 
-    private void TriggerMoment(TutorialMoment moment)
+    private void TriggerBomb()
     {
         // 高亮教學進行中不跳圖片頁
-        if (TutorialDirector.IsRunning)
+        if (TutorialDirector.IsRunning || _currentPage != null || PlayerPrefs.GetInt(BombSeenKey, 0) == 1)
             return;
 
-        if (!_triggeredMoments.Add(moment) || _tutorialPages == null)
-            return;
-
-        int total = CountPagesForMoment(moment);
-        int index = 0;
-
-        for (int i = 0; i < _tutorialPages.Length; i++)
+        // 炸彈是敵人在「敵人回合中」放下的。若這時馬上彈出教學，會蓋住敵人的行動與炸彈出現的動畫，
+        // 所以等回到玩家回合再彈，玩家才看得到炸彈出現在法陣上。
+        if (TurnManager.Instance != null && TurnManager.Instance.CurrentPhase != TurnPhase.PlayerTurn)
         {
-            TutorialPageEntry entry = _tutorialPages[i];
-            if (entry == null || entry.moment != moment || entry.pageRoot == null)
-                continue;
-
-            index++;
-            _pendingPages.Enqueue(new PendingPage { page = entry.pageRoot, index = index, total = total });
-        }
-
-        if (ShouldHoldUntilPlayerTurn(moment))
-        {
-            _holdUntilPlayerTurn = true;
+            _pending = true;
             return;
         }
 
-        if (_currentPage == null && !_holdUntilPlayerTurn)
-            ShowNextPendingPage();
+        ShowBombPage();
     }
 
-    private int CountPagesForMoment(TutorialMoment moment)
+    private void ShowBombPage()
     {
-        int count = 0;
-        for (int i = 0; i < _tutorialPages.Length; i++)
+        _pending = false;
+        if (_bombPage == null)
+            return;
+
+        // 真的彈出來才記成看過
+        PlayerPrefs.SetInt(BombSeenKey, 1);
+        PlayerPrefs.Save();
+
+        BringPopupToFront();
+
+        _currentPage = _bombPage;
+        TutorialPageContent content = _currentPage.GetComponent<TutorialPageContent>();
+        _currentMotionRoot = content != null ? content.MotionRoot : null;
+        if (_currentMotionRoot != null)
         {
-            TutorialPageEntry entry = _tutorialPages[i];
-            if (entry != null && entry.moment == moment && entry.pageRoot != null)
-                count++;
+            _currentMotionHomePosition = _currentMotionRoot.anchoredPosition;
+            _currentMotionRoot.anchoredPosition = _currentMotionHomePosition - Vector2.up * GetPopupHeight();
+            _isTransitioning = true;
         }
 
-        return count;
-    }
+        _currentPage.SetActive(true);
 
-    // 炸彈是敵人在「敵人回合中」放下的。若這時馬上彈出教學，會蓋住敵人的行動與炸彈出現的動畫，
-    // 所以等回到玩家回合再彈，玩家才看得到炸彈出現在法陣上，教學文字的說明也才對得上畫面。
-    private bool ShouldHoldUntilPlayerTurn(TutorialMoment moment)
-    {
-        return moment == TutorialMoment.FirstBombPlaced
-            && TurnManager.Instance != null
-            && TurnManager.Instance.CurrentPhase != TurnPhase.PlayerTurn;
-    }
+        if (content != null)
+            content.SetProgress(1, 1);
 
-    private void ShowNextPendingPage()
-    {
-        // 還在等回到玩家回合的教學，不要被「關掉上一頁」的流程提早放出來
-        if (_holdUntilPlayerTurn)
-            return;
+        SetContinueButtonVisible(true);
+        _pageShownTime = Time.unscaledTime;
 
-        while (_pendingPages.Count > 0)
+        if (_currentMotionRoot != null)
         {
-            PendingPage next = _pendingPages.Dequeue();
-            if (next.page == null)
-                continue;
-
-            BringPopupToFront();
-
-            _currentPage = next.page;
-            TutorialPageContent content = _currentPage.GetComponent<TutorialPageContent>();
-            _currentMotionRoot = content != null ? content.MotionRoot : null;
-            if (_currentMotionRoot != null)
-            {
-                _currentMotionHomePosition = _currentMotionRoot.anchoredPosition;
-                _currentMotionRoot.anchoredPosition = _currentMotionHomePosition - Vector2.up * GetPopupHeight();
-                _isTransitioning = true;
-            }
-
-            _currentPage.SetActive(true);
-
-            if (content != null)
-                content.SetProgress(next.index, next.total);
-
-            SetContinueButtonVisible(true);
-            _pageShownTime = Time.unscaledTime;
-
-            if (_currentMotionRoot != null)
-            {
-                _pageTransition = _currentMotionRoot
-                    .DOAnchorPos(_currentMotionHomePosition, _pageEnterDuration)
-                    .SetEase(Ease.OutBack)
-                    .SetUpdate(true)
-                    .SetLink(_currentPage)
-                    .OnComplete(() =>
-                    {
-                        _pageTransition = null;
-                        _isTransitioning = false;
-                    });
-            }
-
-            return;
+            _pageTransition = _currentMotionRoot
+                .DOAnchorPos(_currentMotionHomePosition, _pageEnterDuration)
+                .SetEase(Ease.OutBack)
+                .SetUpdate(true)
+                .SetLink(_currentPage)
+                .OnComplete(() =>
+                {
+                    _pageTransition = null;
+                    _isTransitioning = false;
+                });
         }
     }
 
@@ -382,17 +254,10 @@ public class TutorialUIControl : MonoBehaviour
             _continueButton.gameObject.SetActive(visible);
     }
 
-    private void HideAllPages()
+    private void HidePage()
     {
-        if (_tutorialPages == null)
-            return;
-
-        for (int i = 0; i < _tutorialPages.Length; i++)
-        {
-            TutorialPageEntry entry = _tutorialPages[i];
-            if (entry != null && entry.pageRoot != null)
-                entry.pageRoot.SetActive(false);
-        }
+        if (_bombPage != null)
+            _bombPage.SetActive(false);
     }
 
     private void TrySubscribeToBombManager()
@@ -404,7 +269,7 @@ public class TutorialUIControl : MonoBehaviour
         _subscribedBombManager.OnBombRegistered += HandleBombRegistered;
 
         if (_subscribedBombManager.ActiveBombCount > 0)
-            TriggerMoment(TutorialMoment.FirstBombPlaced);
+            TriggerBomb();
     }
 
     private void UnsubscribeFromBombManager()
@@ -418,6 +283,6 @@ public class TutorialUIControl : MonoBehaviour
 
     private void HandleBombRegistered(int pointId, int remainingTurns)
     {
-        TriggerMoment(TutorialMoment.FirstBombPlaced);
+        TriggerBomb();
     }
 }

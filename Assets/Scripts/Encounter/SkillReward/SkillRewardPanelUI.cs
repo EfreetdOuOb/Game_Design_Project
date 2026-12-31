@@ -127,7 +127,6 @@ public class SkillRewardPanelUI : MonoBehaviour
 
         gameObject.SetActive(true);
         transform.SetAsLastSibling();
-        TutorialUIControl.Instance?.NotifySkillRewardDisplayed();
         ShowRound(offers, giveDirectly);
         return true;
     }
