@@ -147,30 +147,37 @@ public static class CombatTooltips
         string attackText = TooltipText.Damage(enemy.EffectiveAttackPower);
         if (enemy.AttackBuff > 0)
             attackText += TooltipText.Dim("（含強化 +" + enemy.AttackBuff + "）");
-        content.Line("攻擊力 " + attackText + "　每次防禦獲得 " + TooltipText.Shield(enemy.EffectiveDefensePower) + " 護盾");
+        bool canDefend = ai.actionSequence != null
+            && ai.actionSequence.Exists(step => step != null && step.actionType == EnemyActionType.Defense);
+        content.Line("攻擊力 " + attackText
+            + (canDefend ? "　每次防禦獲得 " + TooltipText.Shield(enemy.EffectiveDefensePower) + " 護盾" : string.Empty));
 
         if (enemy.shield > 0)
             content.Line("目前護盾 " + TooltipText.Shield(enemy.shield));
 
-        AppendUpcoming(content, ai);
+        AppendMoves(content, ai);
         return content;
     }
 
-    private static void AppendUpcoming(TooltipContent content, EnemyCombatAI ai)
+    // 招式是抽的，不顯示順序和機率，只列出會用哪些
+    private static void AppendMoves(TooltipContent content, EnemyCombatAI ai)
     {
-        List<EnemyActionStep> upcoming = ai.GetUpcomingActions(4);
-        if (upcoming.Count == 0)
+        if (ai.actionSequence == null)
             return;
 
-        System.Text.StringBuilder text = new System.Text.StringBuilder();
-        for (int i = 0; i < upcoming.Count; i++)
+        List<string> names = new List<string>();
+        foreach (EnemyActionStep step in ai.actionSequence)
         {
-            if (text.Length > 0)
-                text.Append(" → ");
-            text.Append(EnemyCombatAI.ActionName(upcoming[i].actionType));
+            if (step == null)
+                continue;
+
+            string name = EnemyCombatAI.ActionName(step.actionType);
+            if (!names.Contains(name))
+                names.Add(name);
         }
 
-        content.Gap().Line("接下來：" + TooltipText.Keyword(text.ToString()));
+        if (names.Count > 0)
+            content.Gap().Line("會用的招式：" + TooltipText.Keyword(string.Join("、", names)));
     }
 
     public static TooltipContent ForPoise(EnemyPoise poise)
