@@ -23,6 +23,9 @@ public class RestSpotLabelUI : MonoBehaviour
     private Tween hintTween;
     private Camera worldCamera;
 
+    /// <summary>名稱那一行的範圍（教學高亮用）</summary>
+    public RectTransform TitleRect => titleText.rectTransform;
+
     public static RestSpotLabelUI Create(RectTransform parent, RestSpotSelectable spot, Font font)
     {
         GameObject root = new GameObject(spot.name + "_Label", typeof(RectTransform), typeof(CanvasGroup), typeof(RestSpotLabelUI));
@@ -134,6 +137,7 @@ public class RestSpotLabelUI : MonoBehaviour
                 break;
         }
 
+        titleText.rectTransform.sizeDelta = new Vector2(titleText.preferredWidth, titleText.rectTransform.sizeDelta.y);
         hintText.text = spot.Hint;
         bool showHint = spot.State == RestSpotState.Available && spot.IsHovered && !string.IsNullOrEmpty(spot.Hint);
         hintTween?.Kill();

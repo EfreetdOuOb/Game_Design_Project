@@ -48,6 +48,15 @@ public class CornerPickPanelUI : MonoBehaviour
         BuildStaticContent();
     }
 
+    /// <summary>教學高亮用：可以選的角落（圓）</summary>
+    public IEnumerable<RectTransform> CornerRects()
+    {
+        foreach (Corner corner in corners)
+            yield return corner.root;
+    }
+
+    public RectTransform ConfirmRect => (RectTransform)_confirmButton.transform;
+
     /// <returns>沒有角落可以選（技能槽滿了）時是 false</returns>
     public bool TryOpen(Action onPicked)
     {

@@ -161,7 +161,8 @@ public class NodeContentManager : MonoBehaviour
     private List<EnemyDead> SpawnBattle(BattleEncounterDefinition encounter, int layerIndex)
     {
         List<EnemyDead> spawnedEnemies = new();
-        EnemyScalingStep scaling = _database != null
+        // 教學戰的血量和攻擊照表上的數字，不套層數加強
+        EnemyScalingStep scaling = _database != null && !TutorialRoute.IsTutorialBattle(encounter.contentId)
             ? EnemyScaling.Find(_database.enemyScaling, encounter.tier, layerIndex)
             : null;
 
@@ -312,6 +313,13 @@ public class NodeContentManager : MonoBehaviour
     public void ResetEventHistory() => _eventPicker.Reset();
 
     public CombatActor PlayerActor => _playerActor;
+
+    // 教學要知道目前這一格做到哪了
+    public TreasureChestSelectable TreasureChest => _treasureChestSelectable;
+    public bool TreasureOpened => _treasureOpened;
+    public bool InTreasure => _treasureEncounterActive;
+    public bool InShop => _shopEncounterActive;
+    public bool InRest => _restEncounterActive;
 
     /// <summary>事件選項現在能不能選；不能的話回傳要寫給玩家看的原因</summary>
     public string GetEventChoiceBlockReason(EventChoice choice)

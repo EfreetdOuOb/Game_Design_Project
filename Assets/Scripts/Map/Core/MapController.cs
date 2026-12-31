@@ -44,6 +44,8 @@ public class MapController : MonoBehaviour
     private MapLines _mapLines;
     private Tween _focusTween;
     private bool _nodeInteractionLocked;
+    // 教學中：只有路線上的節點能走
+    private TutorialRoute _route;
 
     private enum LineState
     {
@@ -68,6 +70,7 @@ public class MapController : MonoBehaviour
     public void InitializeMap()
     {
         ClearMapView();
+        _route = TutorialDirector.Instance != null ? TutorialDirector.Instance.Route : null;
         GenerateMapData();
         SetView();
         CreateMapView();
@@ -108,7 +111,7 @@ public class MapController : MonoBehaviour
     private void GenerateMapData()
     {
         MapGenerator generator = new MapGenerator(_mapSettings);
-        _mapGraphData = generator.Generate();
+        _mapGraphData = generator.Generate(_route);
 
         _mapNodeArray = new MapNode[_mapGraphData.layers.Count][];
         for (int i = 0; i < _mapGraphData.layers.Count; i++)
@@ -321,7 +324,7 @@ public class MapController : MonoBehaviour
             for (int j = 0; j < _mapNodeArray[i].Length; j++)
             {
                 string key = _progress.GetKey(i, j);
-                bool unlocked = _progress.unlockedNodes.Contains(key);
+                bool unlocked = IsOpen(i, j);
                 bool completed = _progress.completedNodes.Contains(key);
 
                 _mapNodeArray[i][j].SetState(unlocked, completed);
@@ -338,7 +341,7 @@ public class MapController : MonoBehaviour
 
         string key = _progress.GetKey(layerIndex, nodeIndex);
 
-        if (!_progress.unlockedNodes.Contains(key)) return;
+        if (!IsOpen(layerIndex, nodeIndex)) return;
         if (_progress.completedNodes.Contains(key)) return;
 
         _progress.currentLayer = layerIndex;
@@ -437,6 +440,63 @@ public class MapController : MonoBehaviour
         }
     }
 
+    // ---- 教學 ----
+
+    private bool IsOpen(int layer, int node) =>
+        _progress.unlockedNodes.Contains(_progress.GetKey(layer, node)) && (_route == null || _route.Allows(layer, node));
+
+    private bool IsSelectable(int layer, int node) =>
+        IsOpen(layer, node) && !_progress.completedNodes.Contains(_progress.GetKey(layer, node));
+
+    /// <summary>目前走到的層（還沒出發是 -1）</summary>
+    public int CurrentLayer => _progress != null ? _progress.currentLayer : -1;
+
+    public bool IsMapShown => _mapPanel != null && _mapPanel.activeInHierarchy;
+
+    public bool IsCurrentNodeCompleted =>
+        _progress != null && _progress.currentLayer >= 0
+        && _progress.completedNodes.Contains(_progress.GetKey(_progress.currentLayer, _progress.currentNodeIndex));
+
+    public RectTransform NodeRect(int layer, int node) => (RectTransform)_mapNodeArray[layer][node].transform;
+
+    /// <summary>現在能點的節點</summary>
+    public List<RectTransform> SelectableNodeRects()
+    {
+        var result = new List<RectTransform>();
+        for (int i = 0; i < _mapNodeArray.Length; i++)
+        {
+            for (int j = 0; j < _mapNodeArray[i].Length; j++)
+            {
+                if (IsSelectable(i, j))
+                    result.Add(NodeRect(i, j));
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>教學結束或跳過：解除路線限制，還沒走到的教學戰換成一般戰鬥</summary>
+    public void ReleaseTutorialRoute()
+    {
+        if (_route == null || _mapGraphData == null || _progress == null)
+            return;
+
+        _route = null;
+        var generator = new MapGenerator(_mapSettings);
+        for (int i = _progress.currentLayer + 1; i < _mapGraphData.layers.Count; i++)
+        {
+            foreach (MapNodeData node in _mapGraphData.layers[i].nodes)
+            {
+                if (TutorialRoute.IsTutorialBattle(node.contentId))
+                    node.contentId = generator.PickNormalBattle(i);
+            }
+        }
+
+        // 偷看地圖時節點維持不能點
+        if (!_nodeInteractionLocked)
+            RefreshNodeStates();
+    }
+
     // ---- 進度提示 ----
 
     // 依目前進度決定每一條路線的樣式；走過和可以走的畫在未走的上面
@@ -473,8 +533,7 @@ public class MapController : MonoBehaviour
 
     private float LineClearance(int layer, int node)
     {
-        string key = _progress.GetKey(layer, node);
-        bool selectable = _progress.unlockedNodes.Contains(key) && !_progress.completedNodes.Contains(key);
+        bool selectable = IsSelectable(layer, node);
         if (_mapNodeArray[layer][node]._mapNodeType == MapNodeType.Boss)
             return selectable ? _bossSelectableLineClearance : _bossLineClearance;
         return selectable ? _selectableLineClearance : _lineClearance;
@@ -492,7 +551,7 @@ public class MapController : MonoBehaviour
         if (toDone || toInProgress)
             return LineState.Traveled;
 
-        return _progress.unlockedNodes.Contains(toKey) ? LineState.Available : LineState.Idle;
+        return IsOpen(line.toLayer, line.toNode) ? LineState.Available : LineState.Idle;
     }
 
     // 把畫面捲到「目前進度」：還沒完成的可選節點所在的最前面一層；全走完就停在最後一層。
@@ -565,9 +624,7 @@ public class MapController : MonoBehaviour
                 continue;
 
             // 該層有可選節點時只看可選的，沒有（例如全走完）就取整層
-            bool selectable = _progress.unlockedNodes.Contains(_progress.GetKey(focusLayer, j))
-                && !_progress.completedNodes.Contains(_progress.GetKey(focusLayer, j));
-            if (HasSelectableNode(focusLayer) && !selectable)
+            if (HasSelectableNode(focusLayer) && !IsSelectable(focusLayer, j))
                 continue;
 
             sum += (Vector2)node.transform.localPosition;
@@ -585,8 +642,7 @@ public class MapController : MonoBehaviour
     {
         for (int j = 0; j < _mapNodeArray[layer].Length; j++)
         {
-            string key = _progress.GetKey(layer, j);
-            if (_progress.unlockedNodes.Contains(key) && !_progress.completedNodes.Contains(key))
+            if (IsSelectable(layer, j))
                 return true;
         }
 

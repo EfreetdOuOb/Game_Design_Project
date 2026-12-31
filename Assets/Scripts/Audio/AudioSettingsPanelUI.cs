@@ -23,6 +23,7 @@ public class AudioSettingsPanelUI : MonoBehaviour
 
     private void OnDisable()
     {
+        ChoiceDialogUI.CloseCurrent();
         _musicSlider.onValueChanged.RemoveListener(HandleMusicChanged);
         _sfxSlider.onValueChanged.RemoveListener(HandleSfxChanged);
     }
@@ -36,10 +37,31 @@ public class AudioSettingsPanelUI : MonoBehaviour
     /// <summary>Esc：一次只關最上面那層</summary>
     public void CloseTopLayer()
     {
-        if (_manual != null && _manual.IsOpen)
+        if (ChoiceDialogUI.IsOpen)
+            ChoiceDialogUI.CloseCurrent();
+        else if (_manual != null && _manual.IsOpen)
             _manual.ClosePanel();
         else
             Close();
+    }
+
+    /// <summary>「重看教學」：放棄目前這一局，用教學模式重開</summary>
+    public void AskReplayTutorial()
+    {
+        ChoiceDialogUI.Show("會放棄目前這一局，確定嗎？", "確定", ReplayTutorial, "取消");
+    }
+
+    private void ReplayTutorial()
+    {
+        // 出招動畫、敵人回合中重開會留下跑到一半的流程
+        if (BattleTestSession.BlockedReason() != null)
+        {
+            ChoiceDialogUI.Show("現在還在出招，等輪到你再按一次。", "知道了", null);
+            return;
+        }
+
+        Close();
+        TutorialDirector.Begin();
     }
 
     public void Toggle()

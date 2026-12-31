@@ -115,6 +115,9 @@ public class EnemyHudView : MonoBehaviour
     public CombatActor Actor => actor;
     /// <summary>意圖圖示和數字佔的範圍（教學高亮用）</summary>
     public RectTransform IntentRect => textIntentArea != null ? (RectTransform)textIntentArea.transform : null;
+    /// <summary>血條、韌性格（教學高亮用）；沒有韌性的敵人 PoiseRect 是 null</summary>
+    public RectTransform HpRect { get; private set; }
+    public RectTransform PoiseRect { get; private set; }
 
     public void Bind(EnemyHealthBarUI source)
     {
@@ -197,10 +200,11 @@ public class EnemyHudView : MonoBehaviour
         top = UiPaint.Create("Shards", root, DrawShards);
 
         // 懸浮說明的範圍
-        Area("HpArea", new Vector2((Zero + Right) * 0.5f, (BarTop + BarBottom) * 0.5f), new Vector2(Right - Zero, BarTop - BarBottom),
-            () => ai != null ? CombatTooltips.ForEnemyOverview(ai) : null);
-        Area("PoiseArea", new Vector2((PoiseStart + Right) * 0.5f, (PoiseTop + PoiseBottom) * 0.5f), new Vector2(Right - PoiseStart, PoiseTop - PoiseBottom + 4f),
+        HpRect = (RectTransform)Area("HpArea", new Vector2((Zero + Right) * 0.5f, (BarTop + BarBottom) * 0.5f), new Vector2(Right - Zero, BarTop - BarBottom),
+            () => ai != null ? CombatTooltips.ForEnemyOverview(ai) : null).transform;
+        GameObject poiseArea = Area("PoiseArea", new Vector2((PoiseStart + Right) * 0.5f, (PoiseTop + PoiseBottom) * 0.5f), new Vector2(Right - PoiseStart, PoiseTop - PoiseBottom + 4f),
             () => CombatTooltips.ForPoise(poise));
+        PoiseRect = poise != null ? (RectTransform)poiseArea.transform : null;
         shieldArea = Area("ShieldArea", new Vector2(52f, ShieldRowY), new Vector2(52f, 22f), () => CombatTooltips.ForShield(actor));
 
         textIntentArea = Area("TextIntentArea", new Vector2(0f, -6f), new Vector2(58f, 68f),

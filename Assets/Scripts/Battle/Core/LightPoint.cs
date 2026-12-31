@@ -94,6 +94,14 @@ public class LightPoint : MonoBehaviour
 
     private void MarkForRoll() => needsRoll = true;
 
+    /// <summary>教學用：這回合的光點指定在某個點、某個順位</summary>
+    public void Force(int point, int order)
+    {
+        pointId = point;
+        ordinal = order;
+        needsRoll = false;
+    }
+
     // 第一次有人問的時候才抽：回合開始的當下技能格可能還沒抽好
     private void RollIfNeeded()
     {

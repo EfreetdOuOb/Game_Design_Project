@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -29,6 +30,11 @@ public class RestNodePanelUI : MonoBehaviour
     [SerializeField] private Text _resultText;
 
     private bool labelsBuilt;
+
+    // 教學高亮和判斷玩家選了沒
+    public RestSpotSelectable CampfireSpot => _campfireSpot;
+    public RestSpotSelectable TentSpot => _tentSpot;
+    public List<RectTransform> LabelRects { get; } = new List<RectTransform>();
 
     private void OnEnable()
     {
@@ -98,8 +104,8 @@ public class RestNodePanelUI : MonoBehaviour
         }
 
         RectTransform root = (RectTransform)transform;
-        RestSpotLabelUI.Create(root, _campfireSpot, font);
-        RestSpotLabelUI.Create(root, _tentSpot, font);
+        LabelRects.Add(RestSpotLabelUI.Create(root, _campfireSpot, font).TitleRect);
+        LabelRects.Add(RestSpotLabelUI.Create(root, _tentSpot, font).TitleRect);
     }
 
     private void HandleSpotClicked(RestSpotSelectable spot)

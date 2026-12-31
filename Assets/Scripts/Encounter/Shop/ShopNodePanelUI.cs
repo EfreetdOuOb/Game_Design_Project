@@ -17,7 +17,21 @@ public class ShopNodePanelUI : MonoBehaviour
     [Header("文字顯示")]
     [SerializeField] private Text _resultText;
 
+    [Header("教學高亮")]
+    [SerializeField] private RectTransform _closeButtonRect;
+    [SerializeField] private RectTransform _goldRect;
+
     private readonly List<RelicShopSlotUI> _spawnedSlots = new();
+
+    /// <summary>教學高亮用：貨架上的遺物、目前金幣、關閉按鈕</summary>
+    public IEnumerable<RectTransform> TutorialRects()
+    {
+        foreach (RelicShopSlotUI slot in _spawnedSlots)
+            yield return (RectTransform)slot.transform;
+
+        yield return _goldRect;
+        yield return _closeButtonRect;
+    }
 
     public void Show()
     {

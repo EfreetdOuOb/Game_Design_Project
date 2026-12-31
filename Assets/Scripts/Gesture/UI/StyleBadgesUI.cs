@@ -38,6 +38,18 @@ public class StyleBadgesUI : MonoBehaviour
         input = owner;
     }
 
+    /// <summary>某個流派的牌子；沒有開放是 null（教學高亮用）</summary>
+    public RectTransform BadgeRect(SkillArchetype style)
+    {
+        foreach (Badge badge in badges)
+        {
+            if (badge.style == style && badge.root.activeSelf)
+                return (RectTransform)badge.root.transform;
+        }
+
+        return null;
+    }
+
     private void Update()
     {
         if (input == null)

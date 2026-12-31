@@ -71,6 +71,16 @@ public class GameFlowController : MonoBehaviour
         }
     }
 
+    // 標題選了「開始教學」：等場景裡的東西都準備好（過一格）再開始
+    private IEnumerator Start()
+    {
+        if (!TutorialDirector.PendingStart)
+            yield break;
+
+        yield return null;
+        TutorialDirector.Begin();
+    }
+
     private void OnDestroy()
     {
         if (Instance == this)
@@ -115,17 +125,6 @@ public class GameFlowController : MonoBehaviour
         currentNodeIsBoss = false;
         _mapController?.CloseMap();
         List<CombatActor> enemies = _nodeContentManager.StartTestBattle(encounter, layerIndex);
-        EnterBattle();
-        return enemies;
-    }
-
-    /// <summary>教學戰：不經過地圖節點直接開打，打贏照常給獎勵。</summary>
-    public List<CombatActor> StartTutorialBattle(BattleEncounterDefinition encounter)
-    {
-        testBattle = false;
-        currentNodeIsBoss = false;
-        _mapController?.CloseMap();
-        List<CombatActor> enemies = _nodeContentManager.StartTestBattle(encounter, 0);
         EnterBattle();
         return enemies;
     }
@@ -274,6 +273,9 @@ public class GameFlowController : MonoBehaviour
         SkillUpgradeManager.Instance?.ResetForNewRun();
         eliteCornerGiven = false;
         _cornerPickPanel?.Close();
+        // 獎勵畫面開著時重開（重看教學）也要收掉
+        if (_skillRewardPanel != null && _skillRewardPanel.gameObject.activeSelf)
+            _skillRewardPanel.Close();
         GesturePointRegistry.Instance?.ResetForNewRun();
         PlayerSkillPool.Instance?.ResetForNewRun();
         PlayerCharge.Instance?.ResetCharge();

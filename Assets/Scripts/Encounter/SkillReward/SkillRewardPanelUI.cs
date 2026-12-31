@@ -176,6 +176,17 @@ public class SkillRewardPanelUI : MonoBehaviour
         RelicBarUI.ShowBesideText(noteText, relic);
     }
 
+    /// <summary>跳過教學：不再指定要選哪一個，可以略過</summary>
+    public void ReleaseMustPick()
+    {
+        if (mustPick == null)
+            return;
+
+        mustPick = null;
+        MustPickBar = null;
+        _continueButton.gameObject.SetActive(true);
+    }
+
     public void Close()
     {
         ClearBars();

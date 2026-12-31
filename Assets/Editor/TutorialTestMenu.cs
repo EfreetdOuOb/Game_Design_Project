@@ -1,13 +1,13 @@
 using UnityEditor;
 using UnityEngine;
 
-/// <summary>測試入口：播放中直接開教學戰一（第 4 段接上標題畫面前用這個試）。</summary>
+/// <summary>測試入口：播放中直接開一局教學（不用從標題進）。</summary>
 public static class TutorialTestMenu
 {
-    private const string Path = "Tools/測試/教學戰一";
+    private const string Path = "Tools/測試/開始教學";
 
     [MenuItem(Path)]
-    private static void BeginBattleOne() => TutorialDirector.BeginBattleOne();
+    private static void Begin() => TutorialDirector.Begin();
 
     [MenuItem(Path, true)]
     private static bool CanBegin() => Application.isPlaying;

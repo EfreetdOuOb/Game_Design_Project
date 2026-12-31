@@ -41,6 +41,17 @@ public class EventEncounterPanelUI : MonoBehaviour
     // 骰子贏了但金幣還沒飛到
     private int pendingGold;
 
+    /// <summary>教學高亮用：事件的文字、圖和第一個選項；沒有選項可按時是空的</summary>
+    public IEnumerable<RectTransform> TutorialRects()
+    {
+        if (row.Count == 0)
+            yield break;
+
+        yield return (RectTransform)_eventText.transform;
+        yield return _eventIcon.rectTransform;
+        yield return (RectTransform)row[0].transform;
+    }
+
     /// <param name="textGold">純文字事件給的金幣，寫在結尾；0 就不寫</param>
     public void Display(EventDefinition definition, int textGold)
     {

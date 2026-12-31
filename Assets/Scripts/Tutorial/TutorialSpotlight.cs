@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -17,6 +18,11 @@ public class TutorialSpotlight : MonoBehaviour
         public RectTransform rect;
         public bool circle;
         public float padding;
+        /// <summary>場景裡的 3D 物件：亮它的模型在畫面上佔的範圍</summary>
+        public Transform world;
+
+        public static Target World(Transform root, float padding = 16f) =>
+            new Target { world = root, padding = padding };
 
         public static Target Circle(RectTransform rect, float padding = 12f) =>
             new Target { rect = rect, circle = true, padding = padding };
@@ -283,10 +289,20 @@ public class TutorialSpotlight : MonoBehaviour
         for (int i = 0; i < targets.Count && holeCount < MaxHoles; i++)
         {
             Target target = targets[i];
-            if (target.rect == null || !target.rect.gameObject.scene.IsValid())
-                continue;
+            Rect area;
+            if (target.world != null)
+            {
+                if (!TryWorldRect(target.world, out area))
+                    continue;
+            }
+            else
+            {
+                if (target.rect == null || !target.rect.gameObject.scene.IsValid())
+                    continue;
 
-            Rect area = LocalRect(target.rect);
+                area = LocalRect(target.rect);
+            }
+
             Vector2 half = area.size * 0.5f + Vector2.one * target.padding;
             if (target.circle)
                 half = Vector2.one * Mathf.Max(half.x, half.y);
@@ -328,6 +344,44 @@ public class TutorialSpotlight : MonoBehaviour
         }
 
         return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+    }
+
+    // 只算模型，火焰之類的粒子範圍太大
+    private bool TryWorldRect(Transform root, out Rect area)
+    {
+        area = default;
+        Camera cam = Camera.main;
+        if (cam == null || !root.gameObject.activeInHierarchy)
+            return false;
+
+        List<Bounds> parts = root.GetComponentsInChildren<Renderer>()
+            .Where(item => item.enabled && (item is MeshRenderer || item is SkinnedMeshRenderer))
+            .Select(item => item.bounds)
+            .ToList();
+        // 營火、帳棚的點擊範圍是空物件上的碰撞框，模型放在別的地方
+        if (parts.Count == 0)
+            parts = root.GetComponentsInChildren<Collider>().Where(item => item.enabled).Select(item => item.bounds).ToList();
+
+        Vector2 min = Vector2.positiveInfinity;
+        Vector2 max = Vector2.negativeInfinity;
+        foreach (Bounds bounds in parts)
+        {
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 corner = bounds.center + Vector3.Scale(bounds.extents,
+                    new Vector3((i & 1) == 0 ? -1f : 1f, (i & 2) == 0 ? -1f : 1f, (i & 4) == 0 ? -1f : 1f));
+                Vector2 screen = cam.WorldToScreenPoint(corner);
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, screen, null, out Vector2 local);
+                min = Vector2.Min(min, local);
+                max = Vector2.Max(max, local);
+            }
+        }
+
+        if (min.x > max.x)
+            return false;
+
+        area = Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+        return true;
     }
 
     private void SetText(string text)

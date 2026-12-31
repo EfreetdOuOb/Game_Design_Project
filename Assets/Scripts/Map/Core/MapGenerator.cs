@@ -6,13 +6,17 @@ public class MapGenerator
 {
     private readonly MapSettings _settings;
 
+    private TutorialRoute _route;
+
     public MapGenerator(MapSettings settings)
     {
         _settings = settings;
     }
 
-    public MapGraphData Generate()
+    /// <param name="route">教學的固定路線；null = 正式地圖。走哪些節點會寫回這裡</param>
+    public MapGraphData Generate(TutorialRoute route = null)
     {
+        _route = route;
         MapGraphData graphData = new MapGraphData
         {
             layers = new List<MapLayerData>()
@@ -36,6 +40,7 @@ public class MapGenerator
         // 寶箱、商店的間隔要看「同一條路」，所以先決定連線，再由起點往後逐層決定類型
         GenerateConnections(graphData);
         RemoveCrossConnections(graphData);
+        PickRoute(graphData);
 
         for (int layerIndex = 0; layerIndex < _settings.layerCount; layerIndex++)
             AssignLayerContent(graphData, layerIndex);
@@ -75,7 +80,38 @@ public class MapGenerator
                 nodes[i].contentId = GetDefaultContentId(nodeTypes[i], layerIndex, i);
             }
         }
+
+        if (_route == null || layerIndex >= TutorialRoute.Length)
+            return;
+
+        int step = _route.NodeAt(layerIndex);
+        MapNodeType forced = _route.ForcedType(layerIndex, step);
+        if (forced != MapNodeType.None)
+        {
+            nodes[step].mapNodeType = forced;
+            nodes[step].contentId = TutorialRoute.ForcedContentId(layerIndex);
+        }
     }
+
+    // 沿著連線挑一條路，相鄰兩個節點一定走得到
+    private void PickRoute(MapGraphData graphData)
+    {
+        if (_route == null)
+            return;
+
+        int node = Random.Range(0, graphData.layers[0].nodes.Count);
+        for (int layer = 0; layer < TutorialRoute.Length && layer < graphData.layers.Count; layer++)
+        {
+            _route.SetNodeAt(layer, node);
+            List<int> next = graphData.layers[layer].nodes[node].nextLayerConnectedNodes;
+            if (next.Count > 0)
+                node = next[Random.Range(0, next.Count)];
+        }
+    }
+
+    /// <summary>這一層隨機挑一場普通戰鬥（跳過教學後，換掉還沒打的教學戰）</summary>
+    public string PickNormalBattle(int layerIndex) =>
+        PickBattleContentId(BattleTier.Normal, layerIndex, "battle_slime_01");
 
     private BattleEncounterDefinition GetFixedEncounter(int layerIndex)
     {
@@ -125,13 +161,23 @@ public class MapGenerator
             return result;
         }
 
+        // 教學路線上的節點先放好，同一層的上限和之後各層的間隔才會算進它
+        if (_route != null && layerIndex < TutorialRoute.Length)
+        {
+            int step = _route.NodeAt(layerIndex);
+            result[step] = _route.ForcedType(layerIndex, step);
+        }
+
         LayerFixedTypeSetting fixedSetting = _settings.layerFixedTypeSettings
             .FirstOrDefault(x => x.layerIndex == layerIndex);
 
         if (fixedSetting != null)
         {
             for (int i = 0; i < fixedSetting.nodeTypes.Count && i < result.Length; i++)
-                result[i] = fixedSetting.nodeTypes[i];
+            {
+                if (result[i] == MapNodeType.None)
+                    result[i] = fixedSetting.nodeTypes[i];
+            }
         }
 
         LayerNodeRuleSetting ruleSetting = _settings.layerNodeRuleSettings

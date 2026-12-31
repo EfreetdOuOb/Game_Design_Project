@@ -595,6 +595,7 @@ public class BoardStrokeView : MonoBehaviour
         // 右上角是順序編號和炸彈，小牌放左上；破韌要在兩旁放按鈕，改放正上方
         Vector2 badgeAt = breaking ? center + Vector2.up * (radius + 34f) : center + new Vector2(-1f, 1f) * radius * 0.82f;
         lightBadge.rectTransform.anchoredPosition = badgeAt;
+        lightBadge.rectTransform.sizeDelta = new Vector2(label.Length > 4 ? 108f : 84f, PlateHeight);
         lightBadge.Set(UiShape.Hexagon(label.Length > 4 ? 108f : 84f, PlateHeight, 14f, 4f),
             new UiShape.Band(Brown, 3f), new UiShape.Band(Gold));
         lightText.text = label;
@@ -690,6 +691,9 @@ public class BoardStrokeView : MonoBehaviour
         public void OnPointerDown(PointerEventData eventData) { }
         public void OnPointerClick(PointerEventData eventData) => clicked?.Invoke();
     }
+
+    /// <summary>光點的「第 N」小牌（教學高亮用）；還沒畫出來是 null</summary>
+    public RectTransform LightTag => lightBadge != null && lightBadge.gameObject.activeSelf ? lightBadge.rectTransform : null;
 
     /// <summary>這個點下面正在顯示的技能名稱牌；沒有是 null（教學高亮用）</summary>
     public RectTransform PlateRect(int pointId)
