@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ac83ec74e3ef2214b8f8fe869e353957, type: 3}
+  m_Name: SFX_Skill_Blade
+  m_EditorClassIdentifier: Assembly-CSharp::SoundCue
+  clips:
+  - {fileID: 8300000, guid: eaf829714128c00458b0753fb7004c26, type: 3}
+  - {fileID: 8300000, guid: bd937a0dca1ae3741a2ddaabb20ff7a8, type: 3}
+  - {fileID: 8300000, guid: c89598f08d617ed42924d6e84df64868, type: 3}
+  volume: 1
+  pitch: 1
+  pitchVariation: 0.04
+  minInterval: 0.04

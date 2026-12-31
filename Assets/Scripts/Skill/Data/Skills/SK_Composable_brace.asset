@@ -31,7 +31,7 @@ MonoBehaviour:
     localEulerAnglesOffset: {x: 0, y: 0, z: 0}
     flightSeconds: 0
   releaseNormalizedTime: 0
-  castSound: {fileID: 0}
+  castSound: {fileID: 11400000, guid: a5c9ee116f1aa4d4399ebe9a69cb60af, type: 2}
   useMultipleAnimationStages: 0
   animationStages: []
   archetype: 8

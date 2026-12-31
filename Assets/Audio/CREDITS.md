@@ -13,7 +13,18 @@
 | 地圖音樂 | `Music/GameMusic_ForestTheme_24_0.mp3` | cynicmusic | Dark Forest Theme — https://opengameart.org/content/dark-forest-theme |
 | 戰鬥音樂 | `Music/battleThemeA.mp3` | cynicmusic | Battle Theme A — https://opengameart.org/content/battle-theme-a |
 | Boss 戰音樂 | `Music/boss_battle.wav` | Juhani Junkala（SubspaceAudio） | Epic Boss Battle — https://opengameart.org/content/epic-boss-battle-0 |
+| 技能施放：刀刃、埋雷 | `SFX/drawKnife1`～`3`、`metalClick` | Kenney | RPG Audio — https://kenney.nl/assets/rpg-audio |
+| 技能施放：重擊 | `SFX/impactMining_000`～`002` | Kenney | Impact Sounds — https://kenney.nl/assets/impact-sounds |
+| 技能施放：架盾類、盾擊 | `SFX/impactPlate_light_*`、`impactMetal_heavy_*` | Kenney | Impact Sounds（同上） |
+| 技能施放：麻痺 | `SFX/zap1`、`zap2` | Kenney | Digital Audio — https://kenney.nl/assets/digital-audio |
+| 技能施放：轉換 | `SFX/forceField_000`～`002` | Kenney | Sci-fi Sounds — https://kenney.nl/assets/sci-fi-sounds |
+| 技能施放：詛咒 | `SFX/magical_5` | JaggedStone | Magic Spell SFX（同上面的魔法聲） |
+| 技能施放：蝕毒 | `SFX/bubble`、`bubble2`、`bubble3`、`slime5` | artisticdude | RPG Sound Pack — https://opengameart.org/content/rpg-sound-pack |
 | 上盾、回血、debuff、防守成功（全擋）、處決技能 | `SFX/上盾.mp3`、`買到回血遺物之後能加.mp3`、`debuff.mp3`、`防守成功.mp3`、`處決.mp3` | 組內提供（12/21） | 出處和授權待補 |
+
+技能施放聲新下載的檔案（12/31）是從第三方鏡像 https://github.com/Mcamento8/open-game-sfx-index 取得（原網站拒絕自動抓取）。RPG Sound Pack 的 CC0 授權依鏡像 `SOURCES.md` 的記載，還沒有人到 OpenGameArt 原頁面核對。
+
+`drawKnife*`、`metalClick` 原檔太小聲，匯入設定開了 Force To Mono（含 Normalize）拉高。
 
 ## 字型（放在 Assets/Resources/Fonts）
 
