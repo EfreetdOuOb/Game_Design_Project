@@ -17,6 +17,8 @@ public class FootShadow : MonoBehaviour
     [SerializeField] private Renderer[] _footprintRenderers = new Renderer[0];
     [Tooltip("暗影是腳底範圍的幾倍大")]
     [SerializeField, Min(0.1f)] private float _size = 1.6f;
+    [Tooltip("暗影跟著骨架的根骨頭移動。寶箱要關掉：根骨頭是蓋子，開箱時暗影會跟著跑")]
+    [SerializeField] private bool _followSkeleton = true;
 
     // 模型最底下這一段（佔身高的比例）算是「腳底」
     private const float FootBand = 0.35f;
@@ -121,6 +123,9 @@ public class FootShadow : MonoBehaviour
 
     private Transform FindAnchor()
     {
+        if (!_followSkeleton)
+            return transform;
+
         foreach (SkinnedMeshRenderer skinned in GetComponentsInChildren<SkinnedMeshRenderer>())
         {
             if (skinned.rootBone != null)

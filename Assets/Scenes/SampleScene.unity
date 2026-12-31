@@ -9941,6 +9941,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: d76ec2b3bd523654ca7911bb7642a3ce, type: 3}
       insertIndex: -1
       addedObject: {fileID: 670961476}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: d76ec2b3bd523654ca7911bb7642a3ce, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 670961479}
   m_SourcePrefab: {fileID: 100100000, guid: d76ec2b3bd523654ca7911bb7642a3ce, type: 3}
 --- !u!1 &670961474 stripped
 GameObject:
@@ -10007,6 +10010,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ed2f2efd08878bb4689ca861a19d4a16, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TreasureChestSelectable
+--- !u!114 &670961479
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 670961474}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e5bb52dbf533b0a4c898850e7575b704, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FootShadow
+  _footprintRenderers: []
+  _size: 1.6
+  _followSkeleton: 0
 --- !u!1 &673487081
 GameObject:
   m_ObjectHideFlags: 0
@@ -10102,6 +10120,7 @@ MonoBehaviour:
   _footprintRenderers:
   - {fileID: 503778274}
   _size: 1.6
+  _followSkeleton: 1
 --- !u!1 &679990125
 GameObject:
   m_ObjectHideFlags: 0
@@ -17775,6 +17794,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FootShadow
   _footprintRenderers: []
   _size: 1.6
+  _followSkeleton: 1
 --- !u!1 &1062605563
 GameObject:
   m_ObjectHideFlags: 0
@@ -32344,6 +32364,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FootShadow
   _footprintRenderers: []
   _size: 1.6
+  _followSkeleton: 1
 --- !u!1 &2127567795
 GameObject:
   m_ObjectHideFlags: 0
