@@ -102,6 +102,12 @@ public class EnemyCombatAI : MonoBehaviour
     [Tooltip("炸彈放置時的初始倒數回合數")]
     [SerializeField] private int bombInitialTurns = 3;
 
+    [Header("干擾：封點")]
+    [Tooltip("是否會封住法陣上的一個點")]
+    [SerializeField] private bool canSealPoint;
+    [Tooltip("每次行動後封點的機率")]
+    [SerializeField, Range(0f, 1f)] private float sealChance = 0.5f;
+
     private Animator animator;
     private EnemyHitAnimator animationController;
     private EffectVFX effectVFX;
@@ -279,6 +285,37 @@ public class EnemyCombatAI : MonoBehaviour
             yield break;
 
         yield return TryPlaceRandomBomb();
+        TrySealPoint(); // 放在炸彈之後，才不會封到剛放炸彈的點
+    }
+
+    // 從下回合連得到的點裡挑一個：不含中心和炸彈點
+    private void TrySealPoint()
+    {
+        GesturePointRegistry registry = GesturePointRegistry.Instance;
+        GestureActionRouter router = FindAnyObjectByType<GestureActionRouter>();
+        if (!canSealPoint || registry == null || Random.value >= sealChance)
+            return;
+
+        List<int> candidates = new List<int>();
+        foreach (GesturePointRegistry.PointRule rule in registry.GetAllRules())
+        {
+            if (rule == null || rule.point == null || rule.isMiddlePoint)
+                continue;
+            if (BattleBombManager.Instance != null && BattleBombManager.Instance.HasBombAt(rule.pointId))
+                continue;
+            // 沒有技能的技能格本來就不能連
+            if (rule.pointFunction == PointFunction.Skill && router != null && !router.TryGetSkillIdForPoint(rule.pointId, out _))
+                continue;
+
+            candidates.Add(rule.pointId);
+        }
+
+        if (candidates.Count == 0)
+            return;
+
+        int pointId = candidates[Random.Range(0, candidates.Count)];
+        BoardInterference.Seal(enemyActor, pointId);
+        CombatUI.Instance?.AppendBattleLog($"{displayName}封住了法陣點位 {pointId}");
     }
 
     /// <summary>招式的顯示名稱（意圖數字旁、懸浮說明用）</summary>

@@ -274,9 +274,12 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
             router.RerollAll();
     }
 
-    // 沒有技能的技能格不能連
+    // 被封住的點、沒有技能的技能格不能連
     private bool IsPointAvailable(RectTransform point)
     {
+        if (BoardInterference.IsSealed(GetPointId(point)))
+            return false;
+
         if (router == null || pointRegistry == null || pointRegistry.GetPointFunction(point) != PointFunction.Skill)
             return true;
 
@@ -304,9 +307,13 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
     }
 
     /// <summary>從目前的點拉到 end（目標點或游標）違反哪條規則；null = 可以</summary>
-    private string RejectReason(Vector2 end, RectTransform target, out bool crosses)
+    /// <param name="pointed">游標壓著的點（不管能不能接）</param>
+    private string RejectReason(Vector2 end, RectTransform target, RectTransform pointed, out bool crosses)
     {
         crosses = false;
+        if (pointed != null && BoardInterference.IsSealed(GetPointId(pointed)))
+            return "這個點被封住了";
+
         if (!_forbidCrossing)
             return null;
 
@@ -359,7 +366,9 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
         ruleHint.transform.SetAsLastSibling();
         if (RectTransformUtility.ScreenPointToWorldPointInRectangle(
                 (RectTransform)transform, eventData.position, eventData.pressEventCamera, out Vector3 world))
-            ruleHint.transform.position = world + transform.TransformVector(new Vector3(150f, 70f));
+            // 靠畫面右邊時改放游標左邊，才不會被切掉
+            ruleHint.transform.position = world + transform.TransformVector(
+                new Vector3(eventData.position.x > Screen.width * 0.8f ? -150f : 150f, 70f));
     }
 
     private void RefreshForecast()
@@ -773,19 +782,16 @@ private Color GetBaseColorForFunction(PointFunction func)
         UpdateSkip(cursor);
 
         // 游標下能接上的點
-        RectTransform hovered = null;
-        if (eventData.pointerEnter != null && eventData.pointerEnter.GetComponent<sta>() != null)
-        {
-            RectTransform point = (RectTransform)eventData.pointerEnter.transform;
-            if (CanLink(point))
-                hovered = point;
-        }
+        RectTransform pointed = eventData.pointerEnter != null && eventData.pointerEnter.GetComponent<sta>() != null
+            ? (RectTransform)eventData.pointerEnter.transform
+            : null;
+        RectTransform hovered = pointed != null && CanLink(pointed) ? pointed : null;
 
         Vector2 end = hovered != null ? LocalCenter(hovered) : cursor;
         CursorPoint = CanPreviewFingerLine() ? cursor : (Vector2?)null;
 
         bool crosses = false;
-        string reason = CanPreviewFingerLine() ? RejectReason(end, hovered, out crosses) : null;
+        string reason = CanPreviewFingerLine() ? RejectReason(end, hovered, pointed, out crosses) : null;
         ShowRule(reason, eventData);
         if (hovered == null || reason != null)
             return;

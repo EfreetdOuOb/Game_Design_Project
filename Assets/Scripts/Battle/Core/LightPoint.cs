@@ -69,7 +69,7 @@ public class LightPoint : MonoBehaviour
         candidates.Clear();
         foreach (GesturePointRegistry.PointRule rule in registry.GetAllRules())
         {
-            if (rule == null || rule.point == null || rule.isMiddlePoint)
+            if (rule == null || rule.point == null || rule.isMiddlePoint || BoardInterference.IsSealed(rule.pointId))
                 continue;
 
             // 沒有技能的空格連不到

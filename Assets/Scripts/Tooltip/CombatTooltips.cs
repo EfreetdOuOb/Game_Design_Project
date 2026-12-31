@@ -89,9 +89,32 @@ public static class CombatTooltips
     /// <summary>這回合敵人身旁要掛哪些小標籤（先用文字，不做圖示）</summary>
     public static void CollectInterferenceTags(EnemyCombatAI ai, List<(string, System.Func<TooltipContent>)> tags)
     {
+        int sealedPoint = BoardInterference.SealedPointId;
+        if (sealedPoint > 0 && !BoardInterference.IsPending(sealedPoint) && BoardInterference.SealSource == ai.enemyActor)
+            tags.Add(("封點", () => new TooltipContent("封點").Line(SealLine(ai))));
+
         BattleBombManager bombs = BattleBombManager.Instance;
         if (bombs != null && HasShownBomb(bombs))
             tags.Add(("炸彈", ForBombTag));
+    }
+
+    private static string SealLine(EnemyCombatAI ai)
+    {
+        return ai.displayName + "封住了一個點，這回合不能連。\n其他點全連到仍算連滿";
+    }
+
+    /// <summary>如果這個點被封住，回傳說明的行；沒有就回傳空清單。</summary>
+    public static List<string> SealLines(int pointId)
+    {
+        List<string> lines = new List<string>();
+        if (!BoardInterference.IsSealed(pointId) || BoardInterference.SealSource == null)
+            return lines;
+
+        EnemyCombatAI ai = BoardInterference.SealSource.GetComponent<EnemyCombatAI>();
+        lines.Add("<color=#FF7A6B><b>這個點被封住了</b></color>");
+        if (ai != null)
+            lines.Add(SealLine(ai));
+        return lines;
     }
 
     private static bool HasShownBomb(BattleBombManager bombs)

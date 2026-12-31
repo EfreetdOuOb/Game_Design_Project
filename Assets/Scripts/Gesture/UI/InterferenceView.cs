@@ -18,9 +18,14 @@ public class InterferenceView : MonoBehaviour
     private static readonly Color32 Core = new Color32(0xFF, 0xE3, 0xA3, 0xFF);
     private static readonly Color32 Rim = new Color32(0xD9, 0x6A, 0x2A, 0xFF);
     private static readonly Color32 Clear = new Color32(0, 0, 0, 0);
+    private static readonly Color32 SealRed = new Color32(0xDB, 0x4A, 0x31, 0xFF);
+    private static readonly Color32 SealEdge = new Color32(0x4E, 0x10, 0x16, 0xFF);
+    private static readonly Color32 SealFill = new Color32(0x14, 0x0A, 0x12, 0xD8);
 
     private ui_thread input;
     private RectTransform layer;
+    private RectTransform sealMark;
+    private int drawnSeal = -1;
 
     public void Bind(ui_thread owner)
     {
@@ -34,7 +39,10 @@ public class InterferenceView : MonoBehaviour
         layer.localPosition = Vector3.zero;
 
         if (TurnManager.Instance != null)
+        {
             TurnManager.Instance.OnPlayerTurnStart += Present;
+            TurnManager.Instance.OnPlayerTurnEnd += BoardInterference.EndPlayerTurn;
+        }
 
         // 開戰時回合事件比法陣打開得早
         Present();
@@ -43,7 +51,10 @@ public class InterferenceView : MonoBehaviour
     private void OnDestroy()
     {
         if (TurnManager.Instance != null)
+        {
             TurnManager.Instance.OnPlayerTurnStart -= Present;
+            TurnManager.Instance.OnPlayerTurnEnd -= BoardInterference.EndPlayerTurn;
+        }
     }
 
     // 演到一半被關掉的話直接顯示，才不會一直鎖住畫線
@@ -60,6 +71,47 @@ public class InterferenceView : MonoBehaviour
                 if (layer.GetChild(i).name == "Light")
                     Destroy(layer.GetChild(i).gameObject);
             }
+        }
+    }
+
+    // 被封的點：暗色蓋子、紅圈、打叉。光飛到才出現
+    private void LateUpdate()
+    {
+        if (input == null)
+            return;
+
+        int pointId = BoardInterference.SealedPointId;
+        if (pointId > 0 && BoardInterference.IsPending(pointId))
+            pointId = -1;
+        if (pointId == drawnSeal)
+            return;
+
+        drawnSeal = pointId;
+        if (sealMark != null)
+            Destroy(sealMark.gameObject);
+
+        RectTransform point = pointId > 0 ? input.pointRegistry.GetPointTransformById(pointId) : null;
+        if (point == null)
+            return;
+
+        GameObject go = new GameObject("Seal", typeof(RectTransform));
+        go.layer = gameObject.layer;
+        sealMark = (RectTransform)go.transform;
+        sealMark.SetParent(layer, false);
+        sealMark.sizeDelta = Vector2.zero;
+        sealMark.localPosition = transform.InverseTransformPoint(point.TransformPoint(point.rect.center));
+
+        float radius = point.rect.width * 0.5f * point.localScale.x;
+        UiShape.Create("Cover", sealMark).Set(UiShape.Circle(radius + 12f, default),
+            new UiShape.Band(SealEdge, 3f), new UiShape.Band(SealRed, 9f),
+            new UiShape.Band(SealEdge, 3f), new UiShape.Band(SealFill));
+
+        float arm = radius * 0.62f;
+        foreach (float side in new[] { 1f, -1f })
+        {
+            Vector2 end = new Vector2(side * arm, arm) * 0.8f;
+            UiShape.Create("BarEdge", sealMark).Set(UiShape.Taper(-end * 1.08f, end * 1.08f, 22f, 22f), new UiShape.Band(SealEdge));
+            UiShape.Create("Bar", sealMark).Set(UiShape.Taper(-end, end, 13f, 13f), new UiShape.Band(SealRed));
         }
     }
 

@@ -52,6 +52,10 @@ public class GesturePointTooltips : MonoBehaviour
         if (content == null)
             return null;
 
+        System.Collections.Generic.List<string> sealLines = CombatTooltips.SealLines(pointId);
+        if (sealLines.Count > 0)
+            content.Gap().Lines(sealLines);
+
         if (lightPoint != null && lightPoint.PointId == pointId)
             content.Gap().Line(CombatTooltips.LightPointLine(lightPoint.Ordinal));
 

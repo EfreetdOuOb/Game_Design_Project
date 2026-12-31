@@ -6113,6 +6113,8 @@ MonoBehaviour:
   canPlaceBomb: 0
   bombPlacementChance: 0
   bombInitialTurns: 2
+  canSealPoint: 1
+  sealChance: 0.5
 --- !u!114 &3933598136339013499
 MonoBehaviour:
   m_ObjectHideFlags: 0
