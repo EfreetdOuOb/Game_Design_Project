@@ -8,13 +8,13 @@ using UnityEngine;
 /// </summary>
 public static class BoardInterference
 {
-    public enum Kind { Bomb, Seal, LightMove }
+    public enum Kind { Bomb, Seal, LightMove, Wall }
 
     public sealed class Happening
     {
         public Kind kind;
         public CombatActor source;
-        /// <summary>效果出現在哪個點；移光要等光點抽好才知道</summary>
+        /// <summary>效果出現在哪個點；牆是 -1，移光要等光點抽好才知道</summary>
         public int pointId = -1;
         /// <summary>敵人頭上跳的短句</summary>
         public string shout;
@@ -23,6 +23,8 @@ public static class BoardInterference
     private static readonly List<Happening> pending = new List<Happening>();
     private static int sealedPointId = -1;
     private static CombatActor sealSource;
+    private static int wallSpot = -1;
+    private static CombatActor wallSource;
     private static CombatActor lightSource;
 
     /// <summary>這回合被封住的點；沒有是 -1。封的敵人倒下就解除</summary>
@@ -30,6 +32,10 @@ public static class BoardInterference
     public static CombatActor SealSource => SealedPointId > 0 ? sealSource : null;
 
     public static bool IsSealed(int pointId) => pointId > 0 && pointId == SealedPointId;
+
+    /// <summary>這回合牆擋在哪個位置（<see cref="GestureBoardRules.WallSpots"/> 的索引）；沒有是 -1。王倒下就解除</summary>
+    public static int WallSpot => wallSpot >= 0 && CombatTargetQuery.IsAlive(wallSource) ? wallSpot : -1;
+    public static CombatActor WallSource => WallSpot >= 0 ? wallSource : null;
 
     /// <summary>
     /// 這回合連過中心後光點會移到對面。不看敵人還在不在：一筆打到一半敵人倒下，
@@ -58,6 +64,14 @@ public static class BoardInterference
         pending.Add(new Happening { kind = Kind.Seal, source = source, pointId = pointId, shout = shout });
     }
 
+    /// <summary>立一道牆，持續到下一個玩家回合結束</summary>
+    public static void RaiseWall(CombatActor source, int spot)
+    {
+        wallSpot = spot;
+        wallSource = source;
+        pending.Add(new Happening { kind = Kind.Wall, source = source, shout = "立起一道牆！" });
+    }
+
     /// <summary>下一個玩家回合的光點會移動</summary>
     public static void MoveLight(CombatActor source)
     {
@@ -77,6 +91,8 @@ public static class BoardInterference
     {
         sealedPointId = -1;
         sealSource = null;
+        wallSpot = -1;
+        wallSource = null;
         lightSource = null;
     }
 
@@ -92,7 +108,7 @@ public static class BoardInterference
         return false;
     }
 
-    /// <summary>移光還在飛，先不要顯示</summary>
+    /// <summary>牆、移光還在飛，先不要顯示</summary>
     public static bool IsPending(Kind kind)
     {
         for (int i = 0; i < pending.Count; i++)

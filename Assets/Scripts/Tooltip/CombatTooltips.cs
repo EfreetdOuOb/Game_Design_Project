@@ -97,12 +97,23 @@ public static class CombatTooltips
             && BoardInterference.LightSource == ai.enemyActor)
             tags.Add(("移光", () => new TooltipContent("移光").Line(LightMoveLine)));
 
+        if (BoardInterference.WallSpot >= 0 && !BoardInterference.IsPending(BoardInterference.Kind.Wall)
+            && BoardInterference.WallSource == ai.enemyActor)
+            tags.Add(("牆", ForWall));
+
         BattleBombManager bombs = BattleBombManager.Instance;
         if (bombs != null && HasShownBomb(bombs))
             tags.Add(("炸彈", ForBombTag));
     }
 
     public const string LightMoveLine = "連過中心後，光點會移到虛線的位置";
+
+    public static TooltipContent ForWall()
+    {
+        CombatActor source = BoardInterference.WallSource;
+        EnemyCombatAI ai = source != null ? source.GetComponent<EnemyCombatAI>() : null;
+        return ai == null ? null : new TooltipContent("牆").Line(ai.displayName + "立起一道牆，這回合線不能穿過");
+    }
 
     private static string SealLine(EnemyCombatAI ai)
     {

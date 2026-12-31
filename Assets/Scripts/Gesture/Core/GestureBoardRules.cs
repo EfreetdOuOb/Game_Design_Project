@@ -6,6 +6,26 @@ public static class GestureBoardRules
     /// <summary>跨點的判定半徑 = 圖示半徑的這個比例</summary>
     public const float SkipRadiusRatio = 0.6f;
 
+    /// <summary>王的牆有多長</summary>
+    public const float WallLength = 240f;
+
+    /// <summary>牆能出現的位置：擋在哪兩個相鄰的點中間。前 8 個是中心和外圈，後 8 個是外圈一圈。</summary>
+    public static readonly (int a, int b)[] WallSpots =
+    {
+        (9, 1), (9, 8), (9, 2), (9, 6), (9, 4), (9, 7), (9, 3), (9, 5),
+        (1, 8), (8, 2), (2, 6), (6, 4), (4, 7), (7, 3), (3, 5), (5, 1)
+    };
+
+    /// <summary>牆的兩端：在兩點正中間，跟兩點的連線垂直</summary>
+    public static void WallSegment(Vector2 a, Vector2 b, out Vector2 from, out Vector2 to)
+    {
+        Vector2 middle = (a + b) * 0.5f;
+        Vector2 along = (b - a).normalized;
+        Vector2 half = new Vector2(-along.y, along.x) * (WallLength * 0.5f);
+        from = middle - half;
+        to = middle + half;
+    }
+
     /// <summary>兩段線是否相交。只算真的穿過去或疊在一起，共用端點不算。</summary>
     public static bool SegmentsCross(Vector2 a, Vector2 b, Vector2 c, Vector2 d)
     {

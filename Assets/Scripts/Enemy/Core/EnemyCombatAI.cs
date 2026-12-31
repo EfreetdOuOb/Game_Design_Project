@@ -113,6 +113,11 @@ public class EnemyCombatAI : MonoBehaviour
     [SerializeField] private bool canMoveLight;
     [SerializeField, Range(0f, 1f)] private float lightMoveChance = 0.5f;
 
+    [Header("干擾：牆")]
+    [Tooltip("是否會立牆。打開時牆和炸彈只骰一次，不會同一回合一起出現")]
+    [SerializeField] private bool canRaiseWall;
+    [SerializeField, Range(0f, 1f)] private float wallChance = 0.5f;
+
     private Animator animator;
     private EnemyHitAnimator animationController;
     private EffectVFX effectVFX;
@@ -289,9 +294,30 @@ public class EnemyCombatAI : MonoBehaviour
         if (enemyPoise != null && enemyPoise.IsStunned)
             yield break;
 
-        yield return TryPlaceRandomBomb();
+        yield return Interfere();
         TrySealPoint(); // 放在炸彈之後，才不會封到剛放炸彈的點
         TryMoveLight();
+    }
+
+    // 牆和炸彈共用一次骰：先看牆，接著的區間才是炸彈，剩下的什麼都沒有
+    private IEnumerator Interfere()
+    {
+        float roll = Random.value;
+        float bombFrom = 0f;
+        if (canRaiseWall)
+        {
+            if (roll < wallChance)
+            {
+                BoardInterference.RaiseWall(enemyActor, Random.Range(0, GestureBoardRules.WallSpots.Length));
+                CombatUI.Instance?.AppendBattleLog($"{displayName}立起一道牆");
+                yield break;
+            }
+
+            bombFrom = wallChance;
+        }
+
+        if (canPlaceBomb && roll < bombFrom + bombPlacementChance)
+            yield return PlaceRandomBomb();
     }
 
     private void TryMoveLight()
@@ -748,17 +774,8 @@ public class EnemyCombatAI : MonoBehaviour
         yield return new WaitForSeconds(actionDelay);
     }
 
-    private IEnumerator TryPlaceRandomBomb()
+    private IEnumerator PlaceRandomBomb()
 {
-    if (!canPlaceBomb)
-        yield break;
-
-    if (Random.value > bombPlacementChance)
-    {
-        Debug.Log("[炸彈] 本回合骰到不放置炸彈");
-        yield break;
-    }
-
     if (BattleBombManager.Instance == null)
     {
         Debug.LogWarning("[炸彈] 場景中找不到 BattleBombManager，無法放置炸彈");

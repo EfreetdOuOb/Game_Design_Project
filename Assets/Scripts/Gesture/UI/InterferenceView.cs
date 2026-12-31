@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// 干擾發生時的演出：敵人頭上跳短句，同時一道光從敵人飛到法陣上的那個點，飛到才顯示效果。
+/// 干擾發生時的演出：敵人頭上跳短句，同時一道光從敵人飛到法陣上的位置，飛到才顯示效果。
 /// 由 <see cref="ui_thread"/> 自動掛在法陣上；演完之前不能畫線。
 /// </summary>
 public class InterferenceView : MonoBehaviour
@@ -27,6 +27,8 @@ public class InterferenceView : MonoBehaviour
     private RectTransform layer;
     private RectTransform sealMark;
     private int drawnSeal = -1;
+    private RectTransform wallMark;
+    private int drawnWall = -1;
 
     public void Bind(ui_thread owner)
     {
@@ -81,6 +83,7 @@ public class InterferenceView : MonoBehaviour
             return;
 
         UpdateSeal();
+        UpdateWall();
     }
 
     // 被封的點：暗色蓋子、紅圈、打叉。光飛到才出現
@@ -121,6 +124,55 @@ public class InterferenceView : MonoBehaviour
         }
     }
 
+    // 牆：深色外框、紅色牆身、幾道磚縫。滑過去有說明
+    private void UpdateWall()
+    {
+        int spot = BoardInterference.IsPending(BoardInterference.Kind.Wall) ? -1 : BoardInterference.WallSpot;
+        if (spot == drawnWall)
+            return;
+
+        drawnWall = spot;
+        if (wallMark != null)
+            Destroy(wallMark.gameObject);
+
+        if (spot < 0 || !TryWall(spot, out Vector2 from, out Vector2 to))
+            return;
+
+        GameObject go = new GameObject("Wall", typeof(RectTransform), typeof(Image));
+        go.layer = gameObject.layer;
+        wallMark = (RectTransform)go.transform;
+        wallMark.SetParent(layer, false);
+        // 感應範圍（看不見）跟著牆轉
+        wallMark.sizeDelta = new Vector2(GestureBoardRules.WallLength, 40f);
+        wallMark.localPosition = (from + to) * 0.5f;
+        Vector2 along = (to - from).normalized;
+        wallMark.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(along.y, along.x) * Mathf.Rad2Deg);
+        go.GetComponent<Image>().color = Clear;
+        TooltipTrigger.Attach(go, CombatTooltips.ForWall, showWhilePressed: true);
+
+        Vector2 half = Vector2.right * (GestureBoardRules.WallLength * 0.5f);
+        UiShape.Create("Edge", wallMark).Set(UiShape.Taper(-half, half, 30f, 30f), new UiShape.Band(SealEdge));
+        UiShape.Create("Body", wallMark).Set(UiShape.Taper(-half * 0.97f, half * 0.97f, 20f, 20f), new UiShape.Band(SealRed));
+        for (int i = -2; i <= 2; i++)
+        {
+            Vector2 at = Vector2.right * (i * 40f);
+            UiShape.Create("Joint", wallMark).Set(
+                UiShape.Taper(at + Vector2.down * 10f, at + Vector2.up * 10f, 5f, 5f), new UiShape.Band(SealEdge));
+        }
+    }
+
+    private bool TryWall(int spot, out Vector2 from, out Vector2 to)
+    {
+        from = to = Vector2.zero;
+        RectTransform a = input.pointRegistry.GetPointTransformById(GestureBoardRules.WallSpots[spot].a);
+        RectTransform b = input.pointRegistry.GetPointTransformById(GestureBoardRules.WallSpots[spot].b);
+        if (a == null || b == null)
+            return false;
+
+        GestureBoardRules.WallSegment(BoardCenter(a), BoardCenter(b), out from, out to);
+        return true;
+    }
+
     private Vector2 BoardCenter(RectTransform point) => transform.InverseTransformPoint(point.TransformPoint(point.rect.center));
 
     private void Present()
@@ -154,11 +206,21 @@ public class InterferenceView : MonoBehaviour
         Camera cam = Camera.main;
         Vector2 to = Vector2.zero;
         float radius = 60f;
-        bool found = point != null;
-        if (found)
+        bool found = false;
+        if (happening.kind == BoardInterference.Kind.Wall)
+        {
+            int spot = BoardInterference.WallSpot;
+            if (spot >= 0 && TryWall(spot, out Vector2 wallFrom, out Vector2 wallTo))
+            {
+                to = (wallFrom + wallTo) * 0.5f;
+                found = true;
+            }
+        }
+        else if (point != null)
         {
             to = BoardCenter(point);
             radius = point.rect.width * 0.5f * point.localScale.x;
+            found = true;
         }
 
         // 放的敵人在那之後倒下了：效果照樣顯示，不演光

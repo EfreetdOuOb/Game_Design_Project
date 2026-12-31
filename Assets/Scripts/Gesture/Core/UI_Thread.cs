@@ -314,10 +314,13 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
         if (pointed != null && BoardInterference.IsSealed(GetPointId(pointed)))
             return "這個點被封住了";
 
+        Vector2 from = LocalCenter(start);
+        if (CrossesWall(from, end))
+            return "被牆擋住了";
+
         if (!_forbidCrossing)
             return null;
 
-        Vector2 from = LocalCenter(start);
         int crossed = 0;
         for (int i = 1; i < selectedPoints.Count; i++)
         {
@@ -345,6 +348,22 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
         }
 
         return null;
+    }
+
+    // 王的牆：線一碰到就連不過去
+    private bool CrossesWall(Vector2 from, Vector2 end)
+    {
+        int spot = BoardInterference.WallSpot;
+        if (spot < 0 || pointRegistry == null)
+            return false;
+
+        RectTransform a = pointRegistry.GetPointTransformById(GestureBoardRules.WallSpots[spot].a);
+        RectTransform b = pointRegistry.GetPointTransformById(GestureBoardRules.WallSpots[spot].b);
+        if (a == null || b == null)
+            return false;
+
+        GestureBoardRules.WallSegment(LocalCenter(a), LocalCenter(b), out Vector2 wallFrom, out Vector2 wallTo);
+        return GestureBoardRules.SegmentsCross(from, end, wallFrom, wallTo);
     }
 
     private void ShowRule(string reason, PointerEventData eventData)
