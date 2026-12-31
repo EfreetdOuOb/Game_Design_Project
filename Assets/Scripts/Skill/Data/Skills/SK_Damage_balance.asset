@@ -38,7 +38,7 @@ MonoBehaviour:
   archetype: 32
   role: 2
   designPurpose: "\u903C\u73A9\u5BB6\u628A\u4E2D\u5FC3\u653E\u5728\u6574\u7B46\u6B63\u4E2D\u9593\u3002"
-  damage: 3
+  damage: 6
   scaleWithCasterAttackPower: 0
   hitCount: 1
   hitsAllEnemies: 0

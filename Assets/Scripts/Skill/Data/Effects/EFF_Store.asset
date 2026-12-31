@@ -15,4 +15,4 @@ MonoBehaviour:
   perPoint: 3
   cap: 18
   upgradedBonusCap: 6
-  afterCenterShield: 2
+  afterCenterShield: 6

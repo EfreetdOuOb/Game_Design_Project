@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: BON_Balance
   m_EditorClassIdentifier: Assembly-CSharp::ConditionDamageBonus
   condition: 5
-  bonus: 13
+  bonus: 10
   upgradedBonus: 4

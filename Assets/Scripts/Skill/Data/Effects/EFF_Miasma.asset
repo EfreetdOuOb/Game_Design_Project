@@ -13,6 +13,6 @@ MonoBehaviour:
   m_Name: EFF_Miasma
   m_EditorClassIdentifier: Assembly-CSharp::ScaledShieldEffectDefinition
   source: 1
-  perUnit: 2
-  cap: 16
+  perUnit: 3
+  cap: 20
   upgradedBonusCap: 8

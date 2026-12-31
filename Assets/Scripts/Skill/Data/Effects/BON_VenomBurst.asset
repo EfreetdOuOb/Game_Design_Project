@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: BON_VenomBurst
   m_EditorClassIdentifier: Assembly-CSharp::ResourceDamageBonus
   source: 1
-  perUnit: 4
+  perUnit: 5
   upgradedBonusPerUnit: 1
   minimum: 0
   cap: 0

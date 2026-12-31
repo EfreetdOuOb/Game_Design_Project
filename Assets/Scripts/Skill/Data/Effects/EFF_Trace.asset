@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fd2797e6598cee64787af3fc9623babe, type: 3}
   m_Name: EFF_Trace
   m_EditorClassIdentifier: Assembly-CSharp::PoisonEffectDefinition
-  stacks: 1
+  stacks: 3
   upgradedBonusStacks: 0
   condition: 6
-  conditionStacks: 4
+  conditionStacks: 2
   upgradedBonusConditionStacks: 2
   suspend: 0
