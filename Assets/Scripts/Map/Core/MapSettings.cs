@@ -24,6 +24,22 @@ public class MapSettings : ScriptableObject
     [Range(0f, 1f)] public float restWeight = 0.10f;
     [Range(0f, 1f)] public float eventWeight = 0.10f;
 
+    [Header("寶箱")]
+    [Tooltip("這些層的寶箱權重改用這裡的值，少掉的部分平分給普通戰鬥和事件。層數從 0 算。")]
+    public List<LayerTreasureWeightSetting> layerTreasureWeightSettings = new();
+    [Tooltip("同一條路上，兩個寶箱之間至少隔幾個別的節點（1＝不能連續）")]
+    [Min(0)] public int treasureMinGap = 1;
+
+    [Header("商店")]
+    [Tooltip("同一條路上，兩個商店之間至少隔幾個別的節點")]
+    [Min(0)] public int shopMinGap = 2;
+    [Tooltip("同一層最多幾個商店")]
+    [Min(0)] public int shopMaxPerLayer = 1;
+
+    [Header("必經事件")]
+    [Tooltip("這一層的每個節點都是同一個事件，不會抽成隨機事件。層數從 0 算。")]
+    public List<LayerMandatoryEventSetting> layerMandatoryEventSettings = new();
+
     [Header("菁英出現的層數")]
     [Tooltip("菁英節點最早出現的層（第一層是 0）")]
     [Min(0)] public int eliteMinLayer = 5;
@@ -106,6 +122,22 @@ public class LayerNodeCountSetting
 {
     public int layerIndex;
     public int nodeCount;
+}
+
+[System.Serializable]
+public class LayerTreasureWeightSetting
+{
+    public int minLayer;
+    [Tooltip("含這一層")]
+    public int maxLayer;
+    [Range(0f, 1f)] public float treasureWeight;
+}
+
+[System.Serializable]
+public class LayerMandatoryEventSetting
+{
+    public int layerIndex;
+    public string contentId;
 }
 
 [System.Serializable]

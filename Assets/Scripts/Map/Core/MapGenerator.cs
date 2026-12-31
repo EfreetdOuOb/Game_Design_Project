@@ -20,33 +20,61 @@ public class MapGenerator
 
         for (int layerIndex = 0; layerIndex < _settings.layerCount; layerIndex++)
         {
-            int nodeCount = GenerateLayerCount(layerIndex);
-            MapNodeType[] nodeTypes = GenerateLayerNodeTypes(layerIndex, nodeCount);
-            BattleEncounterDefinition fixedEncounter = GetFixedEncounter(layerIndex);
-
             MapLayerData layerData = new MapLayerData
             {
                 layerIndex = layerIndex,
                 nodes = new List<MapNodeData>()
             };
 
+            int nodeCount = GenerateLayerCount(layerIndex);
             for (int nodeIndex = 0; nodeIndex < nodeCount; nodeIndex++)
-            {
-                MapNodeType nodeType = fixedEncounter != null ? fixedEncounter.NodeType : nodeTypes[nodeIndex];
-                string contentId = fixedEncounter != null
-                    ? fixedEncounter.contentId
-                    : GetDefaultContentId(nodeType, layerIndex, nodeIndex);
-
-                layerData.nodes.Add(new MapNodeData(nodeType, layerIndex, nodeIndex, contentId));
-            }
+                layerData.nodes.Add(new MapNodeData(MapNodeType.None, layerIndex, nodeIndex));
 
             graphData.layers.Add(layerData);
         }
 
+        // 寶箱、商店的間隔要看「同一條路」，所以先決定連線，再由起點往後逐層決定類型
         GenerateConnections(graphData);
         RemoveCrossConnections(graphData);
 
+        for (int layerIndex = 0; layerIndex < _settings.layerCount; layerIndex++)
+            AssignLayerContent(graphData, layerIndex);
+
         return graphData;
+    }
+
+    private void AssignLayerContent(MapGraphData graphData, int layerIndex)
+    {
+        List<MapNodeData> nodes = graphData.layers[layerIndex].nodes;
+        BattleEncounterDefinition fixedEncounter = GetFixedEncounter(layerIndex);
+        LayerMandatoryEventSetting mandatoryEvent = _settings.layerMandatoryEventSettings
+            .FirstOrDefault(x => x.layerIndex == layerIndex && !string.IsNullOrWhiteSpace(x.contentId));
+
+        if (fixedEncounter != null)
+        {
+            foreach (MapNodeData node in nodes)
+            {
+                node.mapNodeType = fixedEncounter.NodeType;
+                node.contentId = fixedEncounter.contentId;
+            }
+        }
+        else if (mandatoryEvent != null)
+        {
+            foreach (MapNodeData node in nodes)
+            {
+                node.mapNodeType = MapNodeType.Event;
+                node.contentId = mandatoryEvent.contentId;
+            }
+        }
+        else
+        {
+            MapNodeType[] nodeTypes = GenerateLayerNodeTypes(graphData, layerIndex, nodes.Count);
+            for (int i = 0; i < nodes.Count; i++)
+            {
+                nodes[i].mapNodeType = nodeTypes[i];
+                nodes[i].contentId = GetDefaultContentId(nodeTypes[i], layerIndex, i);
+            }
+        }
     }
 
     private BattleEncounterDefinition GetFixedEncounter(int layerIndex)
@@ -68,7 +96,7 @@ public class MapGenerator
         return Random.Range(3, 6);
     }
 
-    private MapNodeType[] GenerateLayerNodeTypes(int layerIndex, int nodeCount)
+    private MapNodeType[] GenerateLayerNodeTypes(MapGraphData graphData, int layerIndex, int nodeCount)
     {
         MapNodeType[] result = new MapNodeType[nodeCount];
         for (int i = 0; i < result.Length; i++)
@@ -126,7 +154,8 @@ public class MapGenerator
             }
         }
 
-        for (int i = 0; i < result.Length; i++)
+        // 照打亂過的順序填，有「同一層上限」的類型才不會固定落在前面幾個位置
+        foreach (int i in emptyIndexes)
         {
             if (result[i] != MapNodeType.None) continue;
 
@@ -134,13 +163,36 @@ public class MapGenerator
             bool allowElite = layerIndex >= _settings.eliteMinLayer
                               && layerIndex <= _settings.eliteMaxLayer
                               && result.Count(x => x == MapNodeType.Elite) < _settings.eliteMaxPerLayer;
-            result[i] = GetRandomType(ruleSetting, allowElite);
+            bool allowShop = result.Count(x => x == MapNodeType.Shop) < _settings.shopMaxPerLayer
+                             && !HasAncestorWithin(graphData, layerIndex, i, MapNodeType.Shop, _settings.shopMinGap);
+            bool allowTreasure = !HasAncestorWithin(graphData, layerIndex, i, MapNodeType.Treasure, _settings.treasureMinGap);
+            result[i] = GetRandomType(layerIndex, ruleSetting, allowElite, allowShop, allowTreasure);
         }
 
         return result;
     }
 
-    private MapNodeType GetRandomType(LayerNodeRuleSetting ruleSetting, bool allowElite)
+    // 往回走 distance 層以內，有沒有任何一條路經過這種節點
+    private bool HasAncestorWithin(MapGraphData graphData, int layerIndex, int nodeIndex, MapNodeType type, int distance)
+    {
+        if (distance <= 0 || layerIndex <= 0)
+            return false;
+
+        foreach (MapNodeData parent in graphData.layers[layerIndex - 1].nodes)
+        {
+            if (!parent.nextLayerConnectedNodes.Contains(nodeIndex))
+                continue;
+
+            if (parent.mapNodeType == type
+                || HasAncestorWithin(graphData, layerIndex - 1, parent.nodeIndex, type, distance - 1))
+                return true;
+        }
+
+        return false;
+    }
+
+    private MapNodeType GetRandomType(int layerIndex, LayerNodeRuleSetting ruleSetting,
+        bool allowElite, bool allowShop, bool allowTreasure)
     {
         List<MapNodeType> pool = new List<MapNodeType>
         {
@@ -153,6 +205,10 @@ public class MapGenerator
 
         if (allowElite)
             pool.Add(MapNodeType.Elite);
+        if (!allowShop)
+            pool.Remove(MapNodeType.Shop);
+        if (!allowTreasure)
+            pool.Remove(MapNodeType.Treasure);
 
         if (ruleSetting != null && ruleSetting.bannedNodeTypes != null)
             pool = pool.Where(x => !ruleSetting.bannedNodeTypes.Contains(x)).ToList();
@@ -163,44 +219,45 @@ public class MapGenerator
         if (ruleSetting != null && ruleSetting.useRuleOnly)
             return pool[Random.Range(0, pool.Count)];
 
-        // 不能出菁英的層，菁英那份權重算回普通戰鬥
-        float eliteWeight = allowElite ? _settings.eliteWeight : 0f;
-        float enemyWeight = allowElite ? _settings.enemyWeight : _settings.enemyWeight + _settings.eliteWeight;
+        Dictionary<MapNodeType, float> weights = GetWeights(layerIndex);
 
-        float total = enemyWeight +
-                      eliteWeight +
-                      _settings.shopWeight +
-                      _settings.treasureWeight +
-                      _settings.restWeight +
-                      _settings.eventWeight;
-
+        // 這次不能出的類型，權重全部加到普通戰鬥
+        float enemyBonus = weights.Where(x => !pool.Contains(x.Key)).Sum(x => x.Value);
+        float total = pool.Sum(x => weights[x]) + (pool.Contains(MapNodeType.Enemy) ? enemyBonus : 0f);
         float roll = Random.value * total;
-        float current = 0f;
 
-        current += enemyWeight;
-        if (roll <= current && pool.Contains(MapNodeType.Enemy))
-            return MapNodeType.Enemy;
+        foreach (MapNodeType type in pool)
+        {
+            roll -= weights[type] + (type == MapNodeType.Enemy ? enemyBonus : 0f);
+            if (roll < 0f)
+                return type;
+        }
 
-        current += eliteWeight;
-        if (eliteWeight > 0f && roll <= current && pool.Contains(MapNodeType.Elite))
-            return MapNodeType.Elite;
+        return pool[pool.Count - 1];
+    }
 
-        current += _settings.shopWeight;
-        if (roll <= current && pool.Contains(MapNodeType.Shop))
-            return MapNodeType.Shop;
+    private Dictionary<MapNodeType, float> GetWeights(int layerIndex)
+    {
+        float treasureWeight = _settings.treasureWeight;
+        float redistributed = 0f;
 
-        current += _settings.treasureWeight;
-        if (roll <= current && pool.Contains(MapNodeType.Treasure))
-            return MapNodeType.Treasure;
+        LayerTreasureWeightSetting treasureSetting = _settings.layerTreasureWeightSettings
+            .FirstOrDefault(x => layerIndex >= x.minLayer && layerIndex <= x.maxLayer);
+        if (treasureSetting != null)
+        {
+            redistributed = treasureWeight - treasureSetting.treasureWeight;
+            treasureWeight = treasureSetting.treasureWeight;
+        }
 
-        current += _settings.restWeight;
-        if (roll <= current && pool.Contains(MapNodeType.Rest))
-            return MapNodeType.Rest;
-
-        if (pool.Contains(MapNodeType.Event))
-            return MapNodeType.Event;
-
-        return pool[Random.Range(0, pool.Count)];
+        return new Dictionary<MapNodeType, float>
+        {
+            { MapNodeType.Enemy, _settings.enemyWeight + redistributed * 0.5f },
+            { MapNodeType.Elite, _settings.eliteWeight },
+            { MapNodeType.Shop, _settings.shopWeight },
+            { MapNodeType.Treasure, treasureWeight },
+            { MapNodeType.Rest, _settings.restWeight },
+            { MapNodeType.Event, _settings.eventWeight + redistributed * 0.5f }
+        };
     }
 
     private string GetDefaultContentId(MapNodeType nodeType, int layerIndex, int nodeIndex)

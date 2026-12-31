@@ -23,6 +23,16 @@ MonoBehaviour:
   treasureWeight: 0.15
   restWeight: 0.1
   eventWeight: 0.1
+  layerTreasureWeightSettings:
+  - minLayer: 2
+    maxLayer: 5
+    treasureWeight: 0.03
+  treasureMinGap: 1
+  shopMinGap: 2
+  shopMaxPerLayer: 1
+  layerMandatoryEventSettings:
+  - layerIndex: 4
+    contentId: event_mandatory_01
   eliteMinLayer: 5
   eliteMaxLayer: 12
   eliteMaxPerLayer: 1
@@ -47,6 +57,14 @@ MonoBehaviour:
     useRuleOnly: 1
     requiredNodeTypes: 03000000
     bannedNodeTypes: 01000000020000000400000005000000
+  - layerIndex: 5
+    useRuleOnly: 0
+    requiredNodeTypes: 
+    bannedNodeTypes: 03000000
+  - layerIndex: 7
+    useRuleOnly: 0
+    requiredNodeTypes: 
+    bannedNodeTypes: 03000000
   mapNodeSpriteSettings:
   - nodeType: 1
     icon: {fileID: -194449869, guid: 2a80e3ec196f79749b123b1df18e46da, type: 3}
