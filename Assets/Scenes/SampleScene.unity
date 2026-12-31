@@ -30564,7 +30564,6 @@ MonoBehaviour:
   _treasureChestSelectable: {fileID: 670961478}
   _treasureChestAnimator: {fileID: 670961476}
   _treasureRewardPanelUI: {fileID: 1206328586}
-  _defaultTreasureRewardText: "\u4F60\u7372\u5F97\u4E86 100 \u91D1\u5E63"
   _magicTownPanel: {fileID: 1230026007}
   _restPanelUI: {fileID: 1547362151}
   _restHealPercent: 0.3

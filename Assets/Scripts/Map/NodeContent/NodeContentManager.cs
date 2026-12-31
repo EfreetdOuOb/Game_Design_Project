@@ -30,7 +30,6 @@ public class NodeContentManager : MonoBehaviour
     [SerializeField] private TreasureChestSelectable _treasureChestSelectable;
     [SerializeField] private Animator _treasureChestAnimator;
     [SerializeField] private TreasureRewardPanelUI _treasureRewardPanelUI;
-    [SerializeField] private string _defaultTreasureRewardText = "你獲得了 50 金幣";
     [SerializeField] private GameObject _magicTownPanel;
 
     [Header("Rest Encounter")]
@@ -417,10 +416,7 @@ public class NodeContentManager : MonoBehaviour
 
         if (_treasureRewardPanelUI != null)
         {
-            if (gold > 0)
-                _treasureRewardPanelUI.ShowGold(gold);
-            else
-                _treasureRewardPanelUI.ShowReward(_defaultTreasureRewardText);
+            _treasureRewardPanelUI.ShowGold(gold);
         }
         else
         {

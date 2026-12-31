@@ -13,4 +13,4 @@ MonoBehaviour:
   m_Name: NodeRewardDefinition
   m_EditorClassIdentifier: Assembly-CSharp::NodeRewardDefinition
   contentId: treasure_default_01
-  goldReward: 100
+  goldReward: 50

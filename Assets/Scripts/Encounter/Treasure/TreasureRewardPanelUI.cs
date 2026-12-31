@@ -18,18 +18,6 @@ public class TreasureRewardPanelUI : MonoBehaviour
         gameObject.SetActive(true);
     }
 
-    /// <summary>其他獎勵文字（例如遺物名稱）：太長會換行、縮小，不超出框</summary>
-    public void ShowReward(string rewardText)
-    {
-        if (_rewardText != null)
-        {
-            _rewardText.resizeTextForBestFit = true;
-            _rewardText.text = rewardText;
-        }
-
-        gameObject.SetActive(true);
-    }
-
     public void OnClickNextStep()
     {
         if (_nodeContentManager != null)

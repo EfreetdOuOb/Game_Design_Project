@@ -1502,8 +1502,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyDead
   enemyActor: {fileID: 5701139608961779145}
-  minGoldReward: 10
-  maxGoldReward: 16
+  minGoldReward: 35
+  maxGoldReward: 45
   deathAnimationStateName: Dead
   deathAnimationDuration: 4
 --- !u!114 &5701139608961779145
