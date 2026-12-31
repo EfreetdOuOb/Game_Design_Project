@@ -75,6 +75,7 @@ public class EnemyHudView : MonoBehaviour
     private Text intentText;
     private Text forecastText;
     private GameObject shieldArea;
+    private GameObject textIntentArea;  // 沒有圖示、只用文字的意圖（圖示還沒做好的蓄力）
 
     private float shownHp;
     private int lossPreview;
@@ -182,6 +183,10 @@ public class EnemyHudView : MonoBehaviour
         Area("PoiseArea", new Vector2((PoiseStart + Right) * 0.5f, (PoiseTop + PoiseBottom) * 0.5f), new Vector2(Right - PoiseStart, PoiseTop - PoiseBottom + 4f),
             () => CombatTooltips.ForPoise(poise));
         shieldArea = Area("ShieldArea", new Vector2(52f, ShieldRowY), new Vector2(52f, 22f), () => CombatTooltips.ForShield(actor));
+
+        textIntentArea = Area("TextIntentArea", new Vector2(0f, -6f), new Vector2(58f, 68f),
+            () => ai != null ? CombatTooltips.ForIntent(ai, ai.CurrentAction) : null);
+        textIntentArea.SetActive(false);
 
         Bounds = UiPaint.Node("Bounds", root, new Vector2((Right - 29f) * 0.5f, 10f), new Vector2(Right + 29f, 78f));
 
@@ -338,6 +343,9 @@ public class EnemyHudView : MonoBehaviour
             visible = iconSlot.GetChild(i).gameObject.activeSelf;
 
         EnemyActionStep step = ai != null ? ai.CurrentAction : null;
+        bool textOnly = step != null && step.actionType == EnemyActionType.Charge && step.intentIcon == null;
+        visible |= textOnly;
+        textIntentArea.SetActive(textOnly);
         string label = string.Empty;
         if (visible && step != null)
         {
@@ -411,7 +419,8 @@ public class EnemyHudView : MonoBehaviour
         {
             case EnemyActionType.Defense: return CombatPalette.Shield;
             case EnemyActionType.Heal: return CombatPalette.Heal;
-            case EnemyActionType.Empower: return CombatPalette.Keyword;
+            case EnemyActionType.Empower:
+            case EnemyActionType.Charge: return CombatPalette.Keyword;
             default: return CombatPalette.Damage;
         }
     }

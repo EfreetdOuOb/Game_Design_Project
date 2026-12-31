@@ -28,6 +28,7 @@ public class EnemyHealthBarUI : MonoBehaviour
     private EnemyPoise enemyPoise;
     private EnemyCombatAI enemyCombatAI;
     private int lastIntentTurn = int.MinValue;
+    private EnemyActionStep lastIntentAction;
     private struct DebuffDisplay
     {
         public string id;
@@ -99,15 +100,17 @@ public class EnemyHealthBarUI : MonoBehaviour
         }
 
         int turn = TurnManager.Instance.TurnNumber;
-        if (turn == lastIntentTurn)
+        EnemyActionStep nextAction = enemyCombatAI != null ? enemyCombatAI.CurrentAction : null;
+        if (turn == lastIntentTurn && nextAction == lastIntentAction)
         {
             return;
         }
 
         lastIntentTurn = turn;
+        lastIntentAction = nextAction;
         if (enemyCombatAI != null)
         {
-            EnemyActionStep currentAction = enemyCombatAI.CurrentAction;
+            EnemyActionStep currentAction = nextAction;
 
             if (attackIntent != null)
                 attackIntent.SetActive(false);
@@ -119,7 +122,7 @@ public class EnemyHealthBarUI : MonoBehaviour
             {
                 currentAction.intentIcon.SetActive(true);
             }
-            else if (currentAction != null)
+            else if (currentAction != null && currentAction.actionType != EnemyActionType.Charge)
             {
                 bool isDefenseAction = currentAction.actionType == EnemyActionType.Defense;
                 if (attackIntent != null)

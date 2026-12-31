@@ -9,7 +9,8 @@ public enum EnemyActionType
     HeavyAttack,
     Combo,
     Heal,
-    Empower
+    Empower,
+    Charge  // 新類型一律加在最後面：prefab 存的是數字
 }
 
 [System.Serializable]
@@ -19,6 +20,13 @@ public class EnemyActionStep
     public string animationStateName = "";
     public float animationDuration = 0.3f;
     public GameObject intentIcon;
+    [Header("抽招")]
+    [Tooltip("抽到的權重；0 = 平常抽不到（例如蓄力後才用的重擊）。")]
+    [Min(0f)] public float weight = 1f;
+    [Tooltip("最多連續出幾次；0 = 照預設（一般攻擊 2、其他 1）。")]
+    [Min(0)] public int maxInARow;
+    [Tooltip("出手前先停多久（秒），讓重擊和一般攻擊看得出差別。")]
+    [Min(0f)] public float windupPause;
     public int healAmount = 10;
     public int attackPowerIncrease = 2;
 
@@ -69,8 +77,12 @@ public class EnemyCombatAI : MonoBehaviour
     [Tooltip("攻擊動畫播到幾成時出手（特效飛出去）。每個招式可以在「行動順序」裡個別覆寫。")]
     [Range(0.05f, 1f)] public float attackReleaseRatio = 0.6f;
 
-    [Header("行動順序")]
-    [Tooltip("敵人會依照列表順序行動，跑到最後一個動作後會從第一個動作重複。")]
+    [Header("招式")]
+    [Tooltip("第一回合一定出清單裡的第幾招（從 0 算）；-1 = 照權重抽。")]
+    public int firstActionIndex = -1;
+    [Tooltip("打開後不抽招，照清單順序循環（教學戰用）。")]
+    public bool followSequenceOrder;
+    [Tooltip("敵人會用的招式，照各招的權重抽。")]
     public List<EnemyActionStep> actionSequence = new List<EnemyActionStep>
     {
         new EnemyActionStep { actionType = EnemyActionType.Attack, animationStateName = "Armature|攻擊" },
@@ -92,7 +104,9 @@ public class EnemyCombatAI : MonoBehaviour
     private EnemyHitAnimator animationController;
     private EffectVFX effectVFX;
     private EnemyPoise enemyPoise;
-    private int actionSequenceIndex;
+    private int currentActionIndex = -1;  // 下一次要出的招；-1 = 還沒抽
+    private int sameActionStreak;         // 這一招已經連續抽到幾次
+    private bool heavyForced;             // 剛蓄力完，下一招固定是重擊
     private bool defensePreparedThisTurn;
 
     private void Awake()
@@ -209,14 +223,26 @@ public class EnemyCombatAI : MonoBehaviour
             yield return new WaitForSeconds(stunBeatDuration);
             enemyPoise.TryConsumeStunTurn();
 
-            // 被跳過的這一回合，原本要出的招式也算用掉，下一回合輪到序列裡的下一招
-            AdvanceActionSequence();
+            // 被跳過的那一招作廢，重新抽
+            heavyForced = false;
+            DrawNextAction();
             yield break;
         }
 
         EnemyActionStep actionStep = GetCurrentAction();
+        yield return PerformAction(actionStep);
+
+        // 敵人行動完就抽下一招，玩家回合一開始就看得到
+        if (enemyActor.currentHp > 0)
+        {
+            heavyForced = actionStep.actionType == EnemyActionType.Charge;
+            DrawNextAction();
+        }
+    }
+
+    private IEnumerator PerformAction(EnemyActionStep actionStep)
+    {
         EnemyActionType action = actionStep.actionType;
-        AdvanceActionSequence();
 
         // 特效由各招式自己在生效那一格放（攻擊在命中、回血／強化在回血／加攻擊力、防禦在上盾），聲音和跳字才會同步
         switch (action)
@@ -234,6 +260,9 @@ public class EnemyCombatAI : MonoBehaviour
                 break;
             case EnemyActionType.Empower:
                 yield return ExecuteEmpower(actionStep);
+                break;
+            case EnemyActionType.Charge:
+                yield return ExecuteCharge(actionStep);
                 break;
             default:
                 yield return ExecuteStrike(actionStep);
@@ -260,29 +289,9 @@ public class EnemyCombatAI : MonoBehaviour
             case EnemyActionType.Defense: return "防禦";
             case EnemyActionType.Heal: return "回復";
             case EnemyActionType.Empower: return "強化";
+            case EnemyActionType.Charge: return "蓄力";
             default: return "攻擊";
         }
-    }
-
-    /// <summary>
-    /// 從「目前這一招」開始往後 count 招（行動序列會循環，所以一定湊得滿）。
-    /// 玩家可以據此預判敵人接下來的行動順序。
-    /// </summary>
-    public List<EnemyActionStep> GetUpcomingActions(int count)
-    {
-        List<EnemyActionStep> result = new List<EnemyActionStep>();
-        if (actionSequence == null || actionSequence.Count == 0)
-            return result;
-
-        int index = Mathf.Clamp(actionSequenceIndex, 0, actionSequence.Count - 1);
-        for (int i = 0; i < count; i++)
-        {
-            EnemyActionStep step = actionSequence[(index + i) % actionSequence.Count];
-            if (step != null)
-                result.Add(step);
-        }
-
-        return result;
     }
 
     /// <summary>
@@ -322,6 +331,13 @@ public class EnemyCombatAI : MonoBehaviour
                 info.amount = Mathf.Max(0, step.attackPowerIncrease);
                 info.label = "攻+" + info.amount;
                 break;
+
+            case EnemyActionType.Charge:
+                EnemyActionStep heavy = FindHeavyStep();
+                if (heavy != null)
+                    info.amount = DescribeIntent(heavy).TotalDamage;
+                info.label = "蓄力";
+                break;
         }
 
         return info;
@@ -339,23 +355,106 @@ public class EnemyCombatAI : MonoBehaviour
             };
         }
 
-        actionSequenceIndex = Mathf.Clamp(actionSequenceIndex, 0, actionSequence.Count - 1);
-        if (actionSequence[actionSequenceIndex] == null)
-        {
-            actionSequence[actionSequenceIndex] = new EnemyActionStep();
-        }
+        if (currentActionIndex < 0 || currentActionIndex >= actionSequence.Count)
+            DrawNextAction();
 
-        return actionSequence[actionSequenceIndex];
+        return actionSequence[currentActionIndex];
     }
 
     public EnemyActionStep CurrentAction => GetCurrentAction();
 
-    private void AdvanceActionSequence()
+    // ---- 抽招 ----
+
+    private void DrawNextAction()
     {
         if (actionSequence == null || actionSequence.Count == 0)
             return;
 
-        actionSequenceIndex = (actionSequenceIndex + 1) % actionSequence.Count;
+        for (int i = 0; i < actionSequence.Count; i++)
+        {
+            if (actionSequence[i] == null)
+                actionSequence[i] = new EnemyActionStep();
+        }
+
+        int next = -1;
+        if (followSequenceOrder)
+            next = (currentActionIndex + 1) % actionSequence.Count;
+        else if (currentActionIndex < 0 && firstActionIndex >= 0 && firstActionIndex < actionSequence.Count)
+            next = firstActionIndex;
+        else if (heavyForced)
+            next = actionSequence.IndexOf(FindHeavyStep());
+
+        if (next < 0)
+            next = PickWeighted(true);
+        if (next < 0)
+            next = PickWeighted(false); // 能抽的都被連續上限擋掉：這次不管上限
+        if (next < 0)
+            next = 0;
+
+        heavyForced = false;
+        sameActionStreak = next == currentActionIndex ? sameActionStreak + 1 : 1;
+        currentActionIndex = next;
+    }
+
+    private int PickWeighted(bool respectLimit)
+    {
+        // 整張清單都沒填權重（Inspector 新增的格子是 0）時，當成每招一樣重
+        bool anyWeight = false;
+        foreach (EnemyActionStep step in actionSequence)
+            anyWeight |= step.weight > 0f;
+
+        float total = 0f;
+        for (int i = 0; i < actionSequence.Count; i++)
+            total += DrawWeight(i, anyWeight, respectLimit);
+
+        if (total <= 0f)
+            return -1;
+
+        float roll = Random.value * total;
+        int picked = -1;
+        for (int i = 0; i < actionSequence.Count; i++)
+        {
+            float weight = DrawWeight(i, anyWeight, respectLimit);
+            if (weight <= 0f)
+                continue;
+
+            picked = i;
+            roll -= weight;
+            if (roll < 0f)
+                break;
+        }
+
+        return picked;
+    }
+
+    // 這一招現在抽得到的權重；抽不到回傳 0
+    private float DrawWeight(int index, bool anyWeight, bool respectLimit)
+    {
+        EnemyActionStep step = actionSequence[index];
+
+        if (step.actionType == EnemyActionType.Heal && enemyActor != null && enemyActor.currentHp >= enemyActor.maxHp)
+            return 0f;
+        if (step.actionType == EnemyActionType.Charge && FindHeavyStep() == null)
+            return 0f;
+        if (respectLimit && index == currentActionIndex && sameActionStreak >= MaxInARow(step))
+            return 0f;
+
+        return anyWeight ? Mathf.Max(0f, step.weight) : 1f;
+    }
+
+    public static int MaxInARow(EnemyActionStep step)
+    {
+        if (step.maxInARow > 0)
+            return step.maxInARow;
+
+        return step.actionType == EnemyActionType.Attack ? 2 : 1;
+    }
+
+    private EnemyActionStep FindHeavyStep()
+    {
+        return actionSequence != null
+            ? actionSequence.Find(step => step != null && step.actionType == EnemyActionType.HeavyAttack)
+            : null;
     }
 
     /// <summary>上盾並放防禦特效（同一格）。這回合已經上過就不動，回傳 false。</summary>
@@ -383,6 +482,9 @@ public class EnemyCombatAI : MonoBehaviour
         bool hasFinishAnimation = !string.IsNullOrEmpty(actionStep.finishAnimationStateName);
         bool attackAnimationReturnedToIdle = true;
         int completedHits = 0;
+
+        if (actionStep.windupPause > 0f)
+            yield return new WaitForSeconds(actionStep.windupPause);
 
         for (int i = 0; i < hits; i++)
         {
@@ -495,6 +597,16 @@ public class EnemyCombatAI : MonoBehaviour
         int attackPowerIncrease = Mathf.Max(0, actionStep.attackPowerIncrease);
         enemyActor.AddAttackBuff(attackPowerIncrease);
         CombatUI.Instance?.AppendBattleLog($"{enemyActor.actorId} 強化攻擊力 +{attackPowerIncrease}（目前 {enemyActor.EffectiveAttackPower}）");
+
+        yield return PlayActionAnimation(actionStep);
+        yield return new WaitForSeconds(actionDelay);
+    }
+
+    // 蓄力：這回合不攻擊，下一招固定是重擊
+    private IEnumerator ExecuteCharge(EnemyActionStep actionStep)
+    {
+        GetComponent<CombatFeedbackPresenter>()?.Announce("蓄力", CombatPalette.Damage);
+        CombatUI.Instance?.AppendBattleLog($"{enemyActor.actorId} 正在蓄力");
 
         yield return PlayActionAnimation(actionStep);
         yield return new WaitForSeconds(actionDelay);

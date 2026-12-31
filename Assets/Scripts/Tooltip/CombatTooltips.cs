@@ -126,6 +126,11 @@ public static class CombatTooltips
                 content.Line("敵人回復 " + TooltipText.Heal(info.amount) + " 點生命");
                 break;
 
+            case EnemyActionType.Charge:
+                content.Line("這回合不攻擊");
+                content.Line("下回合一定使出重擊，傷害 " + TooltipText.Damage(info.amount));
+                break;
+
             case EnemyActionType.Empower:
                 content.Line("敵人的攻擊力永久 +" + TooltipText.Keyword(info.amount));
                 content.Line("目前累計強化 +" + TooltipText.Keyword(ai.enemyActor != null ? ai.enemyActor.AttackBuff : 0));
@@ -190,7 +195,7 @@ public static class CombatTooltips
 
         TooltipContent content = new TooltipContent("韌性");
         content.Line("還剩 " + TooltipText.Keyword(poise.CurrentPoise.ToString()) + " 格（共 " + poise.MaxPoise + " 格）");
-        content.Line("歸零時敵人暈眩 " + TooltipText.Keyword(poise.StunTurnsOnBreak) + " 回合：跳過行動（該回合原本的招式也算用掉）");
+        content.Line("歸零時敵人暈眩 " + TooltipText.Keyword(poise.StunTurnsOnBreak) + " 回合：跳過行動（原本要出的招式作廢）");
         content.Gap();
         content.Line("削減方式：");
         content.Line("・你每回合累計 " + TooltipText.Keyword(perPoise) + " 個攻擊點，削 1 點");
