@@ -33,12 +33,18 @@ public class SkillRewardPanelUI : MonoBehaviour
     [SerializeField] private Button _arrangeButton;
     [Tooltip("兩顆按鈕並排時，各自離中間多遠")]
     [SerializeField] private float _pairedButtonOffset = 185f;
+    [Tooltip("看地圖按鈕：只有事件裡學技能時出現")]
+    [SerializeField] private Button _mapButton;
+    [Tooltip("大標題（戰鬥勝利／學一個技能）")]
+    [SerializeField] private Text _titleText;
 
     private readonly List<SkillBarUI> bars = new List<SkillBarUI>();
     private readonly System.Random random = new System.Random();
     // 第一次出現過的技能，第二次不再出現
     private readonly HashSet<SkillDefinition> seen = new HashSet<SkillDefinition>();
     private Text noteText;
+    private string defaultTitle;
+    private System.Action viewMap;
     private bool chosen;
     private string chosenSkillId;
     private bool anyBenched;
@@ -53,6 +59,8 @@ public class SkillRewardPanelUI : MonoBehaviour
     {
         _continueButton.onClick.AddListener(Continue);
         _arrangeButton.onClick.AddListener(Arrange);
+        if (_mapButton != null)
+            _mapButton.onClick.AddListener(() => viewMap?.Invoke());
     }
 
     /// <param name="fixedRewards">
@@ -62,9 +70,11 @@ public class SkillRewardPanelUI : MonoBehaviour
     /// <param name="picks">可以選幾次（菁英 2 次）。第二次不出現第一次看過的技能，沒得出了就跳過。</param>
     /// <param name="note">寫在畫面上的其他獎勵（菁英的遺物），可以是 null</param>
     /// <param name="noteRelic">note 講的那個遺物，旁邊放它的圖示；沒有就是 null</param>
+    /// <param name="title">大標題；null 就用場景上原本的字（戰鬥勝利）</param>
+    /// <param name="viewMap">要有看地圖按鈕時，按下去做什麼</param>
     /// <returns>有沒有打開；沒有任何技能可以給時是 false</returns>
     public bool TryOpen(IReadOnlyList<SkillDefinition> fixedRewards, int picks = 1, string note = null,
-        RelicDefinition noteRelic = null)
+        RelicDefinition noteRelic = null, string title = null, System.Action viewMap = null)
     {
         PlayerSkillPool pool = PlayerSkillPool.Instance;
         if (pool == null)
@@ -88,6 +98,15 @@ public class SkillRewardPanelUI : MonoBehaviour
         roundCount = picks > 1 && SkillRewardGenerator.Candidates(CombatCatalog.Skills, pool, seen).Count > 0 ? 2 : 1;
 
         ShowNote(note, noteRelic);
+        this.viewMap = viewMap;
+        if (_mapButton != null)
+            _mapButton.gameObject.SetActive(viewMap != null);
+        if (_titleText != null)
+        {
+            defaultTitle ??= _titleText.text;
+            _titleText.text = title ?? defaultTitle;
+        }
+
         gameObject.SetActive(true);
         transform.SetAsLastSibling();
         TutorialUIControl.Instance?.NotifySkillRewardDisplayed();
