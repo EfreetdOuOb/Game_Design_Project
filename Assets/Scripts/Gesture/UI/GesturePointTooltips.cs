@@ -59,6 +59,10 @@ public class GesturePointTooltips : MonoBehaviour
         if (lightPoint != null && lightPoint.PointId == pointId)
             content.Gap().Line(CombatTooltips.LightPointLine(lightPoint.Ordinal));
 
+        if (lightPoint != null && BoardInterference.LightMoves
+            && (lightPoint.PointId == pointId || lightPoint.MovedPointId == pointId))
+            content.Gap().Line(CombatTooltips.LightMoveLine);
+
         System.Collections.Generic.List<string> bombLines = CombatTooltips.BombLines(pointId, player);
         if (bombLines.Count > 0)
             content.Gap().Lines(bombLines);

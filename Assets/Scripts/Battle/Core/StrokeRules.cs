@@ -28,7 +28,7 @@ public static class StrokeRules
     public static float PointBonus(GestureResult gesture, GesturePointSnapshot snap, int order, LightPoint light)
     {
         float bonus = snap.extraBonus;
-        if (light != null && snap.pointId == light.PointId && LightOrdinal(gesture, order, light) == order)
+        if (light != null && snap.pointId == light.PointIdAt(gesture, order) && LightOrdinal(gesture, order, light) == order)
             bonus += LightPoint.Bonus;
         return bonus;
     }
@@ -47,7 +47,7 @@ public static class StrokeRules
     {
         return gesture != null && gesture.breakOpen && !snap.skipped && !snap.closing
             && snap.finalFunction != PointFunction.Transform
-            && light != null && snap.pointId == light.PointId && LightOrdinal(gesture, order, light) == order;
+            && light != null && snap.pointId == light.PointIdAt(gesture, order) && LightOrdinal(gesture, order, light) == order;
     }
 
     public static void LightPoise(CombatActor target)

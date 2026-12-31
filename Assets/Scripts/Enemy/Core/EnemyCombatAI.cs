@@ -108,6 +108,11 @@ public class EnemyCombatAI : MonoBehaviour
     [Tooltip("每次行動後封點的機率")]
     [SerializeField, Range(0f, 1f)] private float sealChance = 0.5f;
 
+    [Header("干擾：移光")]
+    [Tooltip("是否會讓光點在連過中心後移到對面")]
+    [SerializeField] private bool canMoveLight;
+    [SerializeField, Range(0f, 1f)] private float lightMoveChance = 0.5f;
+
     private Animator animator;
     private EnemyHitAnimator animationController;
     private EffectVFX effectVFX;
@@ -286,6 +291,16 @@ public class EnemyCombatAI : MonoBehaviour
 
         yield return TryPlaceRandomBomb();
         TrySealPoint(); // 放在炸彈之後，才不會封到剛放炸彈的點
+        TryMoveLight();
+    }
+
+    private void TryMoveLight()
+    {
+        if (!canMoveLight || Random.value >= lightMoveChance)
+            return;
+
+        BoardInterference.MoveLight(enemyActor);
+        CombatUI.Instance?.AppendBattleLog($"{displayName}讓光點晃動起來");
     }
 
     // 從下回合連得到的點裡挑一個：不含中心和炸彈點

@@ -4,6 +4,7 @@ using UnityEngine;
 /// <summary>
 /// 光點：每個玩家回合選一個點和一個順位 N，這一筆第 N 個連到它，這個點的傷害和護盾 2 倍。
 /// 中心和被跳過的點都算一個順位。重抽不換光點。
+/// 水元素的移光：這一筆第一次連過中心後，光點換到對面的點，順位不變。
 /// 由 <see cref="GestureCombatActionHandler"/> 自動掛在玩家身上。
 /// </summary>
 public class LightPoint : MonoBehaviour
@@ -36,6 +37,40 @@ public class LightPoint : MonoBehaviour
             RollIfNeeded();
             return ordinal;
         }
+    }
+
+    /// <summary>移光的回合，連過中心後光點在哪個點；不移動（或對面連不到）是 -1</summary>
+    public int MovedPointId
+    {
+        get
+        {
+            if (!BoardInterference.LightMoves || PointId < 0)
+                return -1;
+
+            GesturePointRegistry registry = GesturePointRegistry.Instance;
+            int opposite = registry != null ? registry.OppositeOf(PointId) : -1;
+            if (opposite < 0 || BoardInterference.IsSealed(opposite))
+                return -1;
+
+            // 空的技能格連不到
+            if (registry.SlotOfPoint(opposite) >= 0 && (router == null || !router.TryGetSkillIdForPoint(opposite, out _)))
+                return -1;
+
+            return opposite;
+        }
+    }
+
+    /// <summary>這一筆第 order 個連到時，光點算在哪個點</summary>
+    public int PointIdAt(GestureResult gesture, int order)
+    {
+        if (gesture != null && gesture.hasTransform && order - 1 > gesture.transformPointIndex)
+        {
+            int moved = MovedPointId;
+            if (moved > 0)
+                return moved;
+        }
+
+        return PointId;
     }
 
     // Start 在所有 Awake 之後執行，此時 TurnManager.Instance 已就緒

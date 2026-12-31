@@ -93,10 +93,16 @@ public static class CombatTooltips
         if (sealedPoint > 0 && !BoardInterference.IsPending(sealedPoint) && BoardInterference.SealSource == ai.enemyActor)
             tags.Add(("封點", () => new TooltipContent("封點").Line(SealLine(ai))));
 
+        if (BoardInterference.LightMoves && !BoardInterference.IsPending(BoardInterference.Kind.LightMove)
+            && BoardInterference.LightSource == ai.enemyActor)
+            tags.Add(("移光", () => new TooltipContent("移光").Line(LightMoveLine)));
+
         BattleBombManager bombs = BattleBombManager.Instance;
         if (bombs != null && HasShownBomb(bombs))
             tags.Add(("炸彈", ForBombTag));
     }
+
+    public const string LightMoveLine = "連過中心後，光點會移到虛線的位置";
 
     private static string SealLine(EnemyCombatAI ai)
     {

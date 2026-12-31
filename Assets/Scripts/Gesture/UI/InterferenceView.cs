@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UI;
 
 /// <summary>
 /// 干擾發生時的演出：敵人頭上跳短句，同時一道光從敵人飛到法陣上的那個點，飛到才顯示效果。
@@ -74,12 +75,17 @@ public class InterferenceView : MonoBehaviour
         }
     }
 
-    // 被封的點：暗色蓋子、紅圈、打叉。光飛到才出現
     private void LateUpdate()
     {
         if (input == null)
             return;
 
+        UpdateSeal();
+    }
+
+    // 被封的點：暗色蓋子、紅圈、打叉。光飛到才出現
+    private void UpdateSeal()
+    {
         int pointId = BoardInterference.SealedPointId;
         if (pointId > 0 && BoardInterference.IsPending(pointId))
             pointId = -1;
@@ -115,6 +121,8 @@ public class InterferenceView : MonoBehaviour
         }
     }
 
+    private Vector2 BoardCenter(RectTransform point) => transform.InverseTransformPoint(point.TransformPoint(point.rect.center));
+
     private void Present()
     {
         if (!isActiveAndEnabled)
@@ -128,11 +136,33 @@ public class InterferenceView : MonoBehaviour
     private IEnumerator Fly(BoardInterference.Happening happening)
     {
         CombatActor source = happening.source;
+
+        if (happening.kind == BoardInterference.Kind.LightMove)
+        {
+            // 等一格：回合開始的訂閱者都跑完，這回合的光點和技能才抽得到
+            yield return null;
+            LightPoint light = input.Light;
+            happening.pointId = light != null ? light.MovedPointId : -1;
+            if (happening.pointId < 0)
+            {
+                BoardInterference.CancelLightMove(happening);
+                yield break;
+            }
+        }
+
         RectTransform point = input.pointRegistry != null ? input.pointRegistry.GetPointTransformById(happening.pointId) : null;
         Camera cam = Camera.main;
+        Vector2 to = Vector2.zero;
+        float radius = 60f;
+        bool found = point != null;
+        if (found)
+        {
+            to = BoardCenter(point);
+            radius = point.rect.width * 0.5f * point.localScale.x;
+        }
 
         // 放的敵人在那之後倒下了：效果照樣顯示，不演光
-        if (point == null || cam == null || !CombatTargetQuery.IsAlive(source))
+        if (!found || cam == null || !CombatTargetQuery.IsAlive(source))
         {
             BoardInterference.Reveal(happening);
             yield break;
@@ -141,7 +171,6 @@ public class InterferenceView : MonoBehaviour
         source.GetComponent<CombatFeedbackPresenter>()?.Announce(happening.shout, CombatPalette.Damage, 0.3f);
 
         Vector2 from = BoardPoint(cam.WorldToScreenPoint(source.transform.position + Vector3.up * SourceHeight));
-        Vector2 to = transform.InverseTransformPoint(point.TransformPoint(point.rect.center));
         // 稍微往上拱的弧線
         Vector2 control = (from + to) * 0.5f + Vector2.up * 160f;
 
@@ -176,7 +205,6 @@ public class InterferenceView : MonoBehaviour
         // 落點擴散一圈
         UiShape flash = dots[0];
         flash.rectTransform.localPosition = to;
-        float radius = point.rect.width * 0.5f * point.localScale.x;
         flash.Set(UiShape.Circle(radius, default),
             new UiShape.Band(Rim, 4f), new UiShape.Band(Core, 8f), new UiShape.Band(Clear));
         for (float time = 0f; time < FlashSeconds; time += Time.deltaTime)

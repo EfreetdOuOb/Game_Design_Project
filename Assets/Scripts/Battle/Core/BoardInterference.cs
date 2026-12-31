@@ -8,10 +8,14 @@ using UnityEngine;
 /// </summary>
 public static class BoardInterference
 {
+    public enum Kind { Bomb, Seal, LightMove }
+
     public sealed class Happening
     {
+        public Kind kind;
         public CombatActor source;
-        public int pointId;
+        /// <summary>效果出現在哪個點；移光要等光點抽好才知道</summary>
+        public int pointId = -1;
         /// <summary>敵人頭上跳的短句</summary>
         public string shout;
     }
@@ -19,12 +23,20 @@ public static class BoardInterference
     private static readonly List<Happening> pending = new List<Happening>();
     private static int sealedPointId = -1;
     private static CombatActor sealSource;
+    private static CombatActor lightSource;
 
     /// <summary>這回合被封住的點；沒有是 -1。封的敵人倒下就解除</summary>
     public static int SealedPointId => sealedPointId > 0 && CombatTargetQuery.IsAlive(sealSource) ? sealedPointId : -1;
     public static CombatActor SealSource => SealedPointId > 0 ? sealSource : null;
 
     public static bool IsSealed(int pointId) => pointId > 0 && pointId == SealedPointId;
+
+    /// <summary>
+    /// 這回合連過中心後光點會移到對面。不看敵人還在不在：一筆打到一半敵人倒下，
+    /// 光點不能跳回去，不然跟畫線時的預覽對不起來。
+    /// </summary>
+    public static bool LightMoves => !ReferenceEquals(lightSource, null);
+    public static CombatActor LightSource => lightSource;
 
     public static IReadOnlyList<Happening> Pending => pending;
 
@@ -43,7 +55,21 @@ public static class BoardInterference
     {
         sealedPointId = pointId;
         sealSource = source;
-        pending.Add(new Happening { source = source, pointId = pointId, shout = shout });
+        pending.Add(new Happening { kind = Kind.Seal, source = source, pointId = pointId, shout = shout });
+    }
+
+    /// <summary>下一個玩家回合的光點會移動</summary>
+    public static void MoveLight(CombatActor source)
+    {
+        lightSource = source;
+        pending.Add(new Happening { kind = Kind.LightMove, source = source, shout = "光點會移動！" });
+    }
+
+    /// <summary>對面的點連不到：這回合不移動，也不演</summary>
+    public static void CancelLightMove(Happening happening)
+    {
+        lightSource = null;
+        pending.Remove(happening);
     }
 
     /// <summary>玩家回合結束：只持續一回合的干擾解除（炸彈另外倒數）</summary>
@@ -51,6 +77,7 @@ public static class BoardInterference
     {
         sealedPointId = -1;
         sealSource = null;
+        lightSource = null;
     }
 
     /// <summary>這個點上的干擾還在飛，先不要顯示</summary>
@@ -58,7 +85,19 @@ public static class BoardInterference
     {
         for (int i = 0; i < pending.Count; i++)
         {
-            if (pending[i].pointId == pointId)
+            if (pending[i].pointId == pointId && (pending[i].kind == Kind.Bomb || pending[i].kind == Kind.Seal))
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>移光還在飛，先不要顯示</summary>
+    public static bool IsPending(Kind kind)
+    {
+        for (int i = 0; i < pending.Count; i++)
+        {
+            if (pending[i].kind == kind)
                 return true;
         }
 
@@ -68,7 +107,7 @@ public static class BoardInterference
     /// <summary>炸彈要在註冊之前先登記，圖示建立時才知道要先藏起來</summary>
     public static void QueueBomb(CombatActor source, int pointId)
     {
-        pending.Add(new Happening { source = source, pointId = pointId, shout = "放置炸彈" });
+        pending.Add(new Happening { kind = Kind.Bomb, source = source, pointId = pointId, shout = "放置炸彈" });
     }
 
     public static void Reveal(Happening happening)

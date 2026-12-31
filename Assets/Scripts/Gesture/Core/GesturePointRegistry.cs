@@ -174,6 +174,39 @@ public class GesturePointRegistry : MonoBehaviour
         return null;
     }
 
+    /// <summary>法陣上隔著中心的那一點（角落對角落、技能點對技能點）；中心回傳 -1</summary>
+    public int OppositeOf(int pointId)
+    {
+        RectTransform point = GetPointTransformById(pointId);
+        RectTransform middle = null;
+        foreach (PointRule rule in pointRules)
+        {
+            if (rule != null && rule.isMiddlePoint)
+                middle = rule.point;
+        }
+
+        if (point == null || middle == null || point == middle)
+            return -1;
+
+        Vector3 mirrored = middle.position * 2f - point.position;
+        int best = -1;
+        float bestDistance = float.MaxValue;
+        foreach (PointRule rule in pointRules)
+        {
+            if (rule == null || rule.point == null || rule.isMiddlePoint)
+                continue;
+
+            float distance = (rule.point.position - mirrored).sqrMagnitude;
+            if (distance < bestDistance)
+            {
+                bestDistance = distance;
+                best = rule.pointId;
+            }
+        }
+
+        return best;
+    }
+
     private bool TryGetRule(RectTransform point, out PointRule rule)
     {
         if (point == null)

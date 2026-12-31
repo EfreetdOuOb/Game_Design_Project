@@ -78,6 +78,8 @@ public class BoardStrokeView : MonoBehaviour
     private UiShape earlier;
     private UiShape later;
     private Text lightNote;
+    // 移光：對面那個點的虛線框
+    private RectTransform destinationFrame;
 
     public void Bind(ui_thread owner, GestureActionRouter actionRouter, LightPoint light)
     {
@@ -537,14 +539,31 @@ public class BoardStrokeView : MonoBehaviour
     private void UpdateLightPoint()
     {
         RectTransform point = null;
+        RectTransform destination = null;
+        int shownId = -1;
         if (lightPoint != null && input.pointRegistry != null
             && (TurnManager.Instance == null || TurnManager.Instance.CurrentPhase == TurnPhase.PlayerTurn))
-            point = input.pointRegistry.GetPointTransformById(lightPoint.PointId);
+        {
+            shownId = lightPoint.PointId;
+            int moved = BoardInterference.IsPending(BoardInterference.Kind.LightMove) ? -1 : lightPoint.MovedPointId;
+            if (moved > 0)
+            {
+                // 這一筆已經連過中心：光點搬過去；還沒有就在那裡畫虛線框
+                if (input.LastGesture != null && input.LastGesture.hasTransform)
+                    shownId = moved;
+                else
+                    destination = input.pointRegistry.GetPointTransformById(moved);
+            }
+
+            point = input.pointRegistry.GetPointTransformById(shownId);
+        }
+
+        UpdateDestination(destination);
 
         bool breaking = point != null && (StyleActions.Open & SkillArchetype.Break) != 0;
         bool choosing = breaking && input.CanUseCharge;
         int state = point != null
-            ? lightPoint.PointId * 1000 + lightPoint.Ordinal * 100 + (breaking ? 10 : 0) + (choosing ? 5 : 0) + input.LightShift + 1
+            ? shownId * 1000 + lightPoint.Ordinal * 100 + (breaking ? 10 : 0) + (choosing ? 5 : 0) + input.LightShift + 1
             : 0;
         if (state == drawnLight)
             return;
@@ -585,6 +604,44 @@ public class BoardStrokeView : MonoBehaviour
         later.rectTransform.anchoredPosition = badgeAt + Vector2.right * 88f;
         PaintChoice(earlier, input.LightShift < 0);
         PaintChoice(later, input.LightShift > 0);
+    }
+
+    private void UpdateDestination(RectTransform point)
+    {
+        if (point == null)
+        {
+            if (destinationFrame != null)
+                destinationFrame.gameObject.SetActive(false);
+            return;
+        }
+
+        if (destinationFrame == null)
+        {
+            destinationFrame = CreateLayer("LightDestination");
+            destinationFrame.SetSiblingIndex(lineLayer.GetSiblingIndex() + 1);
+        }
+
+        destinationFrame.gameObject.SetActive(true);
+        Vector2 center = Center(point);
+        // 圓心沒變就不用重畫
+        if (destinationFrame.childCount > 0 && (Vector2)destinationFrame.localPosition == center)
+            return;
+
+        destinationFrame.localPosition = center;
+        for (int i = destinationFrame.childCount - 1; i >= 0; i--)
+            Destroy(destinationFrame.GetChild(i).gameObject);
+
+        float radius = Radius(point) + 23f;
+        const int Count = 14;
+        for (int i = 0; i < Count; i++)
+        {
+            float a = i * Mathf.PI * 2f / Count;
+            float b = a + Mathf.PI * 2f / Count * 0.6f;
+            UiShape.Create("Dash", destinationFrame).Set(UiShape.Taper(
+                new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * radius,
+                new Vector2(Mathf.Cos(b), Mathf.Sin(b)) * radius, 9f, 9f),
+                new UiShape.Band(Brown, 2.5f), new UiShape.Band(Gold));
+        }
     }
 
     private void CreateLightPoint()

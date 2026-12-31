@@ -1289,6 +1289,8 @@ MonoBehaviour:
   canPlaceBomb: 0
   bombPlacementChance: 0
   bombInitialTurns: 2
+  canMoveLight: 1
+  lightMoveChance: 0.5
 --- !u!114 &2777900235729485284
 MonoBehaviour:
   m_ObjectHideFlags: 0
