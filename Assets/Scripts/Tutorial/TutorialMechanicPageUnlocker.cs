@@ -1,63 +1,76 @@
-using System.Collections.Generic;
+using System;
 using UnityEngine;
 
+/// <summary>
+/// 手冊「干擾」章節的解鎖：炸彈、封點、移光、牆，各自遇過才看得到內容，沒遇過顯示「???」。
+/// 紀錄存在 PlayerPrefs，重開遊戲、開新的一局都還在。
+/// </summary>
 public class TutorialMechanicPageUnlocker : MonoBehaviour
 {
-    private const string BombPageId = "bomb";
-    private static readonly HashSet<string> ResetBooksThisSession = new HashSet<string>();
+    [Serializable]
+    public class Entry
+    {
+        public BoardInterference.Kind kind;
+        [Tooltip("遇過之後顯示的內容")]
+        public GameObject known;
+        [Tooltip("還沒遇過時顯示的「???」")]
+        public GameObject unknown;
+    }
+
+    private const string KeyPrefix = "TutorialPageUnlocked.TutorialReplayPanel.";
 
     [Header("教學書")]
     [SerializeField] private TutorialReplayPanel _tutorialPanel;
-    [Tooltip("填入 TutorialReplayPanel 大頁設定的 pageId。")]
-    [SerializeField] private string[] _unlockablePageIds;
-    [SerializeField] private string _saveKey = "MainTutorialBook";
-    [SerializeField] private bool _resetRecordsOnStartupForTesting;
+    [SerializeField] private Entry[] _entries;
 
     private BattleBombManager _subscribedBombManager;
 
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetSessionTracking()
-    {
-        ResetBooksThisSession.Clear();
-    }
-
     private void OnEnable()
     {
+        BoardInterference.OnShown += Unlock;
         TrySubscribeToBombManager();
     }
 
     private void Start()
     {
-        ResetRecordsIfTestingEnabled();
-        ApplySavedUnlockStates();
+        Refresh();
         TrySubscribeToBombManager();
     }
 
     private void OnDisable()
     {
+        BoardInterference.OnShown -= Unlock;
+
         if (_subscribedBombManager != null)
             _subscribedBombManager.OnBombRegistered -= HandleBombRegistered;
 
         _subscribedBombManager = null;
     }
 
-    public bool UnlockPage(string pageId)
+    public void Unlock(BoardInterference.Kind kind)
     {
-        if (_tutorialPanel == null || string.IsNullOrWhiteSpace(pageId))
-            return false;
+        if (PlayerPrefs.GetInt(Key(kind), 0) == 1)
+            return;
 
-        string preferenceKey = GetPreferenceKey(pageId);
-        bool alreadyUnlocked = PlayerPrefs.GetInt(preferenceKey, 0) == 1;
-        if (!SetBigPageUnlocked(pageId, true, !alreadyUnlocked))
-            return false;
-
-        if (alreadyUnlocked)
-            return false;
-
-        PlayerPrefs.SetInt(preferenceKey, 1);
+        PlayerPrefs.SetInt(Key(kind), 1);
         PlayerPrefs.Save();
-        return true;
+        Refresh();
+        if (_tutorialPanel != null)
+            _tutorialPanel.MarkUnread();
     }
+
+    private void Refresh()
+    {
+        foreach (Entry entry in _entries)
+        {
+            bool unlocked = PlayerPrefs.GetInt(Key(entry.kind), 0) == 1;
+            entry.known.SetActive(unlocked);
+            entry.unknown.SetActive(!unlocked);
+        }
+    }
+
+    // 炸彈的鍵沿用舊版的 ".bomb"，之前解鎖過的不用重來
+    private static string Key(BoardInterference.Kind kind) => KeyPrefix + kind.ToString().ToLowerInvariant();
 
     private void TrySubscribeToBombManager()
     {
@@ -68,67 +81,5 @@ public class TutorialMechanicPageUnlocker : MonoBehaviour
         _subscribedBombManager.OnBombRegistered += HandleBombRegistered;
     }
 
-    private void HandleBombRegistered(int pointId, int remainingTurns)
-    {
-        UnlockPage(BombPageId);
-    }
-
-    private void ApplySavedUnlockStates()
-    {
-        if (_tutorialPanel == null || _unlockablePageIds == null)
-            return;
-
-        for (int i = 0; i < _unlockablePageIds.Length; i++)
-        {
-            string pageId = _unlockablePageIds[i];
-            if (string.IsNullOrWhiteSpace(pageId))
-                continue;
-
-            bool isUnlocked = PlayerPrefs.GetInt(GetPreferenceKey(pageId), 0) == 1;
-            SetBigPageUnlocked(pageId, isUnlocked);
-        }
-    }
-
-    private void ResetRecordsIfTestingEnabled()
-    {
-        if (!_resetRecordsOnStartupForTesting || !ResetBooksThisSession.Add(GetBookKey()))
-            return;
-
-        if (_unlockablePageIds != null)
-        {
-            for (int i = 0; i < _unlockablePageIds.Length; i++)
-            {
-                string pageId = _unlockablePageIds[i];
-                if (!string.IsNullOrWhiteSpace(pageId))
-                    PlayerPrefs.DeleteKey(GetPreferenceKey(pageId));
-            }
-        }
-
-        if (_tutorialPanel != null)
-            _tutorialPanel.ResetDiscoveredPagesForTesting();
-        else
-            PlayerPrefs.Save();
-    }
-
-    private bool SetBigPageUnlocked(string pageId, bool unlocked, bool showUnreadNotification = false)
-    {
-        if (_tutorialPanel == null)
-            return false;
-
-        bool updated = _tutorialPanel.SetBigPageUnlocked(pageId, unlocked, showUnreadNotification);
-        if (!updated)
-            Debug.LogWarning($"Tutorial page '{pageId}' is not configured in TutorialReplayPanel big pages.", this);
-
-        return updated;
-    }
-
-    private string GetPreferenceKey(string pageId)
-    {
-        return "TutorialPageUnlocked." + GetBookKey() + "." + pageId;
-    }
-
-    private string GetBookKey()
-    {
-        return string.IsNullOrWhiteSpace(_saveKey) ? name : _saveKey;
-    }
+    private void HandleBombRegistered(int pointId, int remainingTurns) => Unlock(BoardInterference.Kind.Bomb);
 }

@@ -259,6 +259,9 @@ public class TutorialReplayPanel : MonoBehaviour
         return true;
     }
 
+    /// <summary>手冊裡有新解鎖的內容：按鈕亮紅點</summary>
+    public void MarkUnread() => SetUnreadContent(true);
+
     public void ShowContents()
     {
         if (_contentsRoot == null)

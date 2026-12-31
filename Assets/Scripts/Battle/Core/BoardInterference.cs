@@ -49,11 +49,15 @@ public static class BoardInterference
     /// <summary>光飛到了，這個點的效果可以顯示了</summary>
     public static event Action<int> OnRevealed;
 
+    /// <summary>某一種干擾演給玩家看到了（手冊解鎖用）</summary>
+    public static event Action<Kind> OnShown;
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics()
     {
         Clear();
         OnRevealed = null;
+        OnShown = null;
     }
 
     /// <summary>封住一個點，持續到下一個玩家回合結束</summary>
@@ -128,8 +132,11 @@ public static class BoardInterference
 
     public static void Reveal(Happening happening)
     {
-        if (pending.Remove(happening))
-            OnRevealed?.Invoke(happening.pointId);
+        if (!pending.Remove(happening))
+            return;
+
+        OnRevealed?.Invoke(happening.pointId);
+        OnShown?.Invoke(happening.kind);
     }
 
     /// <summary>換場、重新開始、陣亡、勝利：全部清掉</summary>
