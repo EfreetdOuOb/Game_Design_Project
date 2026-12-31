@@ -23,6 +23,9 @@ public class EventEncounterPanelUI : MonoBehaviour
     [Tooltip("「離開」用的紙條（暗）")]
     [SerializeField] private Button _leavePrefab;
 
+    [Header("骰子")]
+    [SerializeField] private SoundCue _diceStopSound;
+
     private const float RowY = -309f;
     private const float RowCenterX = 100f;
     private const float ChoiceWidth = 600f;
@@ -34,6 +37,9 @@ public class EventEncounterPanelUI : MonoBehaviour
     private readonly List<GameObject> row = new List<GameObject>();
     private Text status;
     private Text photoLabel;
+    private EventDiceView dice;
+    // 骰子贏了但金幣還沒飛到
+    private int pendingGold;
 
     /// <param name="textGold">純文字事件給的金幣，寫在結尾；0 就不寫</param>
     public void Display(EventDefinition definition, int textGold)
@@ -43,6 +49,7 @@ public class EventEncounterPanelUI : MonoBehaviour
 
         Build();
         ClearRow();
+        dice.Clear();
         _eventText.gameObject.SetActive(true);
 
         _eventIcon.texture = definition.icon != null ? definition.icon.texture : null;
@@ -79,6 +86,10 @@ public class EventEncounterPanelUI : MonoBehaviour
 
     public void OnClickViewMap()
     {
+        // 擲到一半去看地圖：先結清，回來停在結果上
+        if (dice != null)
+            dice.Skip();
+
         _nodeContentManager?.OnClickViewMap();
     }
 
@@ -165,10 +176,38 @@ public class EventEncounterPanelUI : MonoBehaviour
                 _nodeContentManager.LearnSkillFromEvent();
                 break;
 
+            case EventRewardType.Dice:
+                RefreshStatus();
+                RollDice(choice);
+                break;
+
             case EventRewardType.PickCorner:
                 _nodeContentManager.PickCornerFromEvent();
                 break;
         }
+    }
+
+    // 三顆各自擲；輸贏和金幣在這裡就決定，動畫只是演給玩家看
+    private void RollDice(EventChoice choice)
+    {
+        int[] results = { Random.Range(1, 7), Random.Range(1, 7), Random.Range(1, 7) };
+        bool won = results[0] + results[1] + results[2] >= choice.diceWinTotal;
+        pendingGold = won ? choice.amount : 0;
+
+        _eventText.gameObject.SetActive(false);
+        RectTransform diceRect = (RectTransform)dice.transform;
+        Vector2 goldPosition = diceRect.InverseTransformPoint(status.transform.position);
+        goldPosition.x -= 60f;
+
+        dice.Roll(results, won, goldPosition, _diceStopSound, () =>
+        {
+            if (pendingGold > 0)
+                PlayerCurrency.Instance?.AddGold(pendingGold);
+
+            pendingGold = 0;
+            RefreshStatus();
+            ShowOutcome(won ? choice.resultText : choice.loseText);
+        });
     }
 
     private void ShowOutcome(string content)
@@ -200,6 +239,10 @@ public class EventEncounterPanelUI : MonoBehaviour
         RectTransform iconRect = _eventIcon.rectTransform;
         RectTransform labelRect = UiPaint.Node("PhotoLabel", iconRect.parent, iconRect.anchoredPosition, iconRect.sizeDelta);
         photoLabel = AddText(labelRect.gameObject, 88, TextAnchor.MiddleCenter);
+
+        RectTransform diceRect = UiPaint.Node("Dice", transform);
+        diceRect.gameObject.SetActive(false);
+        dice = diceRect.gameObject.AddComponent<EventDiceView>();
     }
 
     private static Text AddText(GameObject target, int size, TextAnchor alignment)
