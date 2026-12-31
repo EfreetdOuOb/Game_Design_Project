@@ -17,11 +17,11 @@ MonoBehaviour:
   mapNodeWidth: 150
   mapNodeHeight: 200
   padding: 200
-  enemyWeight: 0.5
+  enemyWeight: 0.4
   eliteWeight: 0.12
   shopWeight: 0.1
   treasureWeight: 0.15
-  restWeight: 0.1
+  restWeight: 0.2
   eventWeight: 0.1
   layerTreasureWeightSettings:
   - minLayer: 2
@@ -65,6 +65,10 @@ MonoBehaviour:
     useRuleOnly: 0
     requiredNodeTypes: 
     bannedNodeTypes: 03000000
+  - layerIndex: 8
+    useRuleOnly: 0
+    requiredNodeTypes: 05000000
+    bannedNodeTypes: 
   mapNodeSpriteSettings:
   - nodeType: 1
     icon: {fileID: -194449869, guid: 2a80e3ec196f79749b123b1df18e46da, type: 3}
