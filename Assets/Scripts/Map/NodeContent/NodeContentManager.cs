@@ -202,14 +202,18 @@ public class NodeContentManager : MonoBehaviour
     /// <summary>
     /// 菁英戰的保證獎勵：一個還沒擁有的隨機遺物，全部都有了就改給金幣。回傳給獎勵畫面顯示的文字。
     /// </summary>
-    public string GrantEliteRelicReward()
+    /// <param name="granted">這次拿到的遺物；改給金幣時是 null</param>
+    public string GrantEliteRelicReward(out RelicDefinition granted)
     {
+        granted = null;
         RelicDefinition relic = _database != null ? _database.GetRandomUnownedRelic() : null;
         if (relic != null)
         {
-            return RelicManager.Instance != null && RelicManager.Instance.TryAcquireRelic(relic)
-                ? $"獲得遺物「{relic.displayName}」"
-                : null;
+            if (RelicManager.Instance == null || !RelicManager.Instance.TryAcquireRelic(relic))
+                return null;
+
+            granted = relic;
+            return $"獲得遺物「{relic.displayName}」";
         }
 
         PlayerCurrency.Instance?.AddGold(_eliteRelicFallbackGold);

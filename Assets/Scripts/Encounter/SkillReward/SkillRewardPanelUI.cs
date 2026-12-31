@@ -61,8 +61,10 @@ public class SkillRewardPanelUI : MonoBehaviour
     /// </param>
     /// <param name="picks">可以選幾次（菁英 2 次）。第二次不出現第一次看過的技能，沒得出了就跳過。</param>
     /// <param name="note">寫在畫面上的其他獎勵（菁英的遺物），可以是 null</param>
+    /// <param name="noteRelic">note 講的那個遺物，旁邊放它的圖示；沒有就是 null</param>
     /// <returns>有沒有打開；沒有任何技能可以給時是 false</returns>
-    public bool TryOpen(IReadOnlyList<SkillDefinition> fixedRewards, int picks = 1, string note = null)
+    public bool TryOpen(IReadOnlyList<SkillDefinition> fixedRewards, int picks = 1, string note = null,
+        RelicDefinition noteRelic = null)
     {
         PlayerSkillPool pool = PlayerSkillPool.Instance;
         if (pool == null)
@@ -85,7 +87,7 @@ public class SkillRewardPanelUI : MonoBehaviour
         round = 1;
         roundCount = picks > 1 && SkillRewardGenerator.Candidates(CombatCatalog.Skills, pool, seen).Count > 0 ? 2 : 1;
 
-        ShowNote(note);
+        ShowNote(note, noteRelic);
         gameObject.SetActive(true);
         transform.SetAsLastSibling();
         TutorialUIControl.Instance?.NotifySkillRewardDisplayed();
@@ -116,7 +118,7 @@ public class SkillRewardPanelUI : MonoBehaviour
     private string RoundLabel => roundCount > 1 ? $"（{round}／{roundCount}）" : string.Empty;
 
     // 寫在副標題和技能長條之間；第一次用到時照副標題做一個
-    private void ShowNote(string note)
+    private void ShowNote(string note, RelicDefinition relic)
     {
         if (noteText == null)
         {
@@ -132,6 +134,7 @@ public class SkillRewardPanelUI : MonoBehaviour
 
         noteText.text = note;
         noteText.gameObject.SetActive(!string.IsNullOrEmpty(note));
+        RelicBarUI.ShowBesideText(noteText, relic);
     }
 
     public void Close()

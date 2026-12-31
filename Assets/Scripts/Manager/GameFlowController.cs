@@ -52,6 +52,7 @@ public class GameFlowController : MonoBehaviour
     private bool eliteCornerGiven;
     // 這場勝利要寫在獎勵畫面上的菁英獎勵；不是菁英戰就是 null
     private string eliteRewardNote;
+    private RelicDefinition eliteRelic;
     private string defaultVictoryMessage;
 
     private void Awake()
@@ -148,7 +149,8 @@ public class GameFlowController : MonoBehaviour
 
         // 菁英戰：金幣照常掉，另外保證一個還沒擁有的隨機遺物，技能可以選兩次
         bool elite = _nodeContentManager != null && _nodeContentManager.IsCurrentNodeElite;
-        eliteRewardNote = elite ? _nodeContentManager.GrantEliteRelicReward() : null;
+        eliteRelic = null;
+        eliteRewardNote = elite ? _nodeContentManager.GrantEliteRelicReward(out eliteRelic) : null;
 
         // 第一隻菁英先選角落再選技能：上場先變多，新技能就有機會直接上場
         if (!eliteCornerGiven && elite)
@@ -180,11 +182,13 @@ public class GameFlowController : MonoBehaviour
             && _skillRewardPanel.TryOpen(
                 encounter != null ? encounter.fixedSkillRewards : null,
                 _nodeContentManager != null && _nodeContentManager.IsCurrentNodeElite ? 2 : 1,
-                eliteRewardNote);
+                eliteRewardNote,
+                eliteRelic);
         if (_victoryMessageText != null)
         {
             defaultVictoryMessage ??= _victoryMessageText.text;
             _victoryMessageText.text = eliteRewardNote ?? defaultVictoryMessage;
+            RelicBarUI.ShowBesideText(_victoryMessageText, eliteRelic);
         }
 
         SetActiveRoots(map: false, battle: false, victory: !rewardShown, defeat: false);
