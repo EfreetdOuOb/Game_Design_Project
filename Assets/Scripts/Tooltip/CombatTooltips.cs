@@ -84,6 +84,39 @@ public static class CombatTooltips
         return lines;
     }
 
+    // ---- 干擾 ----
+
+    /// <summary>這回合敵人身旁要掛哪些小標籤（先用文字，不做圖示）</summary>
+    public static void CollectInterferenceTags(EnemyCombatAI ai, List<(string, System.Func<TooltipContent>)> tags)
+    {
+        BattleBombManager bombs = BattleBombManager.Instance;
+        if (bombs != null && HasShownBomb(bombs))
+            tags.Add(("炸彈", ForBombTag));
+    }
+
+    private static bool HasShownBomb(BattleBombManager bombs)
+    {
+        foreach (int pointId in bombs.ActiveBombPointIds)
+        {
+            if (!BoardInterference.IsPending(pointId))
+                return true;
+        }
+
+        return false;
+    }
+
+    private static TooltipContent ForBombTag()
+    {
+        BattleBombManager bombs = BattleBombManager.Instance;
+        if (bombs == null)
+            return null;
+
+        return new TooltipContent("炸彈")
+            .Line("法陣上有 " + TooltipText.Keyword(bombs.ActiveBombCount) + " 顆炸彈，倒數到 0 就引爆")
+            .Line("連過炸彈所在的點，倒數延 " + TooltipText.Keyword(bombs.DelayOnTouch) + " 回合（每顆只能延一次）")
+            .Line(TooltipText.Dim("打破敵人韌性時，未爆的炸彈會反打敵人"));
+    }
+
     // ---- 敵人 ----
 
     public static TooltipContent ForIntent(EnemyCombatAI ai, EnemyActionStep step)

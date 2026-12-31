@@ -73,9 +73,10 @@ public class CombatFeedbackPresenter : MonoBehaviour
     }
 
     /// <summary>在頭上跳一行字，給沒有對應數值事件的動作用</summary>
-    public void Announce(string text, Color color)
+    /// <param name="drop">比一般跳字低多少（角色高度的比例），避免跟同一刻的數字疊在一起</param>
+    public void Announce(string text, Color color, float drop = 0f)
     {
-        Popup(text, color, _smallSize);
+        Popup(text, color, _smallSize, drop);
     }
 
     // ---- 事件 ----
@@ -126,7 +127,7 @@ public class CombatFeedbackPresenter : MonoBehaviour
 
     // ---- 跳字 ----
 
-    private void Popup(string text, Color color, float sizeRatio)
+    private void Popup(string text, Color color, float sizeRatio, float drop = 0f)
     {
         EnsureBounds();
 
@@ -137,7 +138,7 @@ public class CombatFeedbackPresenter : MonoBehaviour
 
         Camera cam = Camera.main;
         Vector3 right = cam != null ? cam.transform.right : Vector3.right;
-        Vector3 position = transform.position + headLocalOffset + Vector3.up * (height * 0.1f) + right * side;
+        Vector3 position = transform.position + headLocalOffset + Vector3.up * (height * (0.1f - drop)) + right * side;
 
         WorldPopupText.Spawn(position, height * sizeRatio, text, color);
     }

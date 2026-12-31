@@ -227,7 +227,8 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
     private void Update()
     {
         // 時間到了還要等筆提起、滑鼠放開，壓著不放的那一下永遠不會變成線
-        if (isPreparing && Time.unscaledTime >= prepareEndTime && !IsPointerHeld())
+        // 干擾還沒出現完也不能畫
+        if (isPreparing && Time.unscaledTime >= prepareEndTime && !IsPointerHeld() && BoardInterference.Pending.Count == 0)
             EndPrepare();
     }
 
@@ -238,6 +239,7 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
         combat = FindAnyObjectByType<GestureCombatActionHandler>();
         router = FindAnyObjectByType<GestureActionRouter>();
         gameObject.AddComponent<BoardStrokeView>().Bind(this, router, combat != null ? combat.Light : null);
+        gameObject.AddComponent<InterferenceView>().Bind(this);
         if (combat == null)
             return;
 

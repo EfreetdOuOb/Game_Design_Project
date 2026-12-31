@@ -36,6 +36,13 @@ public class EnemyHudView : MonoBehaviour
     private const float HudLeft = -30f;       // 整組的左右邊
     private const float HudRight = 250f;
 
+    // 干擾小標籤：直排在意圖圓框左邊，不擋意圖數字和血條
+    private const float TagX = -58f;
+    private const float TagTop = 12f;
+    private const float TagWidth = 48f;
+    private const float TagHeight = 22f;
+    private const float TagSpacing = 26f;
+
     // 負面狀態：固定 6 格排得進血條寬度
     private const int DebuffCount = 6;
     private const float DebuffSize = 40f;
@@ -91,6 +98,16 @@ public class EnemyHudView : MonoBehaviour
     private bool expired;
 
     private int stateHash;
+
+    private class Tag
+    {
+        public GameObject root;
+        public Text text;
+        public System.Func<TooltipContent> content;
+    }
+
+    private readonly List<Tag> tags = new List<Tag>();
+    private readonly List<(string label, System.Func<TooltipContent> content)> wantedTags = new List<(string, System.Func<TooltipContent>)>();
 
     /// <summary>血條含護盾數字的範圍，目標箭頭要排在它上面</summary>
     public RectTransform Bounds { get; private set; }
@@ -268,6 +285,7 @@ public class EnemyHudView : MonoBehaviour
 
         UpdateShield();
         UpdateIntent();
+        UpdateTags();
         AvoidOverlap();
 
         int poiseNow = poise != null ? poise.CurrentPoise : 0;
@@ -366,6 +384,47 @@ public class EnemyHudView : MonoBehaviour
 
         // 沒有任何意圖圖示時整個收起來（圖示的開關由 EnemyHealthBarUI 控制）
         iconSlot.gameObject.SetActive(visible);
+    }
+
+    // 這回合有哪些干擾：只掛在場上的那一隻
+    private void UpdateTags()
+    {
+        wantedTags.Clear();
+        if (ai != null && ai.IsOnStage)
+            CombatTooltips.CollectInterferenceTags(ai, wantedTags);
+
+        for (int i = 0; i < wantedTags.Count; i++)
+        {
+            if (i == tags.Count)
+                tags.Add(CreateTag(i));
+
+            tags[i].root.SetActive(true);
+            tags[i].text.text = wantedTags[i].label;
+            tags[i].content = wantedTags[i].content;
+        }
+
+        for (int i = wantedTags.Count; i < tags.Count; i++)
+            tags[i].root.SetActive(false);
+    }
+
+    private Tag CreateTag(int index)
+    {
+        Vector2 position = new Vector2(TagX, TagTop - TagSpacing * index);
+        Tag tag = new Tag();
+
+        UiPaint paint = UiPaint.Create("Tag", root, p =>
+        {
+            p.Fill(ShadowInk, UiPaint.Hexagon(Vector2.zero, TagWidth, TagHeight, 6f, 3f), new Vector2(1.5f, -3f));
+            p.Fill(BronzeDeep, UiPaint.Hexagon(Vector2.zero, TagWidth, TagHeight, 6f, 3f));
+            p.Fill(Bronze, UiPaint.Hexagon(Vector2.zero, TagWidth - 2.4f, TagHeight - 2.2f, 5.4f, 2.6f));
+            p.Fill(PlateFill, UiPaint.Hexagon(Vector2.zero, TagWidth - 7f, TagHeight - 6.4f, 4.2f, 2f));
+        });
+        paint.rectTransform.anchoredPosition = position;
+        paint.rectTransform.sizeDelta = new Vector2(TagWidth, TagHeight);
+        tag.root = paint.gameObject;
+        tag.text = UiPaint.Label("Text", paint.rectTransform, Vector2.zero, 15f, Cream, PlateFill);
+        TooltipTrigger.Attach(tag.root, () => tag.content?.Invoke());
+        return tag;
     }
 
     // 等候中的敵人血條如果和場上的疊到，往下讓開（牠的身體就在下面，游標移過去不會跨到前面那隻）。

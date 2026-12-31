@@ -1232,6 +1232,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemyCombatAI
   enemyActor: {fileID: 7560661605381708992}
   playerActor: {fileID: 0}
+  displayName: "\u53F2\u840A\u59C6"
   actionDelay: 0.4
   stunBeatDuration: 1
   attackAnimationStateName: "\u653B\u64CA"

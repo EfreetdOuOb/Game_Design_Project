@@ -67,6 +67,8 @@ public class EnemyCombatAI : MonoBehaviour
 {
     public CombatActor enemyActor;
     public CombatActor playerActor;
+    [Tooltip("說明文字裡怎麼稱呼這隻怪")]
+    public string displayName = "敵人";
     public float actionDelay = 0.4f;
     [Tooltip("敵人因暈眩跳過行動時，停下來給玩家看暈眩特效的時間（秒）")]
     public float stunBeatDuration = 1.0f;
@@ -745,13 +747,13 @@ public class EnemyCombatAI : MonoBehaviour
     }
 
     int chosenPointId = availablePointIds[Random.Range(0, availablePointIds.Count)];
+    // 跳字和飛過去的光在下一個玩家回合、法陣放回來之後演
+    BoardInterference.QueueBomb(enemyActor, chosenPointId);
     bool success = BattleBombManager.Instance.RegisterBomb(chosenPointId, bombInitialTurns);
 
     if (success)
     {
         CombatUI.Instance?.AppendBattleLog($"{enemyActor.actorId} 在法陣點位 {chosenPointId} 放置了炸彈");
-        // 敵人行動時法陣是收起來的，所以在敵人頭上提示，法陣回來時玩家才知道炸彈哪來的
-        GetComponent<CombatFeedbackPresenter>()?.Announce("放置炸彈", CombatPalette.Damage);
         yield return new WaitForSeconds(actionDelay);
     }
 }

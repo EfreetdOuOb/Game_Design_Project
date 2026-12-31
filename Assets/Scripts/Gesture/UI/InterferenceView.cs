@@ -1,0 +1,155 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// 干擾發生時的演出：敵人頭上跳短句，同時一道光從敵人飛到法陣上的那個點，飛到才顯示效果。
+/// 由 <see cref="ui_thread"/> 自動掛在法陣上；演完之前不能畫線。
+/// </summary>
+public class InterferenceView : MonoBehaviour
+{
+    private const float FlySeconds = 0.45f;
+    private const float FlashSeconds = 0.15f;
+    private const int TrailDots = 5;
+    // 敵人身上光出發的高度（離腳底幾公尺）
+    private const float SourceHeight = 1.2f;
+
+    private static readonly Color32 Glow = new Color32(0xFF, 0x9F, 0x4A, 0x66);
+    private static readonly Color32 Core = new Color32(0xFF, 0xE3, 0xA3, 0xFF);
+    private static readonly Color32 Rim = new Color32(0xD9, 0x6A, 0x2A, 0xFF);
+    private static readonly Color32 Clear = new Color32(0, 0, 0, 0);
+
+    private ui_thread input;
+    private RectTransform layer;
+
+    public void Bind(ui_thread owner)
+    {
+        input = owner;
+
+        GameObject go = new GameObject("Interference", typeof(RectTransform));
+        go.layer = gameObject.layer;
+        layer = (RectTransform)go.transform;
+        layer.SetParent(transform, false);
+        layer.sizeDelta = Vector2.zero;
+        layer.localPosition = Vector3.zero;
+
+        if (TurnManager.Instance != null)
+            TurnManager.Instance.OnPlayerTurnStart += Present;
+
+        // 開戰時回合事件比法陣打開得早
+        Present();
+    }
+
+    private void OnDestroy()
+    {
+        if (TurnManager.Instance != null)
+            TurnManager.Instance.OnPlayerTurnStart -= Present;
+    }
+
+    // 演到一半被關掉的話直接顯示，才不會一直鎖住畫線
+    private void OnDisable()
+    {
+        StopAllCoroutines();
+        for (int i = BoardInterference.Pending.Count - 1; i >= 0; i--)
+            BoardInterference.Reveal(BoardInterference.Pending[i]);
+
+        if (layer != null)
+        {
+            for (int i = layer.childCount - 1; i >= 0; i--)
+            {
+                if (layer.GetChild(i).name == "Light")
+                    Destroy(layer.GetChild(i).gameObject);
+            }
+        }
+    }
+
+    private void Present()
+    {
+        if (!isActiveAndEnabled)
+            return;
+
+        List<BoardInterference.Happening> list = new List<BoardInterference.Happening>(BoardInterference.Pending);
+        foreach (BoardInterference.Happening happening in list)
+            StartCoroutine(Fly(happening));
+    }
+
+    private IEnumerator Fly(BoardInterference.Happening happening)
+    {
+        CombatActor source = happening.source;
+        RectTransform point = input.pointRegistry != null ? input.pointRegistry.GetPointTransformById(happening.pointId) : null;
+        Camera cam = Camera.main;
+
+        // 放的敵人在那之後倒下了：效果照樣顯示，不演光
+        if (point == null || cam == null || !CombatTargetQuery.IsAlive(source))
+        {
+            BoardInterference.Reveal(happening);
+            yield break;
+        }
+
+        source.GetComponent<CombatFeedbackPresenter>()?.Announce(happening.shout, CombatPalette.Damage, 0.3f);
+
+        Vector2 from = BoardPoint(cam.WorldToScreenPoint(source.transform.position + Vector3.up * SourceHeight));
+        Vector2 to = transform.InverseTransformPoint(point.TransformPoint(point.rect.center));
+        // 稍微往上拱的弧線
+        Vector2 control = (from + to) * 0.5f + Vector2.up * 160f;
+
+        UiShape[] dots = new UiShape[TrailDots];
+        for (int i = TrailDots - 1; i >= 0; i--)
+        {
+            dots[i] = UiShape.Create("Light", layer);
+            float scale = 1f - i * 0.16f;
+            dots[i].Set(UiShape.Circle(30f * scale, default, 32),
+                new UiShape.Band(Glow, 11f * scale), new UiShape.Band(Rim, 5f * scale), new UiShape.Band(Core));
+        }
+
+        for (float time = 0f; time < FlySeconds; time += Time.deltaTime)
+        {
+            float k = time / FlySeconds;
+            for (int i = 0; i < TrailDots; i++)
+            {
+                float t = Mathf.Clamp01(k - i * 0.06f);
+                t = t * t * (3f - 2f * t);
+                dots[i].rectTransform.localPosition = Bezier(from, control, to, t);
+                dots[i].color = new Color(1f, 1f, 1f, 1f - i * 0.18f);
+            }
+
+            yield return null;
+        }
+
+        for (int i = 1; i < TrailDots; i++)
+            Destroy(dots[i].gameObject);
+
+        BoardInterference.Reveal(happening);
+
+        // 落點擴散一圈
+        UiShape flash = dots[0];
+        flash.rectTransform.localPosition = to;
+        float radius = point.rect.width * 0.5f * point.localScale.x;
+        flash.Set(UiShape.Circle(radius, default),
+            new UiShape.Band(Rim, 4f), new UiShape.Band(Core, 8f), new UiShape.Band(Clear));
+        for (float time = 0f; time < FlashSeconds; time += Time.deltaTime)
+        {
+            float k = time / FlashSeconds;
+            flash.rectTransform.localScale = Vector3.one * (1f + k * 0.5f);
+            flash.color = new Color(1f, 1f, 1f, 1f - k);
+            yield return null;
+        }
+
+        Destroy(flash.gameObject);
+    }
+
+    private Vector2 BoardPoint(Vector3 screen)
+    {
+        Canvas canvas = GetComponentInParent<Canvas>();
+        Camera uiCamera = canvas != null && canvas.rootCanvas.renderMode != RenderMode.ScreenSpaceOverlay
+            ? canvas.rootCanvas.worldCamera
+            : null;
+        RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)transform, screen, uiCamera, out Vector2 local);
+        return local;
+    }
+
+    private static Vector2 Bezier(Vector2 a, Vector2 b, Vector2 c, float t)
+    {
+        return Vector2.Lerp(Vector2.Lerp(a, b, t), Vector2.Lerp(b, c, t), t);
+    }
+}

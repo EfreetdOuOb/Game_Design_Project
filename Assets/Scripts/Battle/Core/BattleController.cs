@@ -62,6 +62,7 @@ public class BattleController : MonoBehaviour
         }
 
         BattleBombManager.Instance?.ClearAllBombs();
+        BoardInterference.Clear();
         BattleFormation.Instance?.Deploy(_enemies);
         BattleStageDirector.Instance?.ResetStage();
 
@@ -103,6 +104,7 @@ public class BattleController : MonoBehaviour
         StopAllCoroutines();
 
         BattleBombManager.Instance?.ClearAllBombs();
+        BoardInterference.Clear();
         BattleStageDirector.Instance?.ResetStage();
 
         if (_turnManager != null)
@@ -190,6 +192,7 @@ public class BattleController : MonoBehaviour
         _isRunningEnemyTurn = false;
 
         BattleBombManager.Instance?.ClearAllBombs();
+        BoardInterference.Clear();
         BattleStageDirector.Instance?.ResetStage();
 
         _turnManager.IsBattleLocked = true;

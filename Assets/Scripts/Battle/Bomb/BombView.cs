@@ -103,6 +103,8 @@ public class BombView : MonoBehaviour
         manager.OnAllBombsCleared += HandleAllBombsCleared;
         subscribedManager = manager;
 
+        BoardInterference.OnRevealed += HandleRevealed;
+
         SyncExistingBombs(manager);
     }
 
@@ -116,6 +118,7 @@ public class BombView : MonoBehaviour
         subscribedManager.OnBombDetonatedByTimer -= HandleBombRemoved;
         subscribedManager.OnBombsConsumedForDamage -= HandleAllBombsConsumed;
         subscribedManager.OnAllBombsCleared -= HandleAllBombsCleared;
+        BoardInterference.OnRevealed -= HandleRevealed;
         subscribedManager = null;
     }
 
@@ -131,6 +134,21 @@ public class BombView : MonoBehaviour
     private void HandleBombRegistered(int pointId, int remainingTurns)
     {
         ShowOrUpdateIndicator(pointId, remainingTurns);
+    }
+
+    // 敵人放的炸彈：光飛到才出現
+    private void HandleRevealed(int pointId)
+    {
+        if (!indicators.TryGetValue(pointId, out IndicatorInstance instance) || instance.root == null
+            || instance.root.gameObject.activeSelf || subscribedManager == null
+            || !subscribedManager.TryGetRemainingTurns(pointId, out int remainingTurns))
+            return;
+
+        instance.pulseTween?.Kill();
+        instance.root.DOKill();
+        instance.root.gameObject.SetActive(true);
+        instance.root.localScale = Vector3.zero;
+        PlayEntranceThenPulse(instance, remainingTurns <= dangerTurnThreshold);
     }
 
     private void HandleBombTurnsChanged(int pointId, int remainingTurns)
@@ -180,6 +198,9 @@ public class BombView : MonoBehaviour
 
         if (instance.icon != null)
             instance.icon.color = isDanger ? dangerColor : normalColor;
+
+        if (isNew && BoardInterference.IsPending(pointId))
+            instance.root.gameObject.SetActive(false);
 
         if (isNew)
             PlayEntranceThenPulse(instance, isDanger);
