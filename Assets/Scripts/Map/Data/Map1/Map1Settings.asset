@@ -17,9 +17,9 @@ MonoBehaviour:
   mapNodeWidth: 150
   mapNodeHeight: 200
   padding: 200
-  enemyWeight: 0.35
-  eliteWeight: 0.1
-  shopWeight: 0.2
+  enemyWeight: 0.5
+  eliteWeight: 0.12
+  shopWeight: 0.1
   treasureWeight: 0.15
   restWeight: 0.1
   eventWeight: 0.1
@@ -41,10 +41,6 @@ MonoBehaviour:
     nodeTypes: 0100000001000000
   - layerIndex: 1
     nodeTypes: 040000000100000002000000
-  - layerIndex: 1
-    nodeTypes: 0300000003000000
-  - layerIndex: 1
-    nodeTypes: 0200000001000000
   layerFixedEncounterSettings: []
   layerNodeRuleSettings:
   - layerIndex: 6

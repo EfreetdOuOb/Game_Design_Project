@@ -163,7 +163,7 @@ public class MapGenerator
         if (ruleSetting != null && ruleSetting.useRuleOnly)
             return pool[Random.Range(0, pool.Count)];
 
-        // 不能出菁英的層，菁英那份權重算回普通戰鬥（普通戰鬥 0.35 ＋ 菁英 0.1 ＝ 原本的 0.45）
+        // 不能出菁英的層，菁英那份權重算回普通戰鬥
         float eliteWeight = allowElite ? _settings.eliteWeight : 0f;
         float enemyWeight = allowElite ? _settings.enemyWeight : _settings.enemyWeight + _settings.eliteWeight;
 
