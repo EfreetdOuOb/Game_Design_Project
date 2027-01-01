@@ -9804,7 +9804,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BombView
   pointRegistry: {fileID: 93172331}
   bombIconSprite: {fileID: 2017780211, guid: 0e0bd66884a412741884a21a3fb8a021, type: 3}
-  iconSize: {x: 48, y: 48}
+  iconSize: {x: 60, y: 60}
   cornerOffset: {x: 8, y: 8}
   normalColor: {r: 1, g: 1, b: 1, a: 1}
   dangerColor: {r: 1, g: 0.36320752, b: 0.36320752, a: 1}
