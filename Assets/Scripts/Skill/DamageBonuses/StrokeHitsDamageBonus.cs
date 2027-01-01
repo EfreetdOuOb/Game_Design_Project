@@ -20,7 +20,7 @@ public class StrokeHitsDamageBonus : DamageBonusDefinition
         return PerHit(context.skillUpgraded) * Mathf.Min(maxHits, context.stroke.HitsLanded);
     }
 
-    public override string DefaultText => "這一筆在它之前每打中 1 下，傷害增加 {每下傷害}（最多 {最多下數} 下）。";
+    public override string DefaultText => "這一筆在它之前每打中敵人 1 下，傷害增加 {每下傷害}（最多 {最多下數} 下）。";
 
     public override void CollectTextValues(SkillTextValues values)
     {

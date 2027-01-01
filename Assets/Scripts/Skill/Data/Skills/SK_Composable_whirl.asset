@@ -15,7 +15,7 @@ MonoBehaviour:
   skillId: "\u8FF4\u8EAB"
   displayName: "\u8FF4\u8EAB"
   icon: {fileID: 0}
-  description: "\u9019\u4E00\u7B46\u524D\u9762\u6BCF\u6253\u4E2D 1 \u4E0B\uFF0C\u7372\u5F97
+  description: "\u9019\u4E00\u7B46\u524D\u9762\u6BCF\u6253\u4E2D\u6575\u4EBA 1 \u4E0B\uFF0C\u7372\u5F97
     {\u6BCF\u55AE\u4F4D\u8B77\u76FE} \u9EDE\u8B77\u76FE\uFF08\u6700\u591A {\u8B77\u76FE\u4E0A\u9650}\uFF09\u3002"
   upgradedDescription: 
   animationStateName: debuff
