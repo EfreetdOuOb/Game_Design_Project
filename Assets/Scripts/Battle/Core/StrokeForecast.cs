@@ -28,7 +28,7 @@ public sealed class StrokeForecast
     {
         public CombatActor actor;
         public EnemyPoise poise;
-        /// <summary>打破韌性時，場上的炸彈會不會反打在這隻身上</summary>
+        /// <summary>暈眩時，場上的炸彈會不會反打在這隻身上</summary>
         public bool bombBridge;
     }
 
@@ -257,13 +257,13 @@ public sealed class StrokeForecast
         if (enemy)
         {
             shadow.poise = go.AddComponent<EnemyPoise>();
-            shadow.poise.OnPoiseBroken += () => ConsumeBombs(shadow);
+            shadow.poise.OnStunApplied += _ => ConsumeBombs(shadow);
         }
 
         return shadow;
     }
 
-    // 對應 BombPoiseBridge：打破韌性時，未爆的炸彈反打敵人，不消耗真的炸彈
+    // 對應 BombPoiseBridge：暈眩時，未爆的炸彈反打敵人，不消耗真的炸彈
     private void ConsumeBombs(Shadow shadow)
     {
         if (!shadow.bombBridge || bombsLeft <= 0 || BattleBombManager.Instance == null)

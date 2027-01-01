@@ -223,7 +223,7 @@ public class BattleBombManager : MonoBehaviour
         OnBombDetonatedByTimer?.Invoke(bomb.pointId);
     }
 
-    /// <summary>打破韌性時 bombCount 顆炸彈反打 target 的傷害（實際結算和預覽共用）</summary>
+    /// <summary>敵人暈眩時 bombCount 顆炸彈反打 target 的傷害（實際結算和預覽共用）</summary>
     public DamageRequest PoiseBreakDamage(int bombCount, CombatActor target)
     {
         return new DamageRequest(null, target, bombCount * damagePerBombOnPoiseBreak);

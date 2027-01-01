@@ -14,16 +14,17 @@ public class BombPoiseBridge : MonoBehaviour
     private void OnEnable()
     {
         if (enemyPoise != null)
-            enemyPoise.OnPoiseBroken += HandlePoiseBroken;
+            enemyPoise.OnStunApplied += HandleStunned;
     }
 
     private void OnDisable()
     {
         if (enemyPoise != null)
-            enemyPoise.OnPoiseBroken -= HandlePoiseBroken;
+            enemyPoise.OnStunApplied -= HandleStunned;
     }
 
-    private void HandlePoiseBroken()
+    // 任何暈眩（韌性歸零、麻痺滿層）都返還炸彈；預覽（StrokeForecast）聽同一個事件
+    private void HandleStunned(StunCause cause)
     {
         BattleBombManager.Instance?.ConsumeAllBombsForDamage(enemyActor);
     }
