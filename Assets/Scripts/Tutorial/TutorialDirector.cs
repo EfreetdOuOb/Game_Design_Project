@@ -261,7 +261,7 @@ public class TutorialDirector : MonoBehaviour
 
         yield return WaitForTurn();
         yield return ClickStep(new[] { Target.Box(EnemyHud().HpRect) },
-            $"反過來連只能造成 {Key("8 點傷害")}，\n順序很重要。", Side.Below);
+            $"反過來連只能造成 {Key("10 點傷害")}，\n順序很重要。", Side.Below);
 
         StyleBadgesUI badges = FindAnyObjectByType<StyleBadgesUI>(FindObjectsInactive.Include);
         yield return ClickStep(new[] { Target.Box(badges.BadgeRect(SkillArchetype.Combo)) },
