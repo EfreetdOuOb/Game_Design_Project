@@ -101,10 +101,16 @@ public static class CombatTooltips
             return lines;
 
         lines.Add("<color=#FF9F4A><b>這個點上有炸彈</b></color>");
-        lines.Add(TooltipText.Keyword(remaining) + " 回合後引爆，對你造成 " + TooltipText.Damage(bombs.PreviewSingleBombDamage(player)) + " 點傷害");
-        lines.Add(bombs.HasBeenDelayed(pointId)
-            ? "已經延過，不能再延"
-            : "連過這個點，倒數延 " + TooltipText.Keyword(bombs.DelayOnTouch) + " 回合\n（每顆只能延一次）");
+        lines.Add("再 " + TooltipText.Keyword(remaining) + " 回合爆炸，對你造成 " + TooltipText.Damage(bombs.PreviewSingleBombDamage(player)) + " 點傷害，護盾可以擋");
+        if (bombs.HasBeenDelayed(pointId))
+        {
+            lines.Add("已經延後過，不能再延");
+        }
+        else
+        {
+            lines.Add("連到這個點，延後 " + TooltipText.Keyword(bombs.DelayOnTouch) + " 回合爆炸（每顆只有第一次有效）");
+            lines.Add("敵人暈眩時，炸彈會全部打回牠身上");
+        }
         return lines;
     }
 
@@ -176,9 +182,9 @@ public static class CombatTooltips
             return null;
 
         return new TooltipContent("炸彈")
-            .Line("法陣上有 " + TooltipText.Keyword(bombs.ActiveBombCount) + " 顆炸彈，倒數到 0 就引爆")
-            .Line("連過炸彈所在的點，倒數延 " + TooltipText.Keyword(bombs.DelayOnTouch) + " 回合（每顆只能延一次）")
-            .Line(TooltipText.Dim("打破敵人韌性時，未爆的炸彈會反打敵人"));
+            .Line("法陣上有 " + TooltipText.Keyword(bombs.ActiveBombCount) + " 顆炸彈，倒數到 0 就爆炸")
+            .Line("連到它，延後 " + TooltipText.Keyword(bombs.DelayOnTouch) + " 回合爆炸（每顆只有第一次有效）")
+            .Line(TooltipText.Dim("敵人暈眩時，炸彈全部打回牠身上"));
     }
 
     // ---- 敵人 ----
