@@ -22,6 +22,9 @@ public class TutorialDirector : MonoBehaviour
     private const string DoubleHit = "雙擊";
     private const string Overflow = "餘勁";
     private const string Finisher = "收招";
+    // 石碑送的技能；中途跳過教學也拿得到
+    private const string Block = "格擋";
+    private const int TutorialCorner = 1;
     private const string SkipButtonPath = "Ui/SkipTutorialButton";
 
     // 點位：1 左上、2 右上、3 左下、4 右下、5 左、6 右、7 下、8 上、9 中心
@@ -36,7 +39,6 @@ public class TutorialDirector : MonoBehaviour
     private static readonly int[] RouteOrder = { 5, 8, 6 };
     private static readonly int[] RouteCross = { 5, 7, 3, 6 };
 
-    // 戰鬥三：以玩家選了左上角為準，選別的角落整組跟著轉
     private const float SkipRewardHeight = 140f;
 
     private static readonly int[] RouteLight = { 4, 7 };
@@ -60,7 +62,6 @@ public class TutorialDirector : MonoBehaviour
     private bool released;
     private bool clicked;
     private bool restChosen;
-    private int quarterTurns;
 
     /// <summary>固定路線；地圖產生時讀它</summary>
     public TutorialRoute Route { get; private set; }
@@ -152,7 +153,7 @@ public class TutorialDirector : MonoBehaviour
     private IEnumerator FirstMapStep()
     {
         yield return WaitForMap();
-        spotlight.Show(new[] { Target.Circle(map.NodeRect(0, Route.NodeAt(0)), 22f) }, $"點{Key("亮起來")}的地方出發。", Side.Right);
+        spotlight.Show(new[] { Target.Circle(map.NodeRect(0, Route.NodeAt(0)), 22f) }, $"點擊{Key("亮起來")}的地方出發。", Side.Right);
         while (map.CurrentLayer < 0)
             yield return null;
 
@@ -164,7 +165,7 @@ public class TutorialDirector : MonoBehaviour
         yield return WaitForMap();
         map.OpenMap();   // 捲到現在的位置
         yield return ClickStep(map.SelectableNodeRects().Select(rect => Target.Circle(rect, 22f)),
-            $"教學結束，接下來的路{Key("自己選")}。", Side.Left);
+            $"教學結束，接下來請{Key("自行選路")}。", Side.Left);
     }
 
     private IEnumerator WaitForMap()
@@ -196,6 +197,7 @@ public class TutorialDirector : MonoBehaviour
     private void FreePlay()
     {
         router.SetFixedLayout(null);
+        GesturePointRegistry.Instance.PinSkillCorner(0);
         lightPoint.Suppressed = false;
         enemy.HpFloor = 0;
         spotlight.Hide();
@@ -216,21 +218,21 @@ public class TutorialDirector : MonoBehaviour
         ForcedReward = Skill(Finisher);
         yield return EnterBattle(0, () => LayoutOne);
 
-        yield return DrawStep(RouteFirst, $"按住「{Key("攻擊")}」，沿著線拖過去，\n放開就出招。");
+        yield return DrawStep(RouteFirst, $"按住亮起的點，沿虛線拖曳，\n{Key("放開")}即可出招。");
 
         yield return WaitForTurn();
         yield return ClickStep(new[] { Target.Box(EnemyHud().IntentRect) },
-            $"敵人這回合要攻擊你，\n會造成 {Key("8 點傷害")}。", Side.Below);
-        yield return DrawStep(RouteCenter, $"連過{Key("中心")}後，\n後面的攻擊點會變成{Key("防禦")}。");
+            $"這是敵人的{Key("意圖")}：\n這回合要造成{Key("8 點傷害")}。", Side.Below);
+        yield return DrawStep(RouteCenter, $"連過{Key("中心")}之後，\n攻擊點會變成{Key("防禦點")}。");
 
-        yield return DrawStep(RouteAll, $"把{Key("每個點")}都連到，\n就得到 {Key("1 格充能")}。");
+        yield return DrawStep(RouteAll, $"一筆連到{Key("所有的點")}，\n獲得{Key("1 格充能")}。");
 
         yield return WaitForTurn();
         ChargeBarUI charge = FindAnyObjectByType<ChargeBarUI>(FindObjectsInactive.Include);
         yield return ClickStep(new[] { Target.Box(charge.MeterRect), Target.Box(charge.RerollRect) },
-            $"1 格充能可以{Key("重抽技能")}。\n每場戰鬥從 0 開始。", Side.Above);
+            $"充能最多 3 格。{Key("畫線前")}\n可以花 1 格重抽技能。", Side.Above);
 
-        yield return ClickStep(AllPoints(), $"換你了，{Key("自己畫畫看")}。", Side.Right);
+        yield return ClickStep(AllPoints(), $"請自行{Key("擊敗敵人")}。", Side.Right);
         FreePlay();
         lightPoint.Suppressed = true;
 
@@ -245,7 +247,7 @@ public class TutorialDirector : MonoBehaviour
             yield return null;
 
         spotlight.Show(new[] { Target.Box(panel.MustPickBar, 6f) },
-            $"選「{Key(Finisher)}」：\n前面打中越多下，它越痛。", Side.Right);
+            $"請選擇{Key(Finisher)}：先前打中的\n下數越多，傷害越高。", Side.Right);
         while (!panel.HasChosen)
             yield return null;
 
@@ -257,19 +259,19 @@ public class TutorialDirector : MonoBehaviour
     {
         yield return EnterBattle(1, () => LayoutTwo);
 
-        yield return DrawStep(RouteOrder, $"先{Key(Sharpen)}，後面每一下都更痛；\n{Key(Finisher)}放最後。");
+        yield return DrawStep(RouteOrder, $"效果照{Key("連的順序")}發生。\n先連{Sharpen}，最後連{Finisher}。");
 
         yield return WaitForTurn();
         yield return ClickStep(new[] { Target.Box(EnemyHud().HpRect) },
-            $"反過來連只能造成 {Key("10 點傷害")}，\n順序很重要。", Side.Below);
+            $"一樣的點，如果倒過來連，\n只有{Key("10 點傷害")}。", Side.Below);
 
         StyleBadgesUI badges = FindAnyObjectByType<StyleBadgesUI>(FindObjectsInactive.Include);
         yield return ClickStep(new[] { Target.Box(badges.BadgeRect(SkillArchetype.Combo)) },
-            $"上場 4 個連擊技能，\n線就可以{Key("交叉 1 次")}。", Side.Above);
-        yield return DrawStep(RouteCross, $"{Key("交叉")}的地方會多打 1 下。");
+            $"上場 4 個連擊技能，\n線即可{Key("交叉 1 次")}。", Side.Above);
+        yield return DrawStep(RouteCross, $"讓線{Key("交叉")}一次，\n完成該段時多打 1 下。");
 
         yield return WaitForTurn();
-        yield return ClickStep(AllPoints(), $"連擊就是這樣玩，{Key("換你了")}。", Side.Right);
+        yield return ClickStep(AllPoints(), $"請自行{Key("擊敗敵人")}。", Side.Right);
         FreePlay();
         lightPoint.Suppressed = true;
 
@@ -283,46 +285,41 @@ public class TutorialDirector : MonoBehaviour
 
         yield return WaitForTurn();
         lightPoint.Suppressed = false;
-        lightPoint.Force(Rotate(7), 2);
+        lightPoint.Force(7, 2);
         yield return null;
-        yield return DrawStep(Rotate(RouteLight), $"這裡寫「第 2」，第 2 個連到它，\n{Key("效果 2 倍")}。", LightTag);
+        yield return DrawStep(RouteLight, $"「{Key("2")}」表示{Key("第 2 個")}連到此點時，\n效果提升為{Key("2 倍")}。", LightTag);
 
         // 接下來兩回合沒有光點，傷害才跟教的一樣。傷害在出手後才結算，回到自己的回合才能關
         yield return WaitForTurn();
         lightPoint.Suppressed = true;
-        string poiseText = $"一筆連 3 個攻擊點，\n敵人的{Key("韌性少 1 格")}。";
+        string poiseText = $"一筆連到 3 個攻擊點，\n敵人的{Key("韌性 -1")}。";
         yield return ClickStep(new[] { Target.Box(EnemyHud().PoiseRect) }, poiseText, Side.Below);
-        yield return DrawStep(Rotate(RoutePoise), poiseText);
+        yield return DrawStep(RoutePoise, poiseText);
 
-        yield return DrawStep(Rotate(RouteBlock), $"{Key("完全擋下")}敵人的攻擊，\n韌性也會少 1 格。");
+        yield return DrawStep(RouteBlock, $"{Key("完全擋下")}敵人 1 下攻擊，\n韌性也會 -1。");
 
         yield return WaitForTurn();
         EnemyHudView hud = EnemyHud();
         yield return ClickStep(new[] { Target.Box(hud.HpRect), Target.Box(hud.PoiseRect) },
-            $"韌性歸零，敵人{Key("暈眩")}，\n這回合不能動。趁現在！", Side.Below);
+            $"韌性歸零，敵人{Key("暈眩")}，\n跳過下一次行動。把握時機！", Side.Below);
         FreePlay();
 
         yield return FinishBattle();
     }
 
-    // 上 餘勁、右 磨刃、下 雙擊、左 收招、選的角落放另一個技能（沒有就空著），整組跟著角落轉
+    // 上 餘勁、右 磨刃、下 雙擊、左 收招，技能角落固定在左上放格擋
     private string[] CornerLayout()
     {
         GesturePointRegistry registry = GesturePointRegistry.Instance;
-        int corner = registry.PointOfSlot(GesturePointRegistry.BaseSkillSlots);
-        // 角落順時針：左上、右上、右下、左下
-        quarterTurns = Mathf.Max(0, Array.IndexOf(new[] { 1, 2, 4, 3 }, corner));
-
-        SkillDefinition other = PlayerSkillPool.Instance.Lineup.FirstOrDefault(skill =>
-            skill.skillId != Sharpen && skill.skillId != DoubleHit && skill.skillId != Overflow && skill.skillId != Finisher);
+        registry.PinSkillCorner(TutorialCorner);
 
         var byPoint = new Dictionary<int, string>
         {
-            { Rotate(8), Overflow },
-            { Rotate(6), Sharpen },
-            { Rotate(7), DoubleHit },
-            { Rotate(5), Finisher },
-            { Rotate(1), other != null ? other.skillId : string.Empty }
+            { 8, Overflow },
+            { 6, Sharpen },
+            { 7, DoubleHit },
+            { 5, Finisher },
+            { TutorialCorner, Block }
         };
 
         var layout = new string[registry.SkillSlotCount];
@@ -331,22 +328,6 @@ public class TutorialDirector : MonoBehaviour
 
         return layout;
     }
-
-    // 順時針轉 quarterTurns 個 90 度
-    private int Rotate(int pointId)
-    {
-        int[][] rings = { new[] { 1, 2, 4, 3 }, new[] { 8, 6, 7, 5 } };
-        foreach (int[] ring in rings)
-        {
-            int index = Array.IndexOf(ring, pointId);
-            if (index >= 0)
-                return ring[(index + quarterTurns) % ring.Length];
-        }
-
-        return pointId;
-    }
-
-    private int[] Rotate(int[] route) => route.Select(Rotate).ToArray();
 
     private RectTransform LightTag()
     {
@@ -362,7 +343,7 @@ public class TutorialDirector : MonoBehaviour
             yield return null;
 
         // 場上還有一個沒在用的舊寶箱，要拿節點內容管理器指定的那一個
-        spotlight.Show(new[] { Target.World(content.TreasureChest.transform) }, $"點一下{Key("寶箱")}。", Side.Above);
+        spotlight.Show(new[] { Target.World(content.TreasureChest.transform) }, $"點擊{Key("寶箱")}開啟。", Side.Above);
         while (content.InTreasure && !content.TreasureOpened)
             yield return null;
 
@@ -377,7 +358,7 @@ public class TutorialDirector : MonoBehaviour
         ShopNodePanelUI shop = FindAnyObjectByType<ShopNodePanelUI>(FindObjectsInactive.Include);
         yield return ShowWhile(() => !content.InShop, () => shop.gameObject.activeInHierarchy, () =>
             spotlight.Show(shop.TutorialRects().Select(rect => Target.Box(rect)),
-                $"用金幣買{Key("遺物")}，整局都有效。\n不買就按「關閉」。", Side.Right));
+                $"可用金幣購買{Key("遺物")}，整局有效。\n若不購買，請按「關閉」。", Side.Right));
     }
 
     private IEnumerator EventStep()
@@ -389,13 +370,23 @@ public class TutorialDirector : MonoBehaviour
         CornerPickPanelUI corner = FindAnyObjectByType<CornerPickPanelUI>(FindObjectsInactive.Include);
 
         yield return ShowWhile(() => corner.gameObject.activeSelf, () => panel.gameObject.activeInHierarchy, () =>
-            spotlight.Show(panel.TutorialRects().Select(rect => Target.Box(rect)), $"{Key("碰一下石碑")}。", Side.Above));
+            spotlight.Show(panel.TutorialRects().Select(rect => Target.Box(rect)), $"點擊{Key("石碑")}。", Side.Above));
 
+        // 面板剛打開，等版面排好
+        yield return null;
+        yield return ClickStep(new[] { Target.Box(corner.SwapCardRect) },
+            $"轉換後，每回合會有\n一個角落變成{Key("技能")}。", Side.Right);
         yield return ShowWhile(() => !corner.gameObject.activeSelf, () => true, () =>
-            spotlight.Show(corner.CornerRects().Select(rect => Target.Circle(rect, 6f))
-                    .Append(Target.Box(corner.ConfirmRect)),
-                $"選一個角落變成{Key("技能")}。\n這一局不能再改。", Side.Right));
+            spotlight.Show(new[] { Target.Box(corner.SwapCardRect), Target.Box(corner.ConfirmRect) },
+                $"該角落將無法攻擊或防禦，\n且{Key("本局無法變更")}。", Side.Right));
+
+        GiftBlock();
+        yield return WaitForMap();
+        yield return ClickStep(Array.Empty<Target>(), $"獲得{Key(Block)}：\n連接後取得護盾。", Side.Right);
+        spotlight.Hide();
     }
+
+    private static void GiftBlock() => PlayerSkillPool.Instance.TryAdd(Skill(Block), pickedByPlayer: false);
 
     private IEnumerator RestStep()
     {
@@ -408,7 +399,7 @@ public class TutorialDirector : MonoBehaviour
         yield return ShowWhile(() => restChosen || !content.InRest, () => rest.gameObject.activeInHierarchy, () =>
             spotlight.Show(new[] { Target.World(rest.CampfireSpot.transform), Target.World(rest.TentSpot.transform) }
                     .Concat(rest.LabelRects.Select(label => Target.Box(label, 8f))),
-                $"營火回血，帳棚強化一個\n攻擊、防禦或技能。{Key("只能選一個")}。", Side.Left));
+                $"{Key("營火")}回復生命，{Key("帳棚")}強化。\n只能選一個。", Side.Left));
     }
 
     private void HandleRestChosen(RestSpotSelectable spot) => restChosen = true;
@@ -533,7 +524,7 @@ public class TutorialDirector : MonoBehaviour
 
     // 跳過之後回不來，先問一次
     private void AskSkip() =>
-        ChoiceDialogUI.Show("確定要跳過教學嗎？", "繼續教學", null, "跳過", Skip);
+        ChoiceDialogUI.Show("是否跳過教學？", "繼續教學", null, "跳過", Skip);
 
     /// <summary>跳過教學：解除所有限制，從目前位置照常玩；這場敵人不變，之後的節點用正式規則。</summary>
     public void Skip()
@@ -541,6 +532,8 @@ public class TutorialDirector : MonoBehaviour
         // 還沒出發就跳過，跟「直接開始」一樣
         if (map.CurrentLayer < 0)
             PlayerSkillPool.Instance.ResetForNewRun();
+        else
+            GiftBlock();
 
         SkillRewardPanelUI panel = FindAnyObjectByType<SkillRewardPanelUI>();
         if (panel != null)
@@ -572,6 +565,7 @@ public class TutorialDirector : MonoBehaviour
 
         if (router != null)
             router.SetFixedLayout(null);
+        GesturePointRegistry.Instance?.PinSkillCorner(0);
         if (lightPoint != null)
             lightPoint.Suppressed = false;
         if (player != null)

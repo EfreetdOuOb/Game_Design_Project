@@ -44,12 +44,11 @@ public class GameFlowController : MonoBehaviour
     [SerializeField] private BossVictoryFlowController _bossVictoryFlowController;
     [Tooltip("一般戰鬥勝利後的技能獎勵畫面（Boss 戰不會出現）")]
     [SerializeField] private SkillRewardPanelUI _skillRewardPanel;
-    [Tooltip("選一個角落變成技能槽（第一隻菁英打贏後）")]
+    [Tooltip("角落換不換成技能（第 5 層石碑）")]
     [SerializeField] private CornerPickPanelUI _cornerPickPanel;
     [Tooltip("勝利卡片上的說明文字；菁英戰改寫成拿到的獎勵")]
     [SerializeField] private Text _victoryMessageText;
 
-    private bool eliteCornerGiven;
     // 這場勝利要寫在獎勵畫面上的菁英獎勵；不是菁英戰就是 null
     private string eliteRewardNote;
     private RelicDefinition eliteRelic;
@@ -163,24 +162,13 @@ public class GameFlowController : MonoBehaviour
         eliteRelic = null;
         eliteRewardNote = elite ? _nodeContentManager.GrantEliteRelicReward(out eliteRelic) : null;
 
-        // 第一隻菁英先選角落再選技能：上場先變多，新技能就有機會直接上場
-        if (!eliteCornerGiven && elite)
-        {
-            eliteCornerGiven = true;
-            SetActiveRoots(map: false, battle: false, victory: false, defeat: false);
-            SetPhase(GamePhase.Victory);
-            if (PickSkillCorner(ShowVictoryReward))
-                return;
-        }
-
         ShowVictoryReward();
     }
 
     /// <summary>
-    /// 讓玩家選一個角落變成技能槽，選完呼叫 done。技能槽已經滿了就回傳 false，done 不會被呼叫。
-    /// 菁英獎勵和之後的必經事件（工作單 07）都走這裡。
+    /// 問玩家角落要不要換成技能，選完呼叫 done。這局已經選過就回傳 false，done 不會被呼叫。
     /// </summary>
-    public bool PickSkillCorner(Action done)
+    public bool ChooseCorner(Action done)
     {
         return _cornerPickPanel != null && _cornerPickPanel.TryOpen(done);
     }
@@ -271,7 +259,6 @@ public class GameFlowController : MonoBehaviour
         PlayerCurrency.Instance?.ResetForNewRun();
         RelicManager.Instance?.ResetForNewRun();
         SkillUpgradeManager.Instance?.ResetForNewRun();
-        eliteCornerGiven = false;
         _cornerPickPanel?.Close();
         // 獎勵畫面開著時重開（重看教學）也要收掉
         if (_skillRewardPanel != null && _skillRewardPanel.gameObject.activeSelf)

@@ -7,7 +7,7 @@ public enum EventRewardType
     [InspectorName("回復生命（數量＝amount）")] Heal,
     [InspectorName("學一個技能（開技能獎勵畫面）")] LearnSkill,
     [InspectorName("擲三顆骰子（贏了得 amount 金幣）")] Dice,
-    [InspectorName("選一個角落變成技能")] PickCorner
+    [InspectorName("角落換不換成技能")] PickCorner
 }
 
 /// <summary>事件頁上的一顆按鈕：代價、獎勵、按完之後的那句話</summary>

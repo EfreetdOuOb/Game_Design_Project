@@ -2,6 +2,9 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>這一局對角落做的選擇（第 5 層石碑問一次）</summary>
+public enum CornerChoice { None, Swap, Keep }
+
 public class GesturePointRegistry : MonoBehaviour
 {
     public static GesturePointRegistry Instance { get; private set; }
@@ -20,18 +23,23 @@ public class GesturePointRegistry : MonoBehaviour
 
     private readonly Dictionary<RectTransform, PointRule> ruleMap = new Dictionary<RectTransform, PointRule>();
 
-    // ---- 點位 <-> 技能槽：前 4 格固定是點 5～8，之後是這一局變成技能的角落（照選的順序） ----
+    // ---- 點位 <-> 技能槽：前 4 格固定是點 5～8；這一局選了「換」就多第 5 格，每回合落在隨機一個角落 ----
 
     public const int BaseSkillSlots = 4;
-    public const int MaxSkillSlots = 6;
+    public const int MaxSkillSlots = 5;
+    /// <summary>選「不換」時，角落每下攻擊和每次護盾多多少</summary>
+    public const int KeptCornerBonus = 1;
     private const int FirstSkillPoint = 5;
     private const int LastCornerPoint = 4;
 
-    private readonly List<int> skillCorners = new List<int>();
+    // 這回合是技能格的角落；沒有是 0
+    private int skillCorner;
+    private int pinnedCorner;
 
-    public int SkillSlotCount => BaseSkillSlots + skillCorners.Count;
+    public CornerChoice Choice { get; private set; }
+    public int SkillSlotCount => Choice == CornerChoice.Swap ? MaxSkillSlots : BaseSkillSlots;
 
-    /// <summary>技能槽變多，或開新的一局改回來</summary>
+    /// <summary>技能格變多、換到別的角落，或開新的一局改回來</summary>
     public event Action OnSkillSlotsChanged;
 
     /// <summary>這個點是第幾個技能槽；不是技能槽回傳 -1</summary>
@@ -40,8 +48,7 @@ public class GesturePointRegistry : MonoBehaviour
         if (pointId >= FirstSkillPoint && pointId < FirstSkillPoint + BaseSkillSlots)
             return pointId - FirstSkillPoint;
 
-        int corner = skillCorners.IndexOf(pointId);
-        return corner < 0 ? -1 : BaseSkillSlots + corner;
+        return skillCorner > 0 && pointId == skillCorner ? BaseSkillSlots : -1;
     }
 
     public int PointOfSlot(int slot)
@@ -49,44 +56,61 @@ public class GesturePointRegistry : MonoBehaviour
         if (slot < 0 || slot >= SkillSlotCount)
             return -1;
 
-        return slot < BaseSkillSlots ? FirstSkillPoint + slot : skillCorners[slot - BaseSkillSlots];
+        return slot < BaseSkillSlots ? FirstSkillPoint + slot : skillCorner;
     }
 
-    /// <summary>還能不能選這個角落當技能槽</summary>
-    public bool CanConvertCorner(int pointId)
+    /// <summary>整局只能選一次，不能改回來</summary>
+    public bool TryChooseCorner(CornerChoice choice)
     {
-        return pointId >= 1 && pointId <= LastCornerPoint && SkillSlotCount < MaxSkillSlots && !skillCorners.Contains(pointId);
-    }
-
-    /// <summary>把角落變成技能槽：不再是攻擊，過了中心也不變防禦。這一局不能改回來。</summary>
-    public bool TryConvertCorner(int pointId)
-    {
-        if (!CanConvertCorner(pointId))
+        if (Choice != CornerChoice.None || choice == CornerChoice.None)
             return false;
 
-        skillCorners.Add(pointId);
-        SetFunction(pointId, PointFunction.Skill);
-        ApplySkillSlotCount();
+        Choice = choice;
+        if (choice == CornerChoice.Swap)
+            MoveSkillCorner(pinnedCorner > 0 ? pinnedCorner : UnityEngine.Random.Range(1, LastCornerPoint + 1));
         return true;
+    }
+
+    /// <summary>
+    /// 回合開始時抽這回合的技能角落。由 <see cref="TurnManager"/> 在通知其他人之前呼叫，重抽技能和光點才看得到新的位置。
+    /// </summary>
+    public void RollSkillCorner()
+    {
+        if (Choice == CornerChoice.Swap)
+            MoveSkillCorner(pinnedCorner > 0 ? pinnedCorner : UnityEngine.Random.Range(1, LastCornerPoint + 1));
+    }
+
+    /// <summary>教學用：技能角落固定在這個點；0 = 恢復每回合隨機</summary>
+    public void PinSkillCorner(int pointId)
+    {
+        pinnedCorner = pointId;
+        if (Choice == CornerChoice.Swap && pointId > 0)
+            MoveSkillCorner(pointId);
     }
 
     public void ResetForNewRun()
     {
-        if (skillCorners.Count == 0)
+        pinnedCorner = 0;
+        if (Choice == CornerChoice.None)
             return;
 
-        for (int i = 0; i < skillCorners.Count; i++)
-            SetFunction(skillCorners[i], PointFunction.Attack);
-        skillCorners.Clear();
-        ApplySkillSlotCount();
+        Choice = CornerChoice.None;
+        if (skillCorner > 0)
+            SetFunction(skillCorner, PointFunction.Attack);
+        skillCorner = 0;
+        OnSkillSlotsChanged?.Invoke();
     }
 
-    // 上場上限看技能槽總數，要先改好，訂閱者才抽得到新名單
-    private void ApplySkillSlotCount()
+    // 換過去的角落不再是攻擊，過了中心也不變防禦
+    private void MoveSkillCorner(int pointId)
     {
-        PlayerSkillPool.Instance?.SetLineupLimit(SkillSlotCount >= MaxSkillSlots
-            ? PlayerSkillPool.ExpandedLineupLimit
-            : PlayerSkillPool.DefaultLineupLimit);
+        if (pointId == skillCorner)
+            return;
+
+        if (skillCorner > 0)
+            SetFunction(skillCorner, PointFunction.Attack);
+        skillCorner = pointId;
+        SetFunction(pointId, PointFunction.Skill);
         OnSkillSlotsChanged?.Invoke();
     }
 

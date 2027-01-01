@@ -1,85 +1,71 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
-/// 選一個角落變成技能槽：畫面壓暗只亮法陣，點角落先預覽、可以改點別的，按「就選這裡」才確定。一定要選。
-/// 由 <see cref="GameFlowController.PickSkillCorner"/> 打開。掛在鋪滿畫面的物件上，除了按鈕以外的內容都用程式建。
+/// 角落要不要換成技能：畫面壓暗，左右並排「轉換為技能」和「維持原狀」的法陣，點一張選取、按「確定」才定案。一定要選。
+/// 教學中只能選「轉換」。由 <see cref="GameFlowController.ChooseCorner"/> 打開。掛在鋪滿畫面的物件上，除了按鈕以外的內容都用程式建。
 /// </summary>
 public class CornerPickPanelUI : MonoBehaviour
 {
-    [Tooltip("「就選這裡」")]
+    [Tooltip("「確定」")]
     [SerializeField] private Button _confirmButton;
-    [Tooltip("法陣所在的面板；休息之類的畫面會把它收掉，選角落時要打開")]
-    [SerializeField] private GameObject _magicPanel;
-    [Tooltip("選角落時整個收起來的畫面（玩家血量環）")]
-    [SerializeField] private GameObject _playerHealthBar;
-    [Tooltip("怪物生成的位置；底下的模型和血條只關顯示，不停用物件")]
-    [SerializeField] private Transform _enemyAnchor;
 
-    private class Corner
+    private class Card
     {
-        public int pointId;
+        public CornerChoice choice;
         public RectTransform root;
-        public UiShape ring;
-        public Text label;
+        public UiShape frame;
+        public Button button;
     }
 
     private static readonly Color32 FrameColor = new Color32(0xD8, 0xA7, 0x66, 0xFF);
     private static readonly Color32 PickedColor = new Color32(0xFF, 0xC2, 0x1A, 0xFF);
+    private static readonly Color32 CardColor = new Color32(0x1E, 0x12, 0x0A, 0xF2);
+    private static readonly Color32 PickedCardColor = new Color32(0x3A, 0x22, 0x0C, 0xFA);
+    private static readonly Color32 NodeColor = new Color32(0x0E, 0x09, 0x14, 0xFF);
+    private static readonly Color32 Cream = new Color32(0xF7, 0xE6, 0xCC, 0xFF);
+    private static readonly Color32 Warning = new Color32(0xFF, 0x8A, 0x75, 0xFF);
 
-    private const float CornerRadius = 74f;
+    private const float CardWidth = 660f;
+    private const float CardHeight = 690f;
+    private const float CardX = 365f;
+    private const float CardY = 5f;
+    // 小法陣：中心在卡片裡的高度、點與點的間距
+    private const float BoardY = 85f;
+    private const float Step = 128f;
 
-    private readonly List<Corner> corners = new List<Corner>();
-    private UiSpotlight shade;
-    private int picked;
-    private bool magicPanelWasActive;
-    private bool healthBarWasActive;
-    private readonly List<Renderer> hiddenRenderers = new List<Renderer>();
-    private readonly List<Canvas> hiddenCanvases = new List<Canvas>();
-    private ChargeBarUI chargeBar;
+    private readonly List<Card> cards = new List<Card>();
+    private GameObject content;
+    private CornerChoice picked;
+    private bool swapOnly;
     private Action done;
 
     private void Awake()
     {
         _confirmButton.onClick.AddListener(Confirm);
-        BuildStaticContent();
     }
 
-    /// <summary>教學高亮用：可以選的角落（圓）</summary>
-    public IEnumerable<RectTransform> CornerRects()
-    {
-        foreach (Corner corner in corners)
-            yield return corner.root;
-    }
+    /// <summary>教學高亮用：「轉換為技能」那張卡</summary>
+    public RectTransform SwapCardRect => cards.Count > 0 ? cards[0].root : null;
 
     public RectTransform ConfirmRect => (RectTransform)_confirmButton.transform;
 
-    /// <returns>沒有角落可以選（技能槽滿了）時是 false</returns>
+    /// <returns>這一局已經選過、或畫面開著時是 false</returns>
     public bool TryOpen(Action onPicked)
     {
         GesturePointRegistry registry = GesturePointRegistry.Instance;
-        if (registry == null || registry.SkillSlotCount >= GesturePointRegistry.MaxSkillSlots || gameObject.activeSelf)
+        if (registry == null || registry.Choice != CornerChoice.None || gameObject.activeSelf)
             return false;
 
         done = onPicked;
-        picked = 0;
-        magicPanelWasActive = _magicPanel.activeSelf;
-        _magicPanel.SetActive(true);
-        MagicCircleMotion motion = _magicPanel.GetComponentInChildren<MagicCircleMotion>();
-        if (motion != null && motion.IsCollapsed)
-            motion.ShowImmediately();
-
-        chargeBar = _magicPanel.GetComponentInChildren<ChargeBarUI>();
-        chargeBar?.SetVisible(false);
-        HideBattleObjects();
-
+        picked = CornerChoice.None;
+        swapOnly = TutorialDirector.Instance != null;
         gameObject.SetActive(true);
         transform.SetAsLastSibling();
-        BuildCorners(registry);
-        RefreshCorners();
+        Build();
+        Refresh();
         return true;
     }
 
@@ -90,48 +76,22 @@ public class CornerPickPanelUI : MonoBehaviour
             return;
 
         done = null;
-        chargeBar?.SetVisible(true);
-        ShowBattleObjects();
-        _magicPanel.SetActive(magicPanelWasActive);
         gameObject.SetActive(false);
     }
 
-    private void HideBattleObjects()
+    // 畫面開著時跳過教學，另一張卡要能選回來
+    private void Update()
     {
-        healthBarWasActive = _playerHealthBar.activeSelf;
-        _playerHealthBar.SetActive(false);
+        if (!swapOnly || TutorialDirector.Instance != null)
+            return;
 
-        foreach (Renderer item in _enemyAnchor.GetComponentsInChildren<Renderer>())
-        {
-            if (!item.enabled)
-                continue;
-            item.enabled = false;
-            hiddenRenderers.Add(item);
-        }
-
-        foreach (Canvas item in _enemyAnchor.GetComponentsInChildren<Canvas>())
-        {
-            if (!item.enabled)
-                continue;
-            item.enabled = false;
-            hiddenCanvases.Add(item);
-        }
-    }
-
-    private void ShowBattleObjects()
-    {
-        _playerHealthBar.SetActive(healthBarWasActive);
-        foreach (Renderer item in hiddenRenderers)
-            if (item != null) item.enabled = true;
-        foreach (Canvas item in hiddenCanvases)
-            if (item != null) item.enabled = true;
-        hiddenRenderers.Clear();
-        hiddenCanvases.Clear();
+        swapOnly = false;
+        Refresh();
     }
 
     private void Confirm()
     {
-        if (picked == 0 || !GesturePointRegistry.Instance.TryConvertCorner(picked))
+        if (!GesturePointRegistry.Instance.TryChooseCorner(picked))
             return;
 
         Action callback = done;
@@ -139,112 +99,184 @@ public class CornerPickPanelUI : MonoBehaviour
         callback?.Invoke();
     }
 
-    // 亮的圓和角落框跟著法陣實際的位置走，換畫面比例也對得上
-    private void LateUpdate()
+    // 數字每次打開都不一樣（冥想強化過），整個重建
+    private void Build()
     {
-        GesturePointRegistry registry = GesturePointRegistry.Instance;
-        if (registry == null)
-            return;
-
-        RectTransform center = registry.GetPointTransformById(9);
-        if (center != null)
-            shade.Center = LocalPoint(center);
-
-        for (int i = 0; i < corners.Count; i++)
+        if (content != null)
         {
-            RectTransform point = registry.GetPointTransformById(corners[i].pointId);
-            if (point != null)
-                corners[i].root.localPosition = LocalPoint(point);
-        }
-    }
-
-    private Vector2 LocalPoint(RectTransform point)
-    {
-        return transform.InverseTransformPoint(point.TransformPoint(point.rect.center));
-    }
-
-    private void BuildStaticContent()
-    {
-        RectTransform shadeRect = UiPaint.Node("Shade", transform);
-        shadeRect.anchorMin = Vector2.zero;
-        shadeRect.anchorMax = Vector2.one;
-        shadeRect.offsetMin = shadeRect.offsetMax = Vector2.zero;
-        shadeRect.SetAsFirstSibling();
-        shade = shadeRect.gameObject.AddComponent<UiSpotlight>();
-
-        Color cream = new Color32(0xF7, 0xE6, 0xCC, 0xFF);
-        TextLine(315f, 56, UiPalette.Gold, "選一個角落");
-        TextLine(403f, 31, cream, "這個角落會變成技能，每回合多出現 1 個技能。");
-        TextLine(455f, 31, cream, "它不再是攻擊，過了中心也不會變成防禦。");
-        TextLine(507f, 31, new Color32(0xFF, 0x8A, 0x75, 0xFF), "這一局不能再改回來。");
-    }
-
-    // 座標照 1920×1080 定稿圖；靠左、以畫面中線為基準，跟法陣一起置中
-    private void TextLine(float designY, int size, Color color, string value)
-    {
-        RectTransform rect = UiPaint.Node("Text", transform, Vector2.zero, new Vector2(10f, size * 1.6f));
-        rect.anchorMin = rect.anchorMax = new Vector2(0f, 0.5f);
-        rect.pivot = new Vector2(0f, 0.5f);
-        rect.anchoredPosition = new Vector2(112f, 540f - designY);
-
-        Text text = rect.gameObject.AddComponent<Text>();
-        text.font = UiFonts.Bold;
-        text.fontSize = size;
-        text.color = color;
-        text.alignment = TextAnchor.MiddleLeft;
-        text.horizontalOverflow = HorizontalWrapMode.Overflow;
-        text.verticalOverflow = VerticalWrapMode.Overflow;
-        text.raycastTarget = false;
-        text.text = value;
-    }
-
-    private void BuildCorners(GesturePointRegistry registry)
-    {
-        for (int i = 0; i < corners.Count; i++)
-        {
-            corners[i].root.gameObject.SetActive(false);
-            Destroy(corners[i].root.gameObject);
+            content.SetActive(false);
+            Destroy(content);
         }
 
-        corners.Clear();
-        for (int pointId = 1; pointId <= 4; pointId++)
+        cards.Clear();
+        RectTransform root = UiPaint.Node("Content", transform);
+        Stretch(root);
+        root.SetAsFirstSibling();
+        content = root.gameObject;
+
+        // 整個畫面壓暗，也擋掉底下的點擊
+        Image shade = content.AddComponent<Image>();
+        shade.color = new Color(0.03f, 0.02f, 0.05f, 0.93f);
+
+        SkillListPanelUI.Label("Title", root, new Vector2(0f, 430f), 60, UiPalette.Gold, TextAnchor.MiddleCenter,
+            "是否將一個角落轉換為技能？", true);
+
+        GestureCombatActionHandler handler = FindAnyObjectByType<GestureCombatActionHandler>(FindObjectsInactive.Include);
+        int attack = handler != null && handler.self != null ? handler.self.EffectiveAttackPower : 0;
+        int defense = handler != null && handler.self != null ? handler.self.EffectiveDefensePower : 0;
+        ModeSwitchImageController icons = FindAnyObjectByType<ModeSwitchImageController>(FindObjectsInactive.Include);
+        Sprite attackIcon = icons != null ? icons.attackSprite : null;
+        int bonus = GesturePointRegistry.KeptCornerBonus;
+
+        RectTransform swap = AddCard(root, CornerChoice.Swap, -CardX, "轉換為技能");
+        AddBoard(swap, attackIcon, true);
+        Line(swap, -140f, 30, Cream, "每回合隨機將 1 個角落轉換為技能。");
+        Line(swap, -188f, 30, Cream, "該角落於當回合無法攻擊或防禦。");
+        Line(swap, -262f, 28, FrameColor, "適合以技能為主要輸出的組合。");
+
+        RectTransform keep = AddCard(root, CornerChoice.Keep, CardX, "維持原狀");
+        AddBoard(keep, attackIcon, false);
+        Line(keep, -140f, 30, Cream, "四個角落的傷害與護盾各 +" + bonus + "。");
+        Line(keep, -188f, 30, Cream,
+            "傷害 " + attack + " → " + Up(attack + bonus) + "　護盾 " + defense + " → " + Up(defense + bonus));
+        Line(keep, -262f, 28, FrameColor, "適合以攻擊點與防禦點為主的組合。");
+
+        SkillListPanelUI.Label("Warning", root, new Vector2(0f, -385f), 34, Warning, TextAnchor.MiddleCenter,
+            "本局僅能選擇一次，確定後無法變更。", true);
+
+        RectTransform confirm = (RectTransform)_confirmButton.transform;
+        confirm.anchorMin = confirm.anchorMax = confirm.pivot = new Vector2(0.5f, 0.5f);
+        confirm.anchoredPosition = new Vector2(0f, -463f);
+        Text label = _confirmButton.GetComponentInChildren<Text>(true);
+        if (label != null)
+            label.text = "確定";
+    }
+
+    private static string Up(int value) => "<color=#FFC21A>" + value + "</color>";
+
+    private RectTransform AddCard(RectTransform parent, CornerChoice choice, float x, string title)
+    {
+        Card card = new Card { choice = choice };
+        card.root = UiPaint.Node(choice.ToString(), parent, new Vector2(x, CardY), new Vector2(CardWidth, CardHeight));
+        card.frame = UiShape.Create("Frame", card.root);
+        card.root.gameObject.AddComponent<CanvasGroup>();
+
+        Image hit = card.root.gameObject.AddComponent<Image>();
+        hit.color = Color.clear;
+        card.button = card.root.gameObject.AddComponent<Button>();
+        card.button.transition = Selectable.Transition.None;
+        card.button.onClick.AddListener(() =>
         {
-            if (!registry.CanConvertCorner(pointId))
-                continue;
+            picked = choice;
+            Refresh();
+        });
+        cards.Add(card);
 
-            Corner corner = new Corner { pointId = pointId };
-            corner.root = UiPaint.Node("Corner" + pointId, transform, Vector2.zero, new Vector2(CornerRadius * 2f, CornerRadius * 2f));
-            corner.ring = UiShape.Create("Ring", corner.root);
-            corner.label = SkillListPanelUI.Label("Label", corner.root, Vector2.zero, 30, UiPalette.Gold, TextAnchor.MiddleCenter,
-                "第 " + (registry.SkillSlotCount + 1) + " 個\n技能", true);
+        Line(card.root, 298f, 46, UiPalette.Gold, title);
+        return card.root;
+    }
 
-            // 接點擊用的透明圓
-            Image hit = corner.root.gameObject.AddComponent<Image>();
-            hit.color = Color.clear;
-            Button button = corner.root.gameObject.AddComponent<Button>();
-            button.transition = Selectable.Transition.None;
-            int id = pointId;
-            button.onClick.AddListener(() =>
+    // 點 5～8 是技能、9 是中心、四個角落照選項畫
+    private static void AddBoard(RectTransform card, Sprite attackIcon, bool swapped)
+    {
+        Vector2 center = new Vector2(0f, BoardY);
+        UiPaint.Create("Lines", card, paint =>
+        {
+            Color32 line = UiPaint.Fade(FrameColor, 0.45f);
+            Vector2[] square =
             {
-                picked = id;
-                RefreshCorners();
-            });
-            corners.Add(corner);
-        }
+                center + new Vector2(-Step, Step), center + new Vector2(Step, Step),
+                center + new Vector2(Step, -Step), center + new Vector2(-Step, -Step)
+            };
+            paint.Line(line, 4f, square, true);
+            paint.Line(line, 4f, new[] { square[0], square[2] });
+            paint.Line(line, 4f, new[] { square[1], square[3] });
+            paint.Line(line, 4f, new[] { center + new Vector2(0f, Step), center + new Vector2(0f, -Step) });
+            paint.Line(line, 4f, new[] { center + new Vector2(-Step, 0f), center + new Vector2(Step, 0f) });
+        });
 
-        LateUpdate();
+        Dot(card, center, 28f, FrameColor);
+        SkillNode(card, center + new Vector2(0f, Step), FrameColor);
+        SkillNode(card, center + new Vector2(Step, 0f), FrameColor);
+        SkillNode(card, center + new Vector2(0f, -Step), FrameColor);
+        SkillNode(card, center + new Vector2(-Step, 0f), FrameColor);
+
+        for (int x = -1; x <= 1; x += 2)
+        {
+            for (int y = -1; y <= 1; y += 2)
+            {
+                Vector2 position = center + new Vector2(x * Step, y * Step);
+                if (swapped && x > 0 && y > 0)
+                {
+                    SkillNode(card, position, PickedColor);
+                    SkillListPanelUI.Label("Moves", card, position + new Vector2(112f, 0f), 24, PickedColor,
+                        TextAnchor.MiddleCenter, "每回合\n輪替", true);
+                    continue;
+                }
+
+                Dot(card, position, 46f, FrameColor);
+                if (attackIcon != null)
+                {
+                    RectTransform iconRect = UiPaint.Node("Icon", card, position, new Vector2(70f, 70f));
+                    Image image = iconRect.gameObject.AddComponent<Image>();
+                    image.sprite = attackIcon;
+                    image.preserveAspect = true;
+                    image.raycastTarget = false;
+                }
+
+                if (!swapped)
+                    SkillListPanelUI.Label("Bonus", card, position + new Vector2(x * 74f, 0f), 34, PickedColor,
+                        TextAnchor.MiddleCenter, "+" + GesturePointRegistry.KeptCornerBonus, true);
+            }
+        }
     }
 
-    private void RefreshCorners()
+    private static void SkillNode(RectTransform card, Vector2 position, Color32 edge)
     {
-        for (int i = 0; i < corners.Count; i++)
+        Dot(card, position, 46f, edge);
+        SkillListPanelUI.Label("Skill", card, position, 28, edge, TextAnchor.MiddleCenter, "技能", true);
+    }
+
+    private static void Dot(RectTransform card, Vector2 position, float radius, Color32 edge)
+    {
+        RectTransform rect = UiPaint.Node("Node", card, position, new Vector2(radius * 2f, radius * 2f));
+        UiShape shape = UiShape.Create("Disc", rect);
+        shape.Set(UiShape.Circle(radius), new UiShape.Band(edge, 5f), new UiShape.Band(NodeColor));
+    }
+
+    private static void Line(RectTransform card, float y, int size, Color color, string value)
+    {
+        Text text = SkillListPanelUI.Label("Line", card, new Vector2(0f, y), size, color, TextAnchor.MiddleCenter, value, true);
+        text.supportRichText = true;
+    }
+
+    private void Refresh()
+    {
+        float w = CardWidth * 0.5f;
+        float h = CardHeight * 0.5f;
+        Vector2[] outline = UiShape.Rounded(new[]
         {
-            bool isPicked = corners[i].pointId == picked;
-            corners[i].ring.Set(UiShape.Circle(CornerRadius), new UiShape.Band(isPicked ? PickedColor : FrameColor, 8f),
-                new UiShape.Band(isPicked ? new Color32(0x2A, 0x15, 0x08, 0xF0) : new Color32(0, 0, 0, 0)));
-            corners[i].label.enabled = isPicked;
+            new Vector2(-w, h), new Vector2(w, h), new Vector2(w, -h), new Vector2(-w, -h)
+        }, 28f);
+
+        foreach (Card card in cards)
+        {
+            bool locked = swapOnly && card.choice != CornerChoice.Swap;
+            card.button.interactable = !locked;
+            card.root.GetComponent<CanvasGroup>().alpha = locked ? 0.4f : 1f;
+
+            bool isPicked = card.choice == picked;
+            card.frame.Set(outline, new UiShape.Band(isPicked ? PickedColor : FrameColor, isPicked ? 10f : 4f),
+                new UiShape.Band(isPicked ? PickedCardColor : CardColor));
         }
 
-        _confirmButton.interactable = picked != 0;
+        _confirmButton.interactable = picked != CornerChoice.None;
+    }
+
+    private static void Stretch(RectTransform rect)
+    {
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = rect.offsetMax = Vector2.zero;
     }
 }

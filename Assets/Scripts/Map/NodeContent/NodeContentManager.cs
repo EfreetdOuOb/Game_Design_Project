@@ -374,7 +374,7 @@ public class NodeContentManager : MonoBehaviour
     /// <summary>必經事件：選一個角落，選完直接回地圖</summary>
     public void PickCornerFromEvent()
     {
-        if (GameFlowController.Instance == null || !GameFlowController.Instance.PickSkillCorner(CloseEventPanel))
+        if (GameFlowController.Instance == null || !GameFlowController.Instance.ChooseCorner(CloseEventPanel))
         {
             CloseEventPanel();
             return;

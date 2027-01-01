@@ -107,7 +107,7 @@ public class EventEncounterPanelUI : MonoBehaviour
     private static bool CanPickCorner()
     {
         GesturePointRegistry registry = GesturePointRegistry.Instance;
-        return registry != null && registry.SkillSlotCount < GesturePointRegistry.MaxSkillSlots;
+        return registry != null && registry.Choice == CornerChoice.None;
     }
 
     private void BuildRow(EventDefinition definition)

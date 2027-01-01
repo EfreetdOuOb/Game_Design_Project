@@ -36,6 +36,7 @@ public class TurnManager : MonoBehaviour
         TurnNumber = 1;
         IsBattleLocked = false;
         OnBattleStart?.Invoke();
+        GesturePointRegistry.Instance?.RollSkillCorner();
         OnPlayerTurnStart?.Invoke();
     }
 
@@ -65,6 +66,7 @@ public class TurnManager : MonoBehaviour
         TurnNumber++;
         CurrentPhase = TurnPhase.PlayerTurn;
         TutorialUIControl.Instance?.NotifyPlayerTurnStarted();
+        GesturePointRegistry.Instance?.RollSkillCorner();
         OnPlayerTurnStart?.Invoke();
     }
 }

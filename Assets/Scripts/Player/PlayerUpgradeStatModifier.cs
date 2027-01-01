@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// 把休息點冥想買到的「攻擊強化／防禦強化」變成玩家的固定數值加成。
+/// 把休息點冥想買到的「攻擊強化／防禦強化」、和石碑「不換角落」的加成，變成玩家的固定數值加成。
 /// 掛在玩家的 CombatActor 同一個物件上；升級旗標由 <see cref="SkillUpgradeManager"/> 記錄。
 /// </summary>
 [RequireComponent(typeof(CombatActor))]
@@ -18,8 +18,14 @@ public class PlayerUpgradeStatModifier : MonoBehaviour, IStatModifier
     public int AttackUpgradeBonus => _attackUpgradeBonus;
     public int DefenseUpgradeBonus => _defenseUpgradeBonus;
 
-    public int AttackBonus => IsUpgraded(SkillUpgradeManager.AttackUpgradeId) ? _attackUpgradeBonus : 0;
-    public int DefenseBonus => IsUpgraded(SkillUpgradeManager.DefenseUpgradeId) ? _defenseUpgradeBonus : 0;
+    public int AttackBonus => (IsUpgraded(SkillUpgradeManager.AttackUpgradeId) ? _attackUpgradeBonus : 0) + KeptCornerBonus;
+    public int DefenseBonus => (IsUpgraded(SkillUpgradeManager.DefenseUpgradeId) ? _defenseUpgradeBonus : 0) + KeptCornerBonus;
+
+    // 石碑選了「不換」：跟冥想的強化疊加
+    private static int KeptCornerBonus =>
+        GesturePointRegistry.Instance != null && GesturePointRegistry.Instance.Choice == CornerChoice.Keep
+            ? GesturePointRegistry.KeptCornerBonus
+            : 0;
 
     private void OnEnable()
     {

@@ -233,10 +233,10 @@ public class ModeSwitchImageController : MonoBehaviour
             image.rectTransform.sizeDelta = skill && skillImages[0] != null ? skillImages[0].rectTransform.sizeDelta : cornerSizes[i];
             if (skill) continue;
 
-            image.canvasRenderer.SetAlpha(1f);
+            // 先換回攻擊／防禦圖再決定透不透明：這格原本可能是沒有圖示、只顯示文字的技能
+            刷新单个Image(image, ATTACK_POINT_START + i);
             显示技能名称(image, null);
             显示空格(image, false);
-            刷新单个Image(image, ATTACK_POINT_START + i);
         }
 
         更新技能显示();

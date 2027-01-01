@@ -12,8 +12,6 @@ public class PlayerSkillPool : MonoBehaviour
     public static PlayerSkillPool Instance { get; private set; }
 
     public const int DefaultLineupLimit = 8;
-    /// <summary>技能槽開到 6 格時的上場上限</summary>
-    public const int ExpandedLineupLimit = 10;
 
     [Tooltip("每一局開始時就擁有的技能")]
     [SerializeField] private List<SkillDefinition> startingSkills = new List<SkillDefinition>();
@@ -127,19 +125,6 @@ public class PlayerSkillPool : MonoBehaviour
         lineup[index] = incoming;
         OnLineupChanged?.Invoke();
         return true;
-    }
-
-    /// <summary>改上場上限。變大時由備用裡最早拿到的自動補滿。</summary>
-    public void SetLineupLimit(int limit)
-    {
-        if (limit == lineupLimit || limit < 1)
-            return;
-
-        lineupLimit = limit;
-        if (lineup.Count > limit)
-            lineup.RemoveRange(limit, lineup.Count - limit);
-        FillLineup();
-        OnLineupChanged?.Invoke();
     }
 
     private void FillLineup()
