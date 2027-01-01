@@ -1,6 +1,6 @@
 using System;
 
-/// <summary>技能流派。可多選（一個技能可以同時屬於兩個流派）；None = 不會出現在技能獎勵裡。</summary>
+/// <summary>技能流派。可多選（一個技能可以同時屬於兩個流派）；Generic（通用）只出現在獎勵，不算任何流派。None = 不會出現在技能獎勵裡。</summary>
 [Flags]
 public enum SkillArchetype
 {
@@ -10,7 +10,9 @@ public enum SkillArchetype
     [UnityEngine.InspectorName("連擊")] Combo = 1 << 2,
     [UnityEngine.InspectorName("鐵壁")] Bulwark = 1 << 3,
     [UnityEngine.InspectorName("蝕毒")] Venom = 1 << 4,
-    [UnityEngine.InspectorName("轉換")] Shift = 1 << 5
+    [UnityEngine.InspectorName("轉換")] Shift = 1 << 5,
+    /// <summary>通用技能：刻意不放進 SkillArchetypes.All，流派動作和獎勵傾向才不會算到它</summary>
+    [UnityEngine.InspectorName("通用")] Generic = 1 << 6
 }
 
 /// <summary>技能在流派裡負責的工作，用來檢查一個流派有沒有缺角色。</summary>
@@ -40,6 +42,9 @@ public static class SkillArchetypes
 
             text += (text.Length > 0 ? "・" : string.Empty) + SingleName(All[i]);
         }
+
+        if ((archetypes & SkillArchetype.Generic) != 0)
+            text += (text.Length > 0 ? "・" : string.Empty) + "通用";
 
         return text;
     }

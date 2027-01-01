@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9663d85561eb254e8eb38326cf6fead, type: 3}
+  m_Name: SK_Composable_block
+  m_EditorClassIdentifier: Assembly-CSharp::ComposableSkillDefinition
+  skillId: "\u683C\u64CB"
+  displayName: "\u683C\u64CB"
+  icon: {fileID: 0}
+  description: "\u7372\u5F97 {\u8B77\u76FE} \u9EDE\u8B77\u76FE\u3002"
+  upgradedDescription: 
+  animationStateName: debuff
+  castEffectTarget: 0
+  castEffect:
+    prefab: {fileID: 0}
+    lifetime: 2
+    localPositionOffset: {x: 0, y: 0, z: 0}
+    localEulerAnglesOffset: {x: 0, y: 0, z: 0}
+  flightEffect:
+    prefab: {fileID: 0}
+    lifetime: 2
+    localPositionOffset: {x: 0, y: 0, z: 0}
+    localEulerAnglesOffset: {x: 0, y: 0, z: 0}
+    flightSeconds: 0
+  releaseNormalizedTime: 0
+  castSound: {fileID: 11400000, guid: a5c9ee116f1aa4d4399ebe9a69cb60af, type: 2}
+  useMultipleAnimationStages: 0
+  animationStages: []
+  archetype: 64
+  role: 3
+  designPurpose: "\u6C92\u6709\u689D\u4EF6\u7684\u9632\u5B88\uFF1B\u6559\u5B78\u77F3\u7891\u4E5F\u6703\u9001\u3002"
+  effects:
+  - {fileID: 11400000, guid: 215ffcc3e3a72ba49806e7cd9a8d7d0e, type: 2}
