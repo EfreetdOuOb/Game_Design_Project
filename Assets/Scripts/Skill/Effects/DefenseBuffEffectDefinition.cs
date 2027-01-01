@@ -11,6 +11,8 @@ public class DefenseBuffEffectDefinition : SkillEffectDefinition
     [Min(0)] public int conditionBonus;
     [Min(0)] public int upgradedConditionBonus;
 
+    public override bool IsDefensive => true;
+
     public override void Apply(SkillExecutionContext context)
     {
         if (context == null || context.self == null)

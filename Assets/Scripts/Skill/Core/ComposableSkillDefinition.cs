@@ -22,6 +22,8 @@ public class ComposableSkillDefinition : SkillDefinition
 
     public override bool ReadsLastSegment => effects.Exists(e => e != null && e.ReadsLastSegment);
 
+    public override bool IsDefensive => effects.Exists(e => e != null && e.IsDefensive);
+
     protected override string BuildDefaultText(bool upgraded)
     {
         return JoinDefaultTexts(effects);

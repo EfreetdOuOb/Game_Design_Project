@@ -11,6 +11,8 @@ public class ScaledShieldEffectDefinition : SkillEffectDefinition
     [Min(0)] public int cap = 16;
     [Min(0)] public int upgradedBonusCap = 8;
 
+    public override bool IsDefensive => true;
+
     public override void Apply(SkillExecutionContext context)
     {
         if (context == null || context.self == null)

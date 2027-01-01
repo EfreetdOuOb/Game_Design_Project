@@ -87,6 +87,9 @@ public abstract class SkillDefinition : ScriptableObject
     /// <summary>有沒有看上回合線段的效果</summary>
     public virtual bool ReadsLastSegment => false;
 
+    /// <summary>防禦類（給護盾或虛弱），由掛的效果決定，新技能不用另外登記</summary>
+    public virtual bool IsDefensive => false;
+
     // ---- 說明文字 ----
 
     /// <summary>玩家看到的說明，數值已經填好並上色。給 caster 的話會算進他身上的加成。</summary>

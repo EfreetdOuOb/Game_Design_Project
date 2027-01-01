@@ -7,6 +7,8 @@ public class ApplyDebuffEffectDefinition : SkillEffectDefinition
     public int stacks = 1;
     public int durationTurns = 2;
 
+    public override bool IsDefensive => debuffId == CombatActor.WeakDebuffId;
+
     public override void Apply(SkillExecutionContext context)
     {
         if (context == null || context.target == null || string.IsNullOrEmpty(debuffId))

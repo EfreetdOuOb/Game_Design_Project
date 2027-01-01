@@ -14,6 +14,8 @@ public class WeakEffectDefinition : SkillEffectDefinition
     [Tooltip("技能升級後，額外增加的持續回合")]
     public int upgradedBonusDuration = 1;
 
+    public override bool IsDefensive => true;
+
     public override void Apply(SkillExecutionContext context)
     {
         if (context == null || context.target == null)

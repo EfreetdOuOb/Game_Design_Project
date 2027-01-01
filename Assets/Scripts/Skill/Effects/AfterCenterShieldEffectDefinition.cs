@@ -6,6 +6,8 @@ public class AfterCenterShieldEffectDefinition : SkillEffectDefinition
 {
     [Min(0)] public int shield = 8;
 
+    public override bool IsDefensive => true;
+
     public override void Apply(SkillExecutionContext context)
     {
         if (context == null || context.self == null || context.stroke == null || !context.stroke.PassedCenter)

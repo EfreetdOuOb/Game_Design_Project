@@ -5,6 +5,7 @@ using UnityEngine;
 public class DamageSkillDefinition : SkillDefinition
 {
     public override bool HitsEnemy => true;
+    public override bool IsDefensive => extraEffects.Exists(e => e != null && e.IsDefensive);
 
     public sealed class AnimationExecution
     {

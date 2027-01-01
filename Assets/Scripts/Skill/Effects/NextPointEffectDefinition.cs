@@ -11,6 +11,8 @@ public class NextPointEffectDefinition : SkillEffectDefinition
     [Min(0)] public int amount = 2;
     [Min(0)] public int upgradedBonus = 1;
 
+    public override bool IsDefensive => kind == Kind.Shield;
+
     public override void Apply(SkillExecutionContext context)
     {
         if (context == null || context.stroke == null || context.stroke.NextFunction != requiredPoint)

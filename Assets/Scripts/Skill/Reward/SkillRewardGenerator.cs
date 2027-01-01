@@ -50,7 +50,7 @@ public static class SkillRewardGenerator
         return result;
     }
 
-    /// <summary>可以拿來抽的技能：還沒擁有、有流派、而且不在 exclude 裡</summary>
+    /// <summary>可以拿來抽的技能：還沒擁有、有流派或是通用、而且不在 exclude 裡</summary>
     public static List<SkillDefinition> Candidates(
         IReadOnlyList<SkillDefinition> library, PlayerSkillPool pool, ICollection<SkillDefinition> exclude = null)
     {
@@ -70,6 +70,29 @@ public static class SkillRewardGenerator
         while (offers.Count < count && candidates.Count > 0)
             offers.Add(LeaningSkillPicker.Take(candidates, leaning, leanChance, random));
 
+        GuaranteeDefense(offers, candidates, pool, random);
         return offers;
+    }
+
+    /// <summary>上場的防禦類少於這個數量時，獎勵至少給一個防禦類</summary>
+    private const int MinDefensiveInLineup = 2;
+
+    // remaining 是沒抽中的候選；換掉隨機一格，防禦類不會固定出現在同一個位置
+    private static void GuaranteeDefense(
+        List<SkillDefinition> offers, List<SkillDefinition> remaining, PlayerSkillPool pool, System.Random random)
+    {
+        int inLineup = 0;
+        for (int i = 0; i < pool.Lineup.Count; i++)
+        {
+            if (pool.Lineup[i].IsDefensive)
+                inLineup++;
+        }
+
+        if (inLineup >= MinDefensiveInLineup || offers.Count == 0 || offers.Exists(skill => skill.IsDefensive))
+            return;
+
+        List<SkillDefinition> defensive = remaining.FindAll(skill => skill.IsDefensive);
+        if (defensive.Count > 0)
+            offers[random.Next(offers.Count)] = defensive[random.Next(defensive.Count)];
     }
 }
