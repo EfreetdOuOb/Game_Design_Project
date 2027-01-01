@@ -217,7 +217,7 @@ public static class CombatTooltips
                     content.Line("你目前的護盾 " + TooltipText.Shield(player.shield) + "，這一招預計實際扣血 " + TooltipText.Damage(info.TotalDamage - absorbed));
                 }
 
-                content.Gap().Line(TooltipText.Dim("這一招的每一下若被護盾完全吃掉，會削減敵人 1 點韌性"));
+                content.Gap().Line(TooltipText.Dim("這一招的每一下若被護盾完全擋下，會削減敵人 1 點韌性"));
                 break;
 
             case EnemyActionType.Defense:
@@ -302,7 +302,7 @@ public static class CombatTooltips
         content.Gap();
         content.Line("削減方式：");
         content.Line("・你每回合累計 " + TooltipText.Keyword(perPoise) + " 個攻擊點，削 1 點");
-        content.Line("・敵人的攻擊（連擊的每一下）被護盾完全吃掉，削 1 點");
+        content.Line("・敵人的攻擊（連擊的每一下）被護盾完全擋下，削 1 點");
         content.Line("・使用會削減韌性的技能");
         return content;
     }

@@ -90,7 +90,7 @@ public class CombatFeedbackPresenter : MonoBehaviour
             Popup("-" + result.HpLoss, _damageColor, _bigSize);
 
         if (result.Absorbed > 0)
-            Popup((result.FullyBlocked ? "格擋 " : "盾 ") + "-" + result.Absorbed, _shieldColor, _smallSize);
+            Popup("-" + result.Absorbed, _shieldColor, _smallSize);
     }
 
     private void HandleHealed(int amount)
@@ -100,7 +100,7 @@ public class CombatFeedbackPresenter : MonoBehaviour
 
     private void HandleShieldGained(int amount)
     {
-        Popup("+" + amount + " 盾", _shieldColor, _smallSize);
+        Popup("+" + amount, _shieldColor, _smallSize);
     }
 
     private void HandleShieldExpired(int amount)

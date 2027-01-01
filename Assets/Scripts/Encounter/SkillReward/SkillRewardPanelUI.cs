@@ -213,7 +213,7 @@ public class SkillRewardPanelUI : MonoBehaviour
         anyBenched |= !joined;
         _subtitleText.text = (joined
             ? "獲得技能「" + skill.displayName + "」，已上場 " + pool.Lineup.Count + "／" + pool.LineupLimit
-            : "獲得「" + skill.displayName + "」，已放進備用") + RoundLabel;
+            : "獲得「" + skill.displayName + "」，已加入備用") + RoundLabel;
         _continueLabel.text = "繼續";
         // 還有下一次時不給編排：打開技能書會結束整個獎勵
         ShowArrangeButton(anyBenched && round == roundCount);

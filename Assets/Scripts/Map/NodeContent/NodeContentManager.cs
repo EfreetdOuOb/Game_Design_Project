@@ -326,10 +326,10 @@ public class NodeContentManager : MonoBehaviour
     {
         int gold = PlayerCurrency.Instance != null ? PlayerCurrency.Instance.CurrentGold : 0;
         if (gold < choice.goldCost)
-            return "金幣不夠";
+            return "金幣不足";
 
         if (_playerActor != null && choice.hpCost > 0 && _playerActor.currentHp <= choice.hpCost)
-            return "生命不夠";
+            return "生命不足";
 
         if (choice.reward == EventRewardType.Heal && _playerActor != null && _playerActor.currentHp >= _playerActor.maxHp)
             return "生命已滿";
@@ -337,7 +337,7 @@ public class NodeContentManager : MonoBehaviour
         if (choice.reward == EventRewardType.LearnSkill
             && (PlayerSkillPool.Instance == null
                 || SkillRewardGenerator.Candidates(CombatCatalog.Skills, PlayerSkillPool.Instance).Count == 0))
-            return "沒有技能可學";
+            return "沒有可學習的技能";
 
         return null;
     }
@@ -363,7 +363,7 @@ public class NodeContentManager : MonoBehaviour
     public void LearnSkillFromEvent()
     {
         _learningSkill = _skillRewardPanel != null
-            && _skillRewardPanel.TryOpen(null, title: "學一個技能", viewMap: OnClickViewMap);
+            && _skillRewardPanel.TryOpen(null, title: "學習一個技能", viewMap: OnClickViewMap);
 
         if (_learningSkill && _eventPanelRoot != null)
             _eventPanelRoot.SetActive(false);

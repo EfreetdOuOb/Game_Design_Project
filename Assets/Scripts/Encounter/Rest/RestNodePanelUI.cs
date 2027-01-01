@@ -123,7 +123,7 @@ public class RestNodePanelUI : MonoBehaviour
         int healed = _nodeContentManager.RestHealPlayer();
 
         if (_resultText != null)
-            _resultText.text = $"你在營火旁休息了一下，回復了 {healed} 點生命";
+            _resultText.text = $"你在營火旁休息，回復了 {healed} 點生命";
 
         // 二選一：休息了就不能再冥想
         _campfireSpot?.SetState(RestSpotState.Done);

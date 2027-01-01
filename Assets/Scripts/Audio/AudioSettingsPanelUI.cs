@@ -56,7 +56,7 @@ public class AudioSettingsPanelUI : MonoBehaviour
         // 出招動畫、敵人回合中重開會留下跑到一半的流程
         if (BattleTestSession.BlockedReason() != null)
         {
-            ChoiceDialogUI.Show("現在還在出招，等輪到你再按一次。", "知道了", null);
+            ChoiceDialogUI.Show("目前正在出招，請於你的回合再試一次。", "確定", null);
             return;
         }
 

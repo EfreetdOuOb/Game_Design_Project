@@ -8,7 +8,7 @@ public class TitleTutorialPrompt : MonoBehaviour
 
     public void Open()
     {
-        ChoiceDialogUI.Show("需要教學嗎？", "開始教學", () => Load(true), "直接開始", () => Load(false));
+        ChoiceDialogUI.Show("是否先觀看教學？", "開始教學", () => Load(true), "直接開始", () => Load(false));
     }
 
     private void Load(bool tutorial)

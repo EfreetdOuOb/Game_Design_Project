@@ -65,12 +65,12 @@ public class ChargeBarUI : MonoBehaviour
             CreateGem(i, meter.shape.rectTransform, (i - 1) * 41f);
 
         TooltipTrigger.Attach(meter.gameObject, () => new TooltipContent("充能")
-            .Line("充能 " + charge.Current + "／" + PlayerCharge.Max + "。九個點全部連到，得 1 格。每場戰鬥重新累積。"));
+            .Line("充能 " + charge.Current + "／" + PlayerCharge.Max + "。連接全部的點可獲得 1 格。每場戰鬥重新累積。"));
         TooltipTrigger.Attach(reroll.gameObject, () =>
         {
             TooltipContent content = new TooltipContent("重抽").Line("用 1 格充能，重新排列法陣上的技能。");
             if (charge.Current < PlayerCharge.RerollCost)
-                content.Line(TooltipText.Dim("充能不夠"));
+                content.Line(TooltipText.Dim("充能不足"));
             return content;
         });
     }

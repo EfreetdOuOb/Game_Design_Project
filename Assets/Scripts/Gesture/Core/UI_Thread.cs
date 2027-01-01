@@ -377,7 +377,7 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
 
             float radius = other.rect.width * 0.5f * other.localScale.x * GestureBoardRules.SkipRadiusRatio;
             if (GestureBoardRules.DistanceToSegment(LocalCenter(other), from, end) < radius)
-                return "要一個一個連";
+                return "不能跳過點";
         }
 
         return null;
