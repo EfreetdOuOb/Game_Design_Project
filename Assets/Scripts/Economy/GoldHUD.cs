@@ -160,8 +160,20 @@ public class GoldHUD : MonoBehaviour
 
     private void SetText(int value)
     {
-        if (_goldText != null)
-            _goldText.text = string.Format(_format, value);
+        if (_goldText == null)
+            return;
+
+        _goldText.text = string.Format(_format, value);
+        FitHoverArea();
+    }
+
+    // 文字框比字寬很多（會蓋到敵人頭上的牌子），懸浮說明的感應範圍只留字的寬度
+    private void FitHoverArea()
+    {
+        float spare = _goldText.rectTransform.rect.width - _goldText.preferredWidth;
+        int column = (int)_goldText.alignment % 3;   // 0 靠左、1 置中、2 靠右
+        float left = column == 0 ? 0f : (column == 1 ? spare * 0.5f : spare);
+        _goldText.raycastPadding = new Vector4(left, 0f, spare - left, 0f);
     }
 
     private Text BuildText()

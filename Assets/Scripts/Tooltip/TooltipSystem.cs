@@ -78,6 +78,8 @@ public class TooltipSystem : MonoBehaviour
         Refresh(true);
     }
 
+    public bool IsOwner(object owner) => this.owner == owner;
+
     public void Hide(object owner)
     {
         if (this.owner != owner)

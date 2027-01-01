@@ -429,7 +429,7 @@ public class EnemyHudView : MonoBehaviour
         paint.rectTransform.sizeDelta = new Vector2(TagWidth, TagHeight);
         tag.root = paint.gameObject;
         tag.text = UiPaint.Label("Text", paint.rectTransform, Vector2.zero, 15f, Cream, PlateFill);
-        TooltipTrigger.Attach(tag.root, () => tag.content?.Invoke());
+        TooltipTrigger.Attach(tag.root, () => tag.content?.Invoke()).Priority = true;
         return tag;
     }
 

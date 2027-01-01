@@ -22,6 +22,12 @@ public class TooltipTrigger : MonoBehaviour, IPointerEnterHandler, IPointerExitH
     private bool hovering;
     private bool showWhilePressed;
 
+    /// <summary>
+    /// 和別的說明範圍重疊時由這一個顯示，不管游標先碰到誰（敵人頭上的牌子用）。
+    /// 只對直接用游標位置判斷的物件有效。
+    /// </summary>
+    public bool Priority { get; set; }
+
     /// <summary>掛上（或更新）說明；重複呼叫只會換掉內容函式。</summary>
     public static TooltipTrigger Attach(GameObject target, Func<TooltipContent> provider, bool showWhilePressed = false)
     {
@@ -64,7 +70,7 @@ public class TooltipTrigger : MonoBehaviour, IPointerEnterHandler, IPointerExitH
         bool inside = pointer != null && rect != null
             && RectTransformUtility.RectangleContainsScreenPoint(rect, pointer.position.ReadValue(), EventCamera());
 
-        if (inside && !hovering)
+        if (inside && (!hovering || (Priority && !TooltipSystem.Instance.IsOwner(this))))
             Begin();
         else if (!inside && hovering)
             End();
