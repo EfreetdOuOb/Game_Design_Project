@@ -111,7 +111,9 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
     public int StrokeVersion { get; private set; }
     /// <summary>破韌：多算前一個（-1）或後一個（+1）順位，0 = 沒選</summary>
     public int LightShift { get; private set; }
-    /// <summary>這一筆（或剛放開的這一筆）已經用掉的流派動作</summary>
+    /// <summary>正在畫這一筆，或這一筆正在出招</summary>
+    public bool IsStrokeInPlay => LastGesture != null || isPlayingActionAnimations;
+    /// <summary>這一筆（或剛放開的這一筆）觸發的流派動作</summary>
     public SkillArchetype UsedStyles => LastGesture != null ? StylesUsedBy(LastGesture) : releasedStyles;
     public ICollection<long> LastTurnSegments => combat != null ? combat.LastTurnSegments : null;
     public LightPoint Light => combat != null ? combat.Light : null;

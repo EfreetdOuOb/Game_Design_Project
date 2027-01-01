@@ -1,9 +1,10 @@
 using System.Collections.Generic;
+using DG.Tweening;
 using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// 已開放的流派動作：玩家血量環右邊的小牌子（流派名加菱形，還能用是亮金、用掉變空框），滑過有說明。
+/// 已開放的流派動作：玩家血量環右邊的小牌子（流派名加菱形，平常是空框，這一筆觸發時閃一下變亮金，出招結束變回空框），滑過有說明。
 /// 由 <see cref="ui_thread"/> 自動掛在血量環上。
 /// </summary>
 public class StyleBadgesUI : MonoBehaviour
@@ -25,8 +26,10 @@ public class StyleBadgesUI : MonoBehaviour
     {
         public GameObject root;
         public Text label;
+        public UiShape plate;
         public UiShape gem;
         public SkillArchetype style;
+        public bool lit;
     }
 
     private readonly List<Badge> badges = new List<Badge>();
@@ -56,8 +59,8 @@ public class StyleBadgesUI : MonoBehaviour
             return;
 
         SkillArchetype open = StyleActions.Open;
-        SkillArchetype used = input.UsedStyles;
-        int state = (int)open | ((int)used << 8);
+        SkillArchetype lit = input.IsStrokeInPlay ? input.UsedStyles : SkillArchetype.None;
+        int state = (int)open | ((int)lit << 8);
         if (state == painted)
             return;
 
@@ -75,12 +78,27 @@ public class StyleBadgesUI : MonoBehaviour
             badge.root.SetActive(true);
             badge.style = style;
             badge.label.text = SkillArchetypes.DisplayName(style);
-            bool spent = (used & style) != 0;
-            badge.gem.Paint(new UiShape.Band(spent ? Copper : Brown, 2.5f), new UiShape.Band(spent ? Clear : Gold));
+            SetLit(badge, (lit & style) != 0);
         }
 
         for (int i = shown; i < badges.Count; i++)
             badges[i].root.SetActive(false);
+    }
+
+    // 沒觸發是空框；觸發的那一刻整塊彈一下、菱形和外框變亮金
+    private static void SetLit(Badge badge, bool lit)
+    {
+        badge.plate.Paint(new UiShape.Band(Frame, 2f), new UiShape.Band(lit ? Gold : Copper, 3f), new UiShape.Band(Brown));
+        badge.gem.Paint(new UiShape.Band(lit ? Brown : Copper, 2.5f), new UiShape.Band(lit ? Gold : Clear));
+
+        if (lit && !badge.lit)
+        {
+            Transform plate = badge.plate.transform;
+            plate.DOKill(true);
+            plate.DOPunchScale(Vector3.one * 0.25f, 0.35f, 6, 0.6f).SetLink(badge.root);
+        }
+
+        badge.lit = lit;
     }
 
     private Badge CreateBadge(int index)
@@ -111,15 +129,14 @@ public class StyleBadgesUI : MonoBehaviour
         UiShape gem = UiShape.Create("Gem", plate.transform);
         gem.rectTransform.anchoredPosition = new Vector2(28f, 0f);
         gem.Set(new[] { new Vector2(-9f, 0f), new Vector2(0f, -11f), new Vector2(9f, 0f), new Vector2(0f, 11f) },
-            new UiShape.Band(Brown, 2.5f), new UiShape.Band(Gold));
+            new UiShape.Band(Copper, 2.5f), new UiShape.Band(Clear));
 
-        Badge badge = new Badge { root = plate.gameObject, label = text, gem = gem };
+        Badge badge = new Badge { root = plate.gameObject, label = text, plate = plate, gem = gem };
         TooltipTrigger.Attach(plate.gameObject, () =>
         {
             TooltipContent content = new TooltipContent(SkillArchetypes.DisplayName(badge.style) + "動作")
                 .Line(StyleActions.Rule(badge.style));
-            if ((input.UsedStyles & badge.style) != 0)
-                content.Line(TooltipText.Dim("這一筆已經用掉"));
+            content.Line(TooltipText.Dim(badge.lit ? "這一筆已觸發" : "這一筆還沒觸發"));
             return content;
         });
         return badge;
