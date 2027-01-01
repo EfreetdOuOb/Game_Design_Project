@@ -1322,6 +1322,11 @@ MonoBehaviour:
   canPlaceBomb: 1
   bombPlacementChance: 0.25
   bombInitialTurns: 3
+  maxBombs: 2
+  canSealPoint: 0
+  sealChance: 0.5
+  canMoveLight: 0
+  lightMoveChance: 0.5
   canRaiseWall: 1
   wallChance: 0.5
 --- !u!114 &8514875124923955715

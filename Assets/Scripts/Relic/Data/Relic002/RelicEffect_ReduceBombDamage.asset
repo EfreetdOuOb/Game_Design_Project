@@ -13,4 +13,4 @@ MonoBehaviour:
   m_Name: RelicEffect_ReduceBombDamage
   m_EditorClassIdentifier: Assembly-CSharp::ReduceBombDamageRelicEffect
   flatReduction: 0
-  percentReduction: 0.25
+  percentReduction: 0.5

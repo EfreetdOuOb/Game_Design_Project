@@ -7399,7 +7399,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattleBombManager
   maxActiveBombs: 3
-  damageOnTimerDetonate: 20
+  damageOnTimerDetonate: 12
   damagePerBombOnPoiseBreak: 20
   delayAmountOnTouch: 2
   playerActor: {fileID: 2124156217}

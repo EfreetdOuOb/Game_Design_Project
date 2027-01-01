@@ -16,6 +16,7 @@ public class BattleBombManager : MonoBehaviour
         public int remainingTurns;
         public bool touchedThisTurn;
         public bool delayed; // 每顆只能延一次
+        public CombatActor owner; // 放炸彈的怪；玩家的埋雷是 null
     }
 
     [Header("炸彈數量上限")]
@@ -23,7 +24,7 @@ public class BattleBombManager : MonoBehaviour
     [SerializeField] private int maxActiveBombs = 3;
 
     [Header("引爆傷害設定")]
-    [SerializeField] private int damageOnTimerDetonate = 20;
+    [SerializeField] private int damageOnTimerDetonate = 12;
     [SerializeField] private int damagePerBombOnPoiseBreak = 20;
 
     [Header("延緩設定")]
@@ -97,6 +98,9 @@ public class BattleBombManager : MonoBehaviour
 
     public int MaxActiveBombs => maxActiveBombs;
 
+    /// <summary>這隻怪目前還在場上的炸彈數（每隻怪有自己的同時上限）</summary>
+    public int CountBombsOf(CombatActor owner) => activeBombs.Values.Count(b => b.owner == owner);
+
     /// <summary>手勢經過炸彈所在的點時，倒數延緩的回合數（說明文字用）</summary>
     public int DelayOnTouch => delayAmountOnTouch;
 
@@ -110,7 +114,7 @@ public class BattleBombManager : MonoBehaviour
         return target != null ? DamageCalculator.Calculate(new DamageRequest(null, target, damage)) : damage;
     }
 
-    public bool RegisterBomb(int pointId, int initialTurns)
+    public bool RegisterBomb(int pointId, int initialTurns, CombatActor owner = null)
     {
         if (activeBombs.ContainsKey(pointId))
         {
@@ -128,6 +132,7 @@ public class BattleBombManager : MonoBehaviour
         {
             pointId = pointId,
             remainingTurns = Mathf.Max(1, initialTurns),
+            owner = owner,
             touchedThisTurn = false
         };
 

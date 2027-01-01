@@ -102,6 +102,9 @@ public class EnemyCombatAI : MonoBehaviour
     [Tooltip("炸彈放置時的初始倒數回合數")]
     [SerializeField] private int bombInitialTurns = 3;
 
+    [Tooltip("這隻怪同時在場的炸彈上限（全場上限另外由 BattleBombManager 控制）")]
+    [SerializeField, Min(0)] private int maxBombs = 1;
+
     [Header("干擾：封點")]
     [Tooltip("是否會封住法陣上的一個點")]
     [SerializeField] private bool canSealPoint;
@@ -788,6 +791,12 @@ public class EnemyCombatAI : MonoBehaviour
         yield break;
     }
 
+    if (BattleBombManager.Instance.CountBombsOf(enemyActor) >= maxBombs)
+    {
+        Debug.Log($"[炸彈] {enemyActor.actorId} 場上的炸彈已達自己的上限（{maxBombs}），本回合放棄放置");
+        yield break;
+    }
+
     if (GesturePointRegistry.Instance == null)
     {
         Debug.LogWarning("[炸彈] 場景中找不到 GesturePointRegistry，無法放置炸彈");
@@ -818,7 +827,7 @@ public class EnemyCombatAI : MonoBehaviour
     int chosenPointId = availablePointIds[Random.Range(0, availablePointIds.Count)];
     // 跳字和飛過去的光在下一個玩家回合、法陣放回來之後演
     BoardInterference.QueueBomb(enemyActor, chosenPointId);
-    bool success = BattleBombManager.Instance.RegisterBomb(chosenPointId, bombInitialTurns);
+    bool success = BattleBombManager.Instance.RegisterBomb(chosenPointId, bombInitialTurns, enemyActor);
 
     if (success)
     {
