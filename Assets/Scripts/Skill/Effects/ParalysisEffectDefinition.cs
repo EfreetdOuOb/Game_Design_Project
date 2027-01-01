@@ -21,8 +21,9 @@ public class ParalysisEffectDefinition : SkillEffectDefinition
         if (context == null || !CombatTargetQuery.IsAlive(context.target))
             return;
 
-        context.report?.appliedDebuffs.Add($"麻痺({stacks}層)");
-        AddStacks(context.target, stacks, stunTurns);
+        int total = stacks * context.LightFactor;
+        context.report?.appliedDebuffs.Add($"麻痺({total}層)");
+        AddStacks(context.target, total, stunTurns);
     }
 
     /// <summary>加麻痺層數，滿了就暈眩並歸零</summary>

@@ -19,7 +19,7 @@ public class WeakEffectDefinition : SkillEffectDefinition
         if (context == null || context.target == null)
             return;
 
-        int finalDuration = durationTurns + (context.skillUpgraded ? upgradedBonusDuration : 0);
+        int finalDuration = (durationTurns + (context.skillUpgraded ? upgradedBonusDuration : 0)) * context.LightFactor;
         context.target.ApplyDebuff(CombatActor.WeakDebuffId, Mathf.Max(1, stacks), Mathf.Max(1, finalDuration));
         context.report?.appliedDebuffs.Add($"虛弱(層數:{stacks},回合:{finalDuration})");
 

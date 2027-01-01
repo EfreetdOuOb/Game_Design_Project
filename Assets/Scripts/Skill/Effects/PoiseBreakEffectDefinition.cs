@@ -31,7 +31,7 @@ public class PoiseBreakEffectDefinition : SkillEffectDefinition
             return;
         }
 
-        poise.ReducePoise(poiseDamage + (context.skillUpgraded ? upgradedBonusPoiseDamage : 0));
+        poise.ReducePoise((poiseDamage + (context.skillUpgraded ? upgradedBonusPoiseDamage : 0)) * context.LightFactor);
     }
 
     public override string DefaultText => "削減目標 {韌性削減} 點韌性。";

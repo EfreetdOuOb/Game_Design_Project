@@ -28,9 +28,17 @@ public static class StrokeRules
     public static float PointBonus(GestureResult gesture, GesturePointSnapshot snap, int order, LightPoint light)
     {
         float bonus = snap.extraBonus;
-        if (light != null && snap.pointId == light.PointIdAt(gesture, order) && LightOrdinal(gesture, order, light) == order)
+        if (HitsLight(gesture, snap, order, light))
             bonus += LightPoint.Bonus;
         return bonus;
+    }
+
+    /// <summary>
+    /// 這個點在第 order 個連到時有沒有踩中光點。層數、虛弱回合、技能削韌只看這個（不吃破綻、轉換的加成）。
+    /// </summary>
+    public static bool HitsLight(GestureResult gesture, GesturePointSnapshot snap, int order, LightPoint light)
+    {
+        return light != null && snap.pointId == light.PointIdAt(gesture, order) && LightOrdinal(gesture, order, light) == order;
     }
 
     /// <summary>第 order 個點要拿來比對的光點順位（破韌可能多算一個）</summary>
@@ -47,7 +55,7 @@ public static class StrokeRules
     {
         return gesture != null && gesture.breakOpen && !snap.skipped && !snap.closing
             && snap.finalFunction != PointFunction.Transform
-            && light != null && snap.pointId == light.PointIdAt(gesture, order) && LightOrdinal(gesture, order, light) == order;
+            && HitsLight(gesture, snap, order, light);
     }
 
     public static void LightPoise(CombatActor target)

@@ -31,14 +31,15 @@ public class WorsenEffectDefinition : SkillEffectDefinition
         if (!CombatTargetQuery.IsAlive(target))
             return;
 
+        // 踩中光點時加的易傷、麻痺也是 2 倍（毒在 ApplyPoison 裡算）；虛弱仍是 +1
         foreach (string kind in kinds)
         {
             if (kind == CombatActor.PoisonDebuffId)
                 StrokeRules.ApplyPoison(target, 1, context.stroke);
             else if (kind == CombatActor.ParalysisDebuffId)
-                ParalysisEffectDefinition.AddStacks(target, 1, 1);
+                ParalysisEffectDefinition.AddStacks(target, context.LightFactor, 1);
             else
-                target.ApplyDebuff(kind, 1, Mathf.Max(1, target.GetDebuffTurns(kind)));
+                target.ApplyDebuff(kind, kind == CombatActor.VulnerableDebuffId ? context.LightFactor : 1, Mathf.Max(1, target.GetDebuffTurns(kind)));
         }
     }
 

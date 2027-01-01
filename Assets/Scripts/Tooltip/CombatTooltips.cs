@@ -62,10 +62,34 @@ public static class CombatTooltips
             .Line(TooltipText.Dim("也可以在這裡開始畫，先切換再選點"));
     }
 
-    /// <summary>光點的說明行</summary>
-    public static string LightPointLine(int ordinal)
+    /// <summary>光點的說明行。點上的技能有虛弱、麻痺時，直接寫加倍後的結果。</summary>
+    public static string LightPointLine(int ordinal, SkillDefinition skill = null)
     {
-        return "<color=#FFC21A><b>光點</b></color>：第 " + TooltipText.Keyword(ordinal) + " 個連到，效果 2 倍";
+        string head = "<color=#FFC21A><b>光點</b></color>：第 " + TooltipText.Keyword(ordinal) + " 個連到它，";
+        List<SkillEffectDefinition> effects = skill is DamageSkillDefinition damageSkill ? damageSkill.extraEffects
+            : skill is ComposableSkillDefinition composable ? composable.effects : null;
+
+        if (effects != null)
+        {
+            foreach (SkillEffectDefinition effect in effects)
+            {
+                if (effect is WeakEffectDefinition weak)
+                {
+                    bool upgraded = SkillUpgradeManager.Instance != null && SkillUpgradeManager.Instance.IsUpgraded(skill.skillId);
+                    int turns = (weak.durationTurns + (upgraded ? weak.upgradedBonusDuration : 0)) * 2;
+                    return head + "虛弱持續 " + TooltipText.Keyword(turns) + " 回合（層數不變）";
+                }
+
+                if (effect is ParalysisEffectDefinition paralysis)
+                {
+                    int stacks = paralysis.stacks * 2;
+                    bool stuns = stacks >= CombatCatalog.GetStatus(CombatActor.ParalysisDebuffId).maxStacks;
+                    return head + "施加 " + TooltipText.Keyword(stacks) + " 層麻痺" + (stuns ? "，敵人立刻暈眩" : string.Empty);
+                }
+            }
+        }
+
+        return head + "效果變 2 倍（中心也算一個）\n每回合會換位置和數字";
     }
 
     /// <summary>如果這個點上有炸彈，回傳炸彈說明的行；沒有就回傳空清單。</summary>

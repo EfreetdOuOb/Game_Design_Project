@@ -16,6 +16,9 @@ public class SkillExecutionContext
 
     // 這一筆的上下文（前面打中幾下、過轉換點沒…）；不是在一筆手勢中施放時是 null
     public StrokeContext stroke;
+
+    /// <summary>踩中光點是 2，沒有是 1（層數、虛弱回合、技能削韌用；傷害和護盾走倍率）</summary>
+    public int LightFactor => stroke != null ? stroke.LightFactor : 1;
 }
 
 public class SkillExecutionReport

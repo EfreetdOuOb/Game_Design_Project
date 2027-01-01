@@ -148,7 +148,9 @@ public sealed class StrokeForecast
             if (snap.skipped || snap.finalFunction == PointFunction.None)
                 continue;
 
-            stroke.SetPointBonus(StrokeRules.PointBonus(gesture, snap, i + 1, combat.Light));
+            stroke.SetPointBonus(
+                StrokeRules.PointBonus(gesture, snap, i + 1, combat.Light),
+                StrokeRules.HitsLight(gesture, snap, i + 1, combat.Light));
 
             if (snap.finalFunction == PointFunction.Attack)
             {

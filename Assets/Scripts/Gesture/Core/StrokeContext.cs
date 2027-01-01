@@ -47,6 +47,8 @@ public class StrokeContext
     public NextPointBonus Incoming { get; private set; }
     /// <summary>現在這個點的光點加成（0 = 沒有）</summary>
     public float PointBonus => pointBonus;
+    /// <summary>踩中光點時，層數、虛弱回合、技能削韌要乘的倍數</summary>
+    public int LightFactor { get; private set; } = 1;
     /// <summary>順位和光點數字相同</summary>
     public bool OnLightOrder => lightOrdinal > 0 && Order == lightOrdinal;
 
@@ -168,8 +170,9 @@ public class StrokeContext
     }
 
     /// <summary>「單一個點」多加幾倍（光點 1 = 2 倍）。每結算一個點都要設一次，沒有加成就給 0。</summary>
-    public void SetPointBonus(float bonus)
+    public void SetPointBonus(float bonus, bool lightHit = false)
     {
+        LightFactor = lightHit ? 2 : 1;
         pointBonus = bonus;
         ApplyMultiplier();
     }

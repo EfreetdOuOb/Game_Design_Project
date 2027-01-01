@@ -12,7 +12,7 @@ public class VulnerableEffectDefinition : SkillEffectDefinition
         if (context == null || context.target == null)
             return;
 
-        int total = stacks + (context.skillUpgraded ? upgradedBonusStacks : 0);
+        int total = (stacks + (context.skillUpgraded ? upgradedBonusStacks : 0)) * context.LightFactor;
         context.target.ApplyDebuff(CombatActor.VulnerableDebuffId, total, 0);
         context.report?.appliedDebuffs.Add(CombatActor.VulnerableDebuffId);
     }

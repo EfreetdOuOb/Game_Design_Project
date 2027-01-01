@@ -130,7 +130,10 @@ public class GestureCombatActionHandler : MonoBehaviour, IGestureActionHandler
     /// <summary>流派動作（交叉、重走等）打完後，套上這一點自己的倍率</summary>
     public void ApplyPointBonus(GestureResult stroke, int order)
     {
-        activeStroke?.SetPointBonus(StrokeRules.PointBonus(stroke, stroke.pointSnapshots[order - 1], order, Light));
+        GesturePointSnapshot snap = stroke.pointSnapshots[order - 1];
+        activeStroke?.SetPointBonus(
+            StrokeRules.PointBonus(stroke, snap, order, Light),
+            StrokeRules.HitsLight(stroke, snap, order, Light));
     }
 
     // ---- 流派動作 ----

@@ -57,7 +57,10 @@ public class GesturePointTooltips : MonoBehaviour
             content.Gap().Lines(sealLines);
 
         if (lightPoint != null && lightPoint.PointId == pointId)
-            content.Gap().Line(CombatTooltips.LightPointLine(lightPoint.Ordinal));
+            {
+            int slot = GesturePointRegistry.Instance != null ? GesturePointRegistry.Instance.SlotOfPoint(pointId) : -1;
+            content.Gap().Line(CombatTooltips.LightPointLine(lightPoint.Ordinal, slot >= 0 ? FindShownSkill(slot) : null));
+        }
 
         if (lightPoint != null && BoardInterference.LightMoves
             && (lightPoint.PointId == pointId || lightPoint.MovedPointId == pointId))
