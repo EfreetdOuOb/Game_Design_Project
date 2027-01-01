@@ -14,5 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::NextPointEffectDefinition
   requiredPoint: 4
   kind: 1
-  amount: 12
+  amount: 15
   upgradedBonus: 3

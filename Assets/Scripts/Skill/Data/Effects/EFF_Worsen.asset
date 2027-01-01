@@ -12,5 +12,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9c1f0b470dba3dd47b0a20ef2e11a6ee, type: 3}
   m_Name: EFF_Worsen
   m_EditorClassIdentifier: Assembly-CSharp::WorsenEffectDefinition
-  damagePerKind: 4
+  damagePerKind: 6
   upgradedBonusDamage: 2

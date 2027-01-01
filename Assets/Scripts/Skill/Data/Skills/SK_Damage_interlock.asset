@@ -9,17 +9,18 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f9663d85561eb254e8eb38326cf6fead, type: 3}
-  m_Name: SK_Composable_interlock
-  m_EditorClassIdentifier: Assembly-CSharp::ComposableSkillDefinition
+  m_Script: {fileID: 11500000, guid: fa9630c7bad553d4b846084f2dbad158, type: 3}
+  m_Name: SK_Damage_interlock
+  m_EditorClassIdentifier: Assembly-CSharp::DamageSkillDefinition
   skillId: "\u76F8\u6263"
   displayName: "\u76F8\u6263"
   icon: {fileID: 0}
-  description: "\u7372\u5F97 {\u8B77\u76FE} \u9EDE\u8B77\u76FE\u3002\n\u4E0B\u4E00\u500B\u662F\u9632\u79A6\u9EDE\u6642\uFF0C\u5B83\u591A\u7D66
+  description: "\u9020\u6210 {\u50B7\u5BB3} \u9EDE\u50B7\u5BB3\u3002\n\u7372\u5F97
+    {\u8B77\u76FE} \u9EDE\u8B77\u76FE\u3002\n\u82E5\u7DCA\u63A5\u8457\u9023\u5230\u9632\u79A6\u9EDE\uFF0C\u90A3\u500B\u9632\u79A6\u9EDE\u518D\u7D66
     {\u4E0B\u4E00\u9EDE} \u9EDE\u8B77\u76FE\u3002"
   upgradedDescription: 
   animationStateName: debuff
-  castEffectTarget: 0
+  castEffectTarget: 1
   castEffect:
     prefab: {fileID: 0}
     lifetime: 2
@@ -38,6 +39,14 @@ MonoBehaviour:
   archetype: 8
   role: 0
   designPurpose: "\u628A\u9632\u79A6\u9EDE\u6392\u5728\u5B83\u5F8C\u9762\u3002"
-  effects:
+  damage: 4
+  scaleWithCasterAttackPower: 0
+  hitCount: 1
+  hitsAllEnemies: 0
+  overflowToNextEnemy: 0
+  extraEffects:
   - {fileID: 11400000, guid: 5489a2059d8adce43b2728f76adc4c54, type: 2}
   - {fileID: 11400000, guid: ee952e97db3728a499b0fab236abe77e, type: 2}
+  damageBonuses: []
+  upgradedBonusDamage: 2
+  upgradedBonusHits: 0

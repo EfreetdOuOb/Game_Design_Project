@@ -16,5 +16,5 @@ MonoBehaviour:
   perUnit: 1
   upgradedBonusPerUnit: 0
   minimum: 2
-  cap: 16
-  upgradedBonusCap: 8
+  cap: 20
+  upgradedBonusCap: 10

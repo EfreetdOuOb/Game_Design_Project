@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: BON_Chase
   m_EditorClassIdentifier: Assembly-CSharp::ConditionDamageBonus
   condition: 3
-  bonus: 17
+  bonus: 22
   upgradedBonus: 6

@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: BON_Hammer
   m_EditorClassIdentifier: Assembly-CSharp::ConditionDamageBonus
   condition: 4
-  bonus: 9
+  bonus: 12
   upgradedBonus: 0

@@ -14,3 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CounterEffectDefinition
   cap: 24
   upgradedBonusCap: 8
+  multiplier: 1.5

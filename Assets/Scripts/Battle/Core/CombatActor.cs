@@ -95,8 +95,12 @@ public class CombatActor : MonoBehaviour
     public int CounterCap { get; private set; }
     public float CounterMultiplier { get; private set; } = 1f;
 
-    public void ArmCounter(int cap, float multiplier)
+    /// <summary>打回去的傷害是擋下那一下的幾倍（上限套在這之後）</summary>
+    public float CounterRate { get; private set; } = 1f;
+
+    public void ArmCounter(int cap, float multiplier, float rate)
     {
+        CounterRate = Mathf.Max(CounterRate, rate);
         CounterCap = Mathf.Max(CounterCap, cap);
         CounterMultiplier = Mathf.Max(CounterMultiplier, multiplier);
     }
@@ -105,6 +109,7 @@ public class CombatActor : MonoBehaviour
     {
         CounterCap = 0;
         CounterMultiplier = 1f;
+        CounterRate = 1f;
     }
 
     // ---- 毒 ----
@@ -264,6 +269,7 @@ public class CombatActor : MonoBehaviour
         weakMinMultiplier = source.weakMinMultiplier;
         CounterCap = source.CounterCap;
         CounterMultiplier = source.CounterMultiplier;
+        CounterRate = source.CounterRate;
         poisonDormant = source.poisonDormant;
         poisonAmplified = source.poisonAmplified;
 

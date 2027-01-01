@@ -752,7 +752,7 @@ public class EnemyCombatAI : MonoBehaviour
         // 反震：整下被擋住就記下來，這一招打完再打回去（一回合一次）
         if (result.FullyBlocked && playerActor.CounterCap > 0 && counterDamage <= 0)
         {
-            counterDamage = Mathf.RoundToInt(Mathf.Min(result.Calculated, playerActor.CounterCap) * playerActor.CounterMultiplier);
+            counterDamage = Mathf.RoundToInt(Mathf.Min(result.Calculated * playerActor.CounterRate, playerActor.CounterCap) * playerActor.CounterMultiplier);
             playerActor.ClearCounter();
         }
 

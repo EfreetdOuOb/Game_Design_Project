@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: BON_Resonance
   m_EditorClassIdentifier: Assembly-CSharp::ConditionDamageBonus
   condition: 2
-  bonus: 7
-  upgradedBonus: 3
+  bonus: 9
+  upgradedBonus: 4

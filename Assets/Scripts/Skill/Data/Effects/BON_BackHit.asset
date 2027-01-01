@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: BON_BackHit
   m_EditorClassIdentifier: Assembly-CSharp::ConditionDamageBonus
   condition: 1
-  bonus: 14
-  upgradedBonus: 3
+  bonus: 18
+  upgradedBonus: 4

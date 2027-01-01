@@ -12,6 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d827e8af142bdc04584ffe61c3350c92, type: 3}
   m_Name: BON_StrokeHits
   m_EditorClassIdentifier: Assembly-CSharp::StrokeHitsDamageBonus
-  damagePerHit: 2
+  damagePerHit: 3
   maxHits: 8
   upgradedBonusPerHit: 1
