@@ -579,7 +579,9 @@ public class EnemyCombatAI : MonoBehaviour
         }
 
         int next = -1;
-        if (followSequenceOrder)
+        if (budget != null && budget.PreferDefense && Allowed(budget, FindDefenseStep()))
+            next = actionSequence.IndexOf(FindDefenseStep());
+        else if (followSequenceOrder)
             next = (currentActionIndex + 1) % actionSequence.Count;
         else if (currentActionIndex < 0 && firstActionIndex >= 0 && firstActionIndex < actionSequence.Count
             && Allowed(budget, actionSequence[firstActionIndex]))
@@ -608,7 +610,13 @@ public class EnemyCombatAI : MonoBehaviour
         currentActionIndex = next;
     }
 
-    private bool Allowed(EnemyTurnBudget budget, EnemyActionStep step) => budget == null || budget.Allows(step, PlannedDamage(step));
+    private bool Allowed(EnemyTurnBudget budget, EnemyActionStep step) =>
+        step != null && (budget == null || budget.Allows(step, PlannedDamage(step)));
+
+    public bool HasDefense => FindDefenseStep() != null;
+
+    private EnemyActionStep FindDefenseStep() =>
+        actionSequence?.Find(step => step != null && step.actionType == EnemyActionType.Defense);
 
     private int PickWeighted(bool respectLimit, EnemyTurnBudget budget)
     {

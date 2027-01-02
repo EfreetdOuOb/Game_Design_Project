@@ -26,9 +26,6 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 31816e476e79e824bada1ddbfbfebcf4, type: 2}
   - {fileID: 11400000, guid: b75d325e7ed583b45a8840af8778a270, type: 2}
   - {fileID: 11400000, guid: 75b241cbfc0c7f64b8ff91f3058f9e7e, type: 2}
-  - {fileID: 11400000, guid: 22885cc9e55480149aaba57b5ccc47c8, type: 2}
-  - {fileID: 11400000, guid: 1247404f0db91fb4483beef1f6705b75, type: 2}
-  - {fileID: 11400000, guid: 60ff77f24e3de8345a52c7458e03713e, type: 2}
   nodeRewards:
   - {fileID: 11400000, guid: 6f940511b1958004b82ad5194420cfbc, type: 2}
   eventDefinitions:

@@ -15,6 +15,9 @@ public sealed class EnemyTurnBudget
     /// <summary>這一隻一定要攻擊（第一回合被選中的那隻）</summary>
     public bool MustAttack { get; set; }
 
+    /// <summary>這一隻有防禦招就出防禦（第一回合沒輪到攻擊的那幾隻）</summary>
+    public bool PreferDefense { get; set; }
+
     public EnemyTurnBudget(int attackers)
     {
         attackersLeft = attackers;
@@ -54,7 +57,7 @@ public sealed class EnemyTurnBudget
 }
 
 /// <summary>
-/// 多怪戰排下一回合：第一回合只有一隻攻擊；每回合最多一隻重擊、一隻用干擾，總傷害有上限。
+/// 多怪戰排下一回合：第一回合只有一隻攻擊、其他的能防禦就防禦；每回合最多一隻重擊、一隻用干擾，總傷害有上限。
 /// 只剩一隻時照單怪的抽法，沒有限制。
 /// </summary>
 public static class EnemyGroupPlanner
@@ -64,12 +67,17 @@ public static class EnemyGroupPlanner
     public static void PlanFirstTurn(IReadOnlyList<EnemyCombatAI> enemies)
     {
         Shuffle(enemies);
+        // 沒有防禦招的排最前面去攻擊，另一隻才能擺防禦
+        int attacker = order.FindIndex(enemy => !enemy.HasDefense);
+        if (attacker > 0)
+            (order[0], order[attacker]) = (order[attacker], order[0]);
         EnemyTurnBudget budget = new EnemyTurnBudget(1) { MustAttack = true };
         foreach (EnemyCombatAI enemy in order)
         {
             enemy.ResetPlan();
             enemy.PlanNextTurn(budget);
             budget.MustAttack = false;
+            budget.PreferDefense = true;
         }
     }
 
