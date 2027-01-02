@@ -87,6 +87,7 @@ public class TutorialDirector : MonoBehaviour
         }
 
         Instance?.End();
+        InterferenceHint.ForgetAll();
         // 先掛上：重開一局時地圖照路線產生，也不會跳出圖片教學
         Instance = new GameObject("TutorialDirector").AddComponent<TutorialDirector>();
         Instance.Route = new TutorialRoute();

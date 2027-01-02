@@ -4,8 +4,9 @@ using UnityEngine;
 using static TutorialSpotlight;
 
 /// <summary>
-/// 四種干擾（炸彈、封點、移光、牆）第一次出現在盤面上時，用高亮說明一次：只亮被影響的點和那隻怪，點一下繼續。
-/// 一回合最多跳一種，沒輪到的下次遇到再說。看過的紀錄存在 PlayerPrefs。
+/// 四種干擾（炸彈、封點、移光、牆）出現在盤面上時用高亮說明：只亮被影響的點和那隻怪，點一下繼續。
+/// 一回合最多跳一種，沒輪到的下次遇到再說。同一場戰鬥同一種只說一次；
+/// 勾了「不再提示」才記到 PlayerPrefs，以後都不跳，開始教學時清掉重來。
 /// 由 <see cref="InterferenceView"/> 在輪到玩家、光都飛到之後呼叫。
 /// </summary>
 public static class InterferenceHint
@@ -20,9 +21,27 @@ public static class InterferenceHint
     };
 
     private static TutorialSpotlight spotlight;
+    private static readonly HashSet<BoardInterference.Kind> shownThisBattle = new HashSet<BoardInterference.Kind>();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() => spotlight = null;
+    private static void ResetStatics()
+    {
+        spotlight = null;
+        shownThisBattle.Clear();
+    }
+
+    /// <summary>開戰時呼叫：沒勾「不再提示」的，這一場可以再說一次</summary>
+    public static void BeginBattle() => shownThisBattle.Clear();
+
+    /// <summary>玩家選了看教學：四種說明全部重新提示</summary>
+    public static void ForgetAll()
+    {
+        foreach (BoardInterference.Kind kind in Order)
+            PlayerPrefs.DeleteKey(KeyPrefix + kind);
+
+        PlayerPrefs.Save();
+        shownThisBattle.Clear();
+    }
 
     public static void TryShow(ui_thread board, InterferenceView view)
     {
@@ -31,7 +50,7 @@ public static class InterferenceHint
 
         foreach (BoardInterference.Kind kind in Order)
         {
-            if (PlayerPrefs.GetInt(KeyPrefix + kind, 0) == 1)
+            if (shownThisBattle.Contains(kind) || PlayerPrefs.GetInt(KeyPrefix + kind, 0) == 1)
                 continue;
 
             List<Target> lit = Targets(kind, board, view);
@@ -40,8 +59,12 @@ public static class InterferenceHint
 
             spotlight = TutorialSpotlight.Create();
             spotlight.Show(lit, Text(kind), Side.Below, Close, nearFirst: true);
-            PlayerPrefs.SetInt(KeyPrefix + kind, 1);
-            PlayerPrefs.Save();
+            spotlight.ShowCheckbox("不再提示", never =>
+            {
+                PlayerPrefs.SetInt(KeyPrefix + kind, never ? 1 : 0);
+                PlayerPrefs.Save();
+            });
+            shownThisBattle.Add(kind);
             return;
         }
     }

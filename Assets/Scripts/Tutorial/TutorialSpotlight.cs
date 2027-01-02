@@ -90,6 +90,9 @@ public class TutorialSpotlight : MonoBehaviour
     private RectTransform box;
     private Text boxText;
     private Text continueText;
+    // 「不再提示」之類的勾選列，放在小字框下緣；沒用到時是 null
+    private RectTransform checkRow;
+    private const float CheckRowHeight = 52f;
     private Side side;
     // 小字靠著第一個目標擺，不是整群目標的旁邊
     private bool boxNearFirst;
@@ -208,8 +211,74 @@ public class TutorialSpotlight : MonoBehaviour
         material.SetFloat("_Dim", DimAlpha);
         continueText.gameObject.SetActive(clickAnywhere);
         box.gameObject.SetActive(true);
+        ClearCheckbox();
         SetText(text);
         Refresh();
+    }
+
+    /// <summary>
+    /// 在小字框下緣加一列勾選。按它只切換勾選，不算「點一下繼續」。要在 <see cref="Show"/> 之後呼叫。
+    /// </summary>
+    public void ShowCheckbox(string label, Action<bool> changed)
+    {
+        ClearCheckbox();
+        checkRow = NewRect("Check", box);
+
+        // 整列都點得到（透明底），差一點點沒按到方框也不會變成繼續
+        Image hit = checkRow.gameObject.AddComponent<Image>();
+        hit.color = Color.clear;
+
+        Text text = NewText("Label", checkRow, 24, Cream);
+        text.text = label;
+        text.alignment = TextAnchor.MiddleLeft;
+        text.horizontalOverflow = HorizontalWrapMode.Overflow;
+        float labelWidth = text.preferredWidth;
+        const float square = 26f;
+        const float spacing = 12f;
+        float start = -(square + spacing + labelWidth) * 0.5f;
+        text.rectTransform.sizeDelta = new Vector2(labelWidth, CheckRowHeight);
+        text.rectTransform.anchoredPosition = new Vector2(start + square + spacing + labelWidth * 0.5f, 0f);
+
+        RectTransform frame = NewSquare("Frame", checkRow, square, Gold);
+        frame.anchoredPosition = new Vector2(start + square * 0.5f, 0f);
+        NewSquare("Hole", frame, square - 6f, Outline);
+        GameObject tick = NewSquare("Tick", frame, square - 12f, Gold).gameObject;
+        tick.SetActive(false);
+
+        checkRow.gameObject.AddComponent<Button>().onClick.AddListener(() =>
+        {
+            tick.SetActive(!tick.activeSelf);
+            changed(tick.activeSelf);
+        });
+
+        Vector2 size = box.sizeDelta;
+        size = new Vector2(Mathf.Max(size.x, square + spacing + labelWidth + PadX * 2f), size.y + CheckRowHeight);
+        box.sizeDelta = size;
+        boxText.rectTransform.anchoredPosition = new Vector2(0f, CheckRowHeight * 0.5f);
+        checkRow.sizeDelta = new Vector2(size.x, CheckRowHeight);
+        checkRow.anchoredPosition = new Vector2(0f, -size.y * 0.5f + CheckRowHeight * 0.5f + 6f);
+        Refresh();
+    }
+
+    private void ClearCheckbox()
+    {
+        boxText.rectTransform.anchoredPosition = Vector2.zero;
+        if (checkRow == null)
+            return;
+
+        checkRow.gameObject.SetActive(false);
+        Destroy(checkRow.gameObject);
+        checkRow = null;
+    }
+
+    private static RectTransform NewSquare(string name, Transform parent, float size, Color color)
+    {
+        RectTransform rect = NewRect(name, parent);
+        Image image = rect.gameObject.AddComponent<Image>();
+        image.color = color;
+        image.raycastTarget = false;
+        rect.sizeDelta = new Vector2(size, size);
+        return rect;
     }
 
     /// <summary>

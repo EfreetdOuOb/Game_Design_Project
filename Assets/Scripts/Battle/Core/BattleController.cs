@@ -58,6 +58,7 @@ public class BattleController : MonoBehaviour
 
         BattleBombManager.Instance?.ClearAllBombs();
         BoardInterference.Clear();
+        InterferenceHint.BeginBattle();
         BattleFormation.Instance?.Deploy(_enemies);
         BattleStageDirector.Instance?.ResetStage();
 
