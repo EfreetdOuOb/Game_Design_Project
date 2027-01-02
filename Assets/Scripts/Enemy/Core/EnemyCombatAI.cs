@@ -365,6 +365,16 @@ public class EnemyCombatAI : MonoBehaviour
             RollInterferencePlan();
     }
 
+    private bool alwaysInterfere;
+
+    /// <summary>之後每回合一定放牆或炸彈（王的第二階段）。下一回合已經排好的話，干擾重骰一次。</summary>
+    public void AlwaysInterfere()
+    {
+        alwaysInterfere = true;
+        if (HasPlan)
+            RollInterferencePlan();
+    }
+
     // 牆和炸彈共用一次骰：先看牆，接著的區間才是炸彈，剩下的什麼都沒有
     private void RollInterferencePlan(EnemyTurnBudget budget = null)
     {
@@ -373,6 +383,13 @@ public class EnemyCombatAI : MonoBehaviour
         plannedWall = canRaiseWall && roll < wallChance;
         float bombFrom = canRaiseWall ? wallChance : 0f;
         plannedBomb = !plannedWall && canPlaceBomb && roll < bombFrom + bombPlacementChance;
+        if (alwaysInterfere && canRaiseWall)
+        {
+            // 把「什麼都沒有」的區間照比例分掉；炸彈放不下就改立牆
+            float bombShare = canPlaceBomb && CanPlaceBombNow ? bombPlacementChance : 0f;
+            plannedBomb = roll * (wallChance + bombShare) >= wallChance && bombShare > 0f;
+            plannedWall = !plannedBomb;
+        }
         plannedSeal = canSealPoint && Random.value < sealChance;
         plannedLight = canMoveLight && Random.value < lightMoveChance;
 

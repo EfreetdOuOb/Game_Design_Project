@@ -77,6 +77,15 @@ public class MagicCircleMotion : MonoBehaviour
         ShowImmediately();
     }
 
+    /// <summary>不播動畫直接藏起來（王的進場）</summary>
+    public void HideImmediately()
+    {
+        DOTween.Kill(this);
+        group.alpha = 0f;
+        group.blocksRaycasts = false;
+        IsCollapsed = true;
+    }
+
     /// <summary>不播動畫直接回到原位（換場、重新開始時用）</summary>
     public void ShowImmediately()
     {

@@ -66,6 +66,18 @@ public class BattleController : MonoBehaviour
         if (_acting.Count > 1)
             EnemyGroupPlanner.PlanFirstTurn(_acting);
 
+        // 王先演進場，演完才開始第一回合
+        BossEncounter boss = null;
+        foreach (EnemyDead enemy in _enemies)
+            boss ??= enemy.GetComponent<BossEncounter>();
+
+        if (boss != null && _turnManager != null)
+        {
+            _turnManager.IsBattleLocked = true;
+            boss.PrepareIntro(_turnManager.ResetBattle);
+            return;
+        }
+
         _turnManager?.ResetBattle();
     }
 
@@ -132,6 +144,8 @@ public class BattleController : MonoBehaviour
 
         CollectLiving(_acting);
         bool group = _acting.Count > 1;
+        // 這一筆打到半血：先演第二階段，王才出手
+        yield return PlayPhaseChanges(_acting);
         foreach (EnemyCombatAI enemy in _acting)
         {
             if (enemy == null || !enemy.CanAct())
@@ -143,6 +157,14 @@ public class BattleController : MonoBehaviour
             // 敵人被反震打死時，勝利由死亡動畫播完後的 NotifyEnemyDeath 判定
             if (_battleEnded) yield break;
 
+            // 這回合出完招才加強，給玩家看過的意圖數字才不會中途變大
+            BossEncounter boss = enemy.GetComponent<BossEncounter>();
+            if (boss != null)
+            {
+                yield return boss.PlayEnrage();
+                boss.ApplyEnrage();
+            }
+
             if (!group)
                 enemy.PlanNextTurn();
 
@@ -153,6 +175,18 @@ public class BattleController : MonoBehaviour
         {
             yield return new WaitForSeconds(_poisonBeat);
             yield return WaitForFormation();
+
+            // 毒扣到半血：下一回合已經排好，加強時干擾會重骰
+            CollectLiving(_acting);
+            foreach (EnemyCombatAI enemy in _acting)
+            {
+                BossEncounter boss = enemy.GetComponent<BossEncounter>();
+                if (boss == null)
+                    continue;
+
+                yield return boss.PlayEnrage();
+                boss.ApplyEnrage();
+            }
         }
 
         // 多怪：毒扣完血、確定誰還活著，才一起排下一回合
@@ -170,6 +204,15 @@ public class BattleController : MonoBehaviour
 
         if (_turnManager != null && _turnManager.CurrentPhase == TurnPhase.EnemyTurn)
             _turnManager.EndEnemyTurn();
+    }
+
+    private static IEnumerator PlayPhaseChanges(List<EnemyCombatAI> enemies)
+    {
+        foreach (EnemyCombatAI enemy in enemies)
+        {
+            if (enemy != null && enemy.TryGetComponent(out BossEncounter boss))
+                yield return boss.PlayEnrage();
+        }
     }
 
     private static void CollectLiving(List<EnemyCombatAI> results)

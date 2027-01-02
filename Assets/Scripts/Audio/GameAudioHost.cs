@@ -74,6 +74,9 @@ public class GameAudioHost : MonoBehaviour
         to.DOKill();
         to.clip = clip;
         to.volume = 0f;
+        to.pitch = cue.pitch;
+        // 同一首只是換速度（王的第二階段）：從原本播到的地方接下去
+        to.time = from.clip == clip && from.isPlaying ? from.time : 0f;
         to.Play();
         to.DOFade(MusicTargetVolume, fadeSeconds).SetUpdate(true);
     }

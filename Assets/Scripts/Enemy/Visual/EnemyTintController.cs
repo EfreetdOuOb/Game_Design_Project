@@ -3,6 +3,7 @@ using UnityEngine;
 
 public enum TintChannel
 {
+    Enrage,   // 常駐的底色放最前面，暈眩、閃光疊在它上面
     Stun,
     Flash,
     Waiting

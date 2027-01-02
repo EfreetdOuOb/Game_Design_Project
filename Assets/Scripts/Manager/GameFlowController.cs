@@ -121,7 +121,7 @@ public class GameFlowController : MonoBehaviour
         TutorialDirector.Instance?.End();
         testBattle = true;
         _cornerPickPanel?.Close();
-        currentNodeIsBoss = false;
+        currentNodeIsBoss = encounter.tier == BattleTier.Boss;
         _mapController?.CloseMap();
         List<CombatActor> enemies = _nodeContentManager.StartTestBattle(encounter, layerIndex);
         EnterBattle();

@@ -63,6 +63,8 @@ public class SoundBank : ScriptableObject
     public SoundCue enemyDeath;
     public SoundCue playerDeath;
     public SoundCue enemyStep;
+    [Tooltip("王進場和進第二階段時的吼聲")]
+    public SoundCue bossRoar;
 
     [Header("炸彈")]
     public SoundCue bombPlaced;
@@ -78,4 +80,6 @@ public class SoundBank : ScriptableObject
     public SoundCue mapMusic;
     public SoundCue battleMusic;
     public SoundCue bossMusic;
+    [Tooltip("王的第二階段")]
+    public SoundCue bossEnrageMusic;
 }

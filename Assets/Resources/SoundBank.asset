@@ -58,3 +58,5 @@ MonoBehaviour:
   mapMusic: {fileID: 11400000, guid: 9e687bfab19a64043b668b0dd4d68bb2, type: 2}
   battleMusic: {fileID: 11400000, guid: 3e186adbadcab1e4c9c15688dc8cbaef, type: 2}
   bossMusic: {fileID: 11400000, guid: d18e4a7df75bd3049ba1a932d2fa48ef, type: 2}
+  bossEnrageMusic: {fileID: 11400000, guid: b055e7a6e0000000000000000000f002, type: 2}
+  bossRoar: {fileID: 11400000, guid: b055e7a6e0000000000000000000f001, type: 2}
