@@ -65,6 +65,7 @@ public class InterferenceView : MonoBehaviour
     {
         StopAllCoroutines();
         InterferenceHint.Close();
+        FirstTimeHint.Close();
         for (int i = BoardInterference.Pending.Count - 1; i >= 0; i--)
             BoardInterference.Reveal(BoardInterference.Pending[i]);
 
@@ -200,7 +201,10 @@ public class InterferenceView : MonoBehaviour
 
         yield return new WaitForSeconds(FlashSeconds + 0.2f);
         if (TurnManager.Instance == null || TurnManager.Instance.CurrentPhase == TurnPhase.PlayerTurn)
+        {
             InterferenceHint.TryShow(input, this);
+            FirstTimeHint.TryShowOnTurn();
+        }
     }
 
     /// <summary>沿著牆的幾個小範圍（高亮用）。牆是斜的時候，整條的外框會包到太多東西</summary>

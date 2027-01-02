@@ -17,6 +17,7 @@ MonoBehaviour:
   minLayer: 0
   maxLayer: 99
   enemyPrefabs:
-  - {fileID: 2428640058943951790, guid: 7291d496eda496c46a85e621147852d0, type: 3}
+  - {fileID: 856452432642111229, guid: f388c984310a40bd9c8e27cbf57905a5, type: 3}
+  - {fileID: 2428640058943951790, guid: 1022fac48d58407fa6b6d632440d8a15, type: 3}
   fixedSkillRewards: []
   victoryDialogueLines: []

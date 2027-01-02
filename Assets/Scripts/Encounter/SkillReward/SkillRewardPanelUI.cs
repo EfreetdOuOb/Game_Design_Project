@@ -61,6 +61,8 @@ public class SkillRewardPanelUI : MonoBehaviour
     public RectTransform MustPickBar { get; private set; }
     /// <summary>教學高亮用：確定按鈕</summary>
     public RectTransform ConfirmRect => confirm?.Rect;
+    /// <summary>已經點了一個技能、還沒按確定（教學用）</summary>
+    public bool HasSelection => selectedSkill != null;
     /// <summary>這一次已經選好技能了</summary>
     public bool HasChosen => chosen;
 

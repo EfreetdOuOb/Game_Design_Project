@@ -59,12 +59,14 @@ public class BattleController : MonoBehaviour
         BattleBombManager.Instance?.ClearAllBombs();
         BoardInterference.Clear();
         InterferenceHint.BeginBattle();
+        FirstTimeHint.BeginBattle();
         BattleFormation.Instance?.Deploy(_enemies);
         BattleStageDirector.Instance?.ResetStage();
 
         // 多怪：第一回合的意圖要在玩家回合開始前就照限制排好
         CollectLiving(_acting);
-        if (_acting.Count > 1)
+        // 教學的兩隻敵人照固定招式兩隻都攻擊，不套「第一回合只有一隻攻擊」
+        if (_acting.Count > 1 && !TutorialDirector.IsRunning)
             EnemyGroupPlanner.PlanFirstTurn(_acting);
 
         // 王先演進場，演完才開始第一回合

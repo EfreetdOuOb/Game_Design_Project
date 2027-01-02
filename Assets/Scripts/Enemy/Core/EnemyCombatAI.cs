@@ -225,6 +225,9 @@ public class EnemyCombatAI : MonoBehaviour
             StartCoroutine(PlayActionAnimation(current)); // 上盾這一刻就擺出防禦動作，特效、聲音、跳字同一格
     }
 
+    /// <summary>這回合要出的招式種類</summary>
+    public EnemyActionType CurrentActionType => GetCurrentAction().actionType;
+
     public bool CanAct()
     {
         return enemyActor != null

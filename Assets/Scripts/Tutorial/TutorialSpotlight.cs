@@ -42,6 +42,12 @@ public class TutorialSpotlight : MonoBehaviour
         public static Target World(Transform root, float padding = 16f) =>
             new Target { world = root, padding = padding };
 
+        // 只照點擊範圍框（敵人身上分開的武器模型會讓外框大很多）
+        public bool hitBoxOnly;
+
+        public static Target Body(Transform root, float padding = 8f) =>
+            new Target { world = root, padding = padding, hitBoxOnly = true };
+
         public static Target Circle(RectTransform rect, float padding = 12f) =>
             new Target { rect = rect, circle = true, padding = padding };
 
@@ -397,7 +403,7 @@ public class TutorialSpotlight : MonoBehaviour
             Rect area;
             if (target.world != null)
             {
-                if (!TryWorldRect(target.world, out area))
+                if (!TryWorldRect(target.world, target.hitBoxOnly, out area))
                     continue;
             }
             else
@@ -549,14 +555,14 @@ public class TutorialSpotlight : MonoBehaviour
     }
 
     // 只算模型，火焰之類的粒子範圍太大
-    private bool TryWorldRect(Transform root, out Rect area)
+    private bool TryWorldRect(Transform root, bool hitBoxOnly, out Rect area)
     {
         area = default;
         Camera cam = Camera.main;
         if (cam == null || !root.gameObject.activeInHierarchy)
             return false;
 
-        List<Bounds> parts = root.GetComponentsInChildren<Renderer>()
+        List<Bounds> parts = hitBoxOnly ? new List<Bounds>() : root.GetComponentsInChildren<Renderer>()
             .Where(item => item.enabled && (item is MeshRenderer || item is SkinnedMeshRenderer)
                 && !item.name.EndsWith("_FootShadow"))
             .Select(item => item.bounds)

@@ -37,10 +37,12 @@ public class SkillUpgradePanelUI : MonoBehaviour
         selectedBar = null;
         confirm.Set(true, false);
         Rebuild();
+        FirstTimeHint.TryShowUpgrade(_scroll.viewport != null ? _scroll.viewport : (RectTransform)_scroll.transform);
     }
 
     public void Close()
     {
+        FirstTimeHint.Close();
         Clear();
         gameObject.SetActive(false);
     }

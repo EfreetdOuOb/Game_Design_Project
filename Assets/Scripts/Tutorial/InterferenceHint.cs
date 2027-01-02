@@ -21,6 +21,8 @@ public static class InterferenceHint
     };
 
     private static TutorialSpotlight spotlight;
+    /// <summary>干擾說明正在畫面上</summary>
+    public static bool IsShowing => spotlight != null;
     private static readonly HashSet<BoardInterference.Kind> shownThisBattle = new HashSet<BoardInterference.Kind>();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

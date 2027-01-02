@@ -53,6 +53,9 @@ public class TutorialDirector : MonoBehaviour
     private ui_thread board;
     private CombatActor player;
     private CombatActor enemy;
+    // 場上全部的敵人（戰鬥二有兩隻）
+    private readonly List<CombatActor> enemies = new List<CombatActor>();
+    private GestureCombatActionHandler handler;
     private LightPoint lightPoint;
     private GestureActionRouter router;
     private GameFlowController flow;
@@ -88,6 +91,7 @@ public class TutorialDirector : MonoBehaviour
 
         Instance?.End();
         InterferenceHint.ForgetAll();
+        FirstTimeHint.ForgetAll();
         // 先掛上：重開一局時地圖照路線產生，也不會跳出圖片教學
         Instance = new GameObject("TutorialDirector").AddComponent<TutorialDirector>();
         Instance.Route = new TutorialRoute();
@@ -102,8 +106,10 @@ public class TutorialDirector : MonoBehaviour
         flow.RunRestarting += End;
 
         PlayerSkillPool.Instance.ReplaceForTest(new[] { Skill(Sharpen), Skill(DoubleHit), Skill(Overflow) });
+        // 收招要讓玩家自己從備用拖上場，拖過之前新技能不自動上場
+        PlayerSkillPool.Instance.AutoFill = false;
         router = FindAnyObjectByType<GestureActionRouter>(FindObjectsInactive.Include);
-        GestureCombatActionHandler handler = FindAnyObjectByType<GestureCombatActionHandler>(FindObjectsInactive.Include);
+        handler = FindAnyObjectByType<GestureCombatActionHandler>(FindObjectsInactive.Include);
         player = handler.self;
         lightPoint = handler.Light;
         map = FindAnyObjectByType<MapController>(FindObjectsInactive.Include);
@@ -165,6 +171,9 @@ public class TutorialDirector : MonoBehaviour
     {
         yield return WaitForMap();
         map.OpenMap();   // 捲到現在的位置
+        yield return ClickStep(Array.Empty<Target>(), $"接下來，技能的位置\n{Key("每回合都會更換")}。", Side.Right);
+        yield return ClickStep(NamedButton("SkillListBtn"), $"將游標{Key("移到圖示上")}，\n即可查看說明。", Side.Right);
+        yield return ClickStep(NamedButton("SettingsBtn"), $"規則可在設定裡的\n{Key("教學手冊")}查詢。", Side.Below);
         yield return ClickStep(map.SelectableNodeRects().Select(rect => Target.Circle(rect, 22f)),
             $"教學結束，接下來請{Key("自行選路")}。", Side.Left);
     }
@@ -189,8 +198,11 @@ public class TutorialDirector : MonoBehaviour
 
         spotlight.Block();
         router.SetFixedLayout(layout());
-        enemy = CombatTargetQuery.FrontEnemy.GetComponent<CombatActor>();
-        enemy.HpFloor = 1;
+        CombatTargetQuery.CollectAliveEnemies(enemies);
+        handler.EnsureTarget();
+        enemy = handler.CurrentTarget;
+        foreach (CombatActor actor in enemies)
+            actor.HpFloor = 1;
         player.HpFloor = 1;
     }
 
@@ -200,8 +212,17 @@ public class TutorialDirector : MonoBehaviour
         router.SetFixedLayout(null);
         GesturePointRegistry.Instance.PinSkillCorner(0);
         lightPoint.Suppressed = false;
-        enemy.HpFloor = 0;
+        ReleaseEnemies();
         spotlight.Hide();
+    }
+
+    private void ReleaseEnemies()
+    {
+        foreach (CombatActor actor in enemies)
+        {
+            if (actor != null)
+                actor.HpFloor = 0;
+        }
     }
 
     // 打完、選完獎勵回到地圖，回滿血
@@ -224,10 +245,18 @@ public class TutorialDirector : MonoBehaviour
 
         yield return WaitForTurn();
         BattleSpeed.HoldForTutorial(false);
+        yield return ClickStep(PointTargets(RouteFirst),
+            $"{Key("攻擊點")}攻擊敵人 1 下，\n{Key("技能點")}發動技能效果。", Side.Right);
+        yield return ClickStep(AllPoints(), $"每個點只能連{Key("1 次")}，\n線不能交叉，也不能跳過點。", Side.Right);
         yield return ClickStep(new[] { Target.Box(EnemyHud().IntentRect) },
             $"這是敵人的{Key("意圖")}：\n本回合將造成{Key("8 點傷害")}。", Side.Below);
+        PlayerHealthRing ring = PlayerHealthRing.Instance;
+        yield return ClickStep(new[] { Target.Box((RectTransform)ring.transform) },
+            $"防禦點提供{Key("護盾")}抵擋傷害，\n本回合結束時消失。", Side.Right);
         yield return DrawStep(RouteCenter, $"過{Key("中心")}後，\n攻擊點改為{Key("防禦點")}。");
 
+        yield return WaitForTurn();
+        yield return ClickStep(AllPoints(), $"將線拉出後碰回{Key("最後連的點")}，\n即可取消該點。", Side.Right);
         yield return DrawStep(RouteAll, $"一筆連到{Key("所有的點")}，\n獲得{Key("1 格充能")}。");
 
         yield return WaitForTurn();
@@ -241,6 +270,7 @@ public class TutorialDirector : MonoBehaviour
 
         yield return PickForcedReward();
         yield return FinishBattle();
+        yield return EquipStep();
     }
 
     private IEnumerator PickForcedReward()
@@ -251,6 +281,12 @@ public class TutorialDirector : MonoBehaviour
 
         spotlight.Show(new[] { Target.Box(panel.MustPickBar, 6f), Target.Box(panel.ConfirmRect) },
             $"請選擇{Key(Finisher)}：在它之前\n打中愈多下，傷害愈高。", Side.Right);
+        while (!panel.HasSelection && !panel.HasChosen)
+            yield return null;
+
+        if (!panel.HasChosen)
+            spotlight.Show(new[] { Target.Box(panel.MustPickBar, 6f), Target.Box(panel.ConfirmRect) },
+                $"按下{Key("確定")}後才會取得。", Side.Right);
         while (!panel.HasChosen)
             yield return null;
 
@@ -258,9 +294,58 @@ public class TutorialDirector : MonoBehaviour
         ForcedReward = null;
     }
 
+    // 打開技能書，把收招從備用拖到上場的空格
+    private IEnumerator EquipStep()
+    {
+        SkillListPanelUI book = FindAnyObjectByType<SkillListPanelUI>(FindObjectsInactive.Include);
+        PlayerSkillPool pool = PlayerSkillPool.Instance;
+        while (!pool.IsInLineup(Finisher))
+        {
+            bool open = book.gameObject.activeInHierarchy;
+            // 等版面排好
+            yield return null;
+            yield return null;
+            if (!open)
+            {
+                spotlight.Show(NamedButton("SkillListBtn"),
+                    $"{Key("上場")}的技能才會出現。\n請點擊{Key("技能書")}。", Side.Right);
+                while (!book.gameObject.activeInHierarchy)
+                    yield return null;
+            }
+            else
+            {
+                spotlight.Show(new[] { Target.Box(book.TileRect(Finisher)), Target.Box(book.FirstEmptySlot) },
+                    $"{Key("上場")}的技能才會出現。\n請將{Key(Finisher)}拖入空格。", Side.Below);
+                while (book.gameObject.activeInHierarchy && !pool.IsInLineup(Finisher))
+                    yield return null;
+            }
+
+            spotlight.Block();
+        }
+
+        yield return null;
+        yield return ClickStep(new[] { Target.Box(book.TileRect(Finisher)) },
+            $"此後只要有空格，\n新技能會{Key("自動上場")}。", Side.Below);
+        book.Close();
+        spotlight.Hide();
+    }
+
+    // 用名字找畫面上的按鈕；找不到就不亮任何東西，只顯示文字
+    private static Target[] NamedButton(string name)
+    {
+        GameObject button = GameObject.Find(name);
+        return button != null ? new[] { Target.Box((RectTransform)button.transform) } : Array.Empty<Target>();
+    }
+
     private IEnumerator BattleTwo()
     {
         yield return EnterBattle(1, () => LayoutTwo);
+
+        yield return WaitForTurn();
+        yield return SwitchTargetStep();
+        int incoming = EnemyCombatAI.Active.Sum(ai => ai.PreviewDamageToPlayer());
+        yield return ClickStep(enemies.Select(actor => Target.Box(Hud(actor).IntentRect)).ToArray(),
+            $"兩個敵人都會攻擊，\n本回合共受{Key(incoming + " 點傷害")}。", Side.Below);
 
         yield return DrawStep(RouteOrder, $"效果依{Key("連接順序")}發動。\n先連{Sharpen}，最後連{Finisher}。");
 
@@ -281,6 +366,22 @@ public class TutorialDirector : MonoBehaviour
         yield return FinishBattle();
     }
 
+    // 點另一隻敵人，換成這一筆的目標
+    private IEnumerator SwitchTargetStep()
+    {
+        CombatActor other = enemies.FirstOrDefault(actor => actor != handler.CurrentTarget);
+        if (other == null)
+            yield break;
+
+        spotlight.Show(new[] { Target.Body(other.transform), Target.Box(Hud(other).IntentRect) },
+            $"{Key("點擊")}敵人，\n指定這一筆的目標。", Side.Left);
+        while (handler.CurrentTarget != other)
+            yield return null;
+
+        enemy = other;
+        spotlight.Block();
+    }
+
     private IEnumerator BattleThree()
     {
         lightPoint.Suppressed = true;
@@ -294,6 +395,10 @@ public class TutorialDirector : MonoBehaviour
 
         // 接下來兩回合沒有光點，傷害才跟教的一樣。傷害在出手後才結算，回到自己的回合才能關
         yield return WaitForTurn();
+        var lightTargets = new List<Target>();
+        if (lightPoint.PointId > 0)
+            lightTargets.AddRange(PointTargets(new[] { lightPoint.PointId }));
+        yield return ClickStep(lightTargets, $"光點的位置和數字，\n{Key("每回合都會更換")}。", Side.Right);
         lightPoint.Suppressed = true;
         string poiseText = $"一筆連到 3 個攻擊點，\n敵人的{Key("韌性 -1")}。";
         yield return ClickStep(new[] { Target.Box(EnemyHud().PoiseRect) }, poiseText, Side.Below);
@@ -305,6 +410,8 @@ public class TutorialDirector : MonoBehaviour
         EnemyHudView hud = EnemyHud();
         yield return ClickStep(new[] { Target.Box(hud.HpRect), Target.Box(hud.PoiseRect) },
             $"韌性歸零時敵人{Key("暈眩")}，\n跳過下一次行動。", Side.Below);
+        yield return ClickStep(new[] { Target.Box(EnemyHud().PoiseRect) },
+            $"暈眩結束後，\n韌性會{Key("補滿")}。", Side.Below);
         FreePlay();
 
         yield return FinishBattle();
@@ -491,7 +598,9 @@ public class TutorialDirector : MonoBehaviour
             .All(rule => !router.TryGetSkillIdForPoint(rule.pointId, out _) || view.PlateRect(rule.pointId) != null);
     }
 
-    private EnemyHudView EnemyHud() => EnemyHudView.Active.First(view => view.Actor == enemy);
+    private EnemyHudView EnemyHud() => Hud(enemy);
+
+    private static EnemyHudView Hud(CombatActor actor) => EnemyHudView.Active.First(view => view.Actor == actor);
 
     // 全部能連的點：沒有技能的空格不亮
     private IEnumerable<Target> AllPoints() =>
@@ -587,8 +696,9 @@ public class TutorialDirector : MonoBehaviour
             lightPoint.Suppressed = false;
         if (player != null)
             player.HpFloor = 0;
-        if (enemy != null)
-            enemy.HpFloor = 0;
+        ReleaseEnemies();
+        if (PlayerSkillPool.Instance != null)
+            PlayerSkillPool.Instance.AutoFill = true;
         if (rest != null)
         {
             rest.Confirmed -= HandleRestChosen;
