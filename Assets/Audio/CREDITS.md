@@ -7,7 +7,7 @@
 | 按鈕、面板、錯誤、法陣連點 | `SFX/select_*`、`tick_*`、`maximize_008`、`minimize_008`、`error_008`、`glass_002` | Kenney | Interface Sounds — https://kenney.nl/assets/interface-sounds |
 | 書本、金幣、刀、炸彈 | `SFX/book*`、`handleCoins*`、`knifeSlice*`、`metalLatch` | Kenney | RPG Audio — https://kenney.nl/assets/rpg-audio |
 | 打擊、腳步 | `SFX/impact*`、`footstep_concrete_*` | Kenney | Impact Sounds — https://kenney.nl/assets/impact-sounds |
-| 爆炸 | `SFX/explosionCrunch_*` | Kenney | Sci-fi Sounds — https://kenney.nl/assets/sci-fi-sounds |
+| 爆炸（目前沒有使用；炸彈引爆改用 `forceField_000`～`002` 降到 0.6 倍音高，同下面「技能施放：轉換」的檔案） | `SFX/explosionCrunch_*` | Kenney | Sci-fi Sounds — https://kenney.nl/assets/sci-fi-sounds |
 | 短旋律（勝利、失敗、取得） | `Jingles/jingles_PIZZI*` | Kenney | Music Jingles — https://kenney.nl/assets/music-jingles |
 | 魔法聲 | `SFX/magical_*` | JaggedStone | Magic Spell SFX — https://opengameart.org/content/magic-spell-sfx |
 | 地圖音樂 | `Music/GameMusic_ForestTheme_24_0.mp3` | cynicmusic | Dark Forest Theme — https://opengameart.org/content/dark-forest-theme |

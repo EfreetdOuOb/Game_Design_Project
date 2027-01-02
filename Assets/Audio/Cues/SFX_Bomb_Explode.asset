@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: SFX_Bomb_Explode
   m_EditorClassIdentifier: Assembly-CSharp::SoundCue
   clips:
-  - {fileID: 8300000, guid: 6c51d97f7aaa69040a63a27a3eaa2377, type: 3}
-  - {fileID: 8300000, guid: 312f874136c0b1649bd98fc5d3401129, type: 3}
-  - {fileID: 8300000, guid: 412a1a7d90df61f4197f830da804e780, type: 3}
-  volume: 0.91
-  pitch: 1
+  - {fileID: 8300000, guid: 07db9a42105c83c49b04e9ed2b5afe56, type: 3}
+  - {fileID: 8300000, guid: 43cfe6112ea24754c8f894e2951c20ba, type: 3}
+  - {fileID: 8300000, guid: 0a917cf25edacd14382cc44de9ff5e11, type: 3}
+  volume: 0.7
+  pitch: 0.6
   pitchVariation: 0.06
   minInterval: 0.08
