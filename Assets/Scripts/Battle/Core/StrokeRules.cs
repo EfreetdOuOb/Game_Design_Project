@@ -38,7 +38,15 @@ public static class StrokeRules
     /// </summary>
     public static bool HitsLight(GestureResult gesture, GesturePointSnapshot snap, int order, LightPoint light)
     {
-        return light != null && snap.pointId == light.PointIdAt(gesture, order) && LightOrdinal(gesture, order, light) == order;
+        if (light == null)
+            return false;
+
+        int at = light.PointIdAt(gesture, order);
+        if (snap.pointId != at)
+            return false;
+
+        // 移光的回合，過中心後光點在對面：不用管順序
+        return at != light.PointId || LightOrdinal(gesture, order, light) == order;
     }
 
     /// <summary>第 order 個點要拿來比對的光點順位（破韌可能多算一個）</summary>
@@ -55,10 +63,11 @@ public static class StrokeRules
     {
         return gesture != null && gesture.breakOpen && !snap.closing
             && snap.finalFunction != PointFunction.Transform
-            && HitsLight(gesture, snap, order, light);
+            && HitsLight(gesture, snap, order, light)
+            && LightOrdinal(gesture, order, light) == order; // 破韌仍然看數字
     }
 
-    public static void LightPoise(CombatActor target)
+    public static void ReduceOnePoise(CombatActor target)
     {
         if (!CombatTargetQuery.IsAlive(target))
             return;
@@ -66,6 +75,18 @@ public static class StrokeRules
         EnemyPoise poise = CombatTargetQuery.FindPoise(target);
         if (poise != null)
             poise.ReducePoise(1);
+    }
+
+    // ---- 反制 ----
+
+    /// <summary>一筆連滿時要扣韌性的敵人：封點的、立牆的</summary>
+    public static void CollectCounterSources(List<CombatActor> sources)
+    {
+        sources.Clear();
+        if (BoardInterference.SealSource != null)
+            sources.Add(BoardInterference.SealSource);
+        if (BoardInterference.WallSource != null)
+            sources.Add(BoardInterference.WallSource);
     }
 
     /// <summary>蝕毒：造成等於目前毒層數的傷害，毒不消耗。回傳有沒有打出去。</summary>

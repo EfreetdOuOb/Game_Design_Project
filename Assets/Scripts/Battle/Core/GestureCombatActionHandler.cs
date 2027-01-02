@@ -168,9 +168,22 @@ public class GestureCombatActionHandler : MonoBehaviour, IGestureActionHandler
         if (!EnsureTarget())
             return;
 
-        StrokeRules.LightPoise(target);
+        StrokeRules.ReduceOnePoise(target);
         CombatUI.Instance?.AppendBattleLog("破韌：照順位連到光點，韌性 -1");
         BattleTestSession.RecordStyleAction(SkillArchetype.Break);
+    }
+
+    private readonly System.Collections.Generic.List<CombatActor> counterSources = new System.Collections.Generic.List<CombatActor>();
+
+    /// <summary>反制：繞開封點、牆把能連的點全部連到，放干擾的敵人韌性 -1。整筆結算完才扣。</summary>
+    public void ResolveBoardCounter()
+    {
+        StrokeRules.CollectCounterSources(counterSources);
+        foreach (CombatActor source in counterSources)
+        {
+            StrokeRules.ReduceOnePoise(source);
+            CombatUI.Instance?.AppendBattleLog("連滿：" + source.actorId + " 韌性 -1");
+        }
     }
 
     public void ResolveLoopShield(GestureResult stroke)

@@ -655,6 +655,7 @@ private Color GetBaseColorForFunction(PointFunction func)
         result.hasTransform = transformIndex >= 0;
         result.transformPointIndex = transformIndex;
 
+        result.fullBoard = selectedPoints.Count > 0 && DistinctCount() >= AvailablePointCount();
         result.breakOpen = StyleOn(SkillArchetype.Break);
         if (result.breakOpen && LightShift != 0 && Light != null)
             result.extraOrdinal = Light.Ordinal + LightShift;
@@ -989,7 +990,7 @@ private Color GetBaseColorForFunction(PointFunction func)
 
         releasedStyles = StylesUsedBy(result);
 
-        if (charge != null && DistinctCount() >= AvailablePointCount())
+        if (charge != null && result.fullBoard)
             charge.Gain(1);
 
         // 起手就是轉換點的情況，轉換已經在開始拖曳時觸發過了（見 OnDrag），這裡不再重複派發。
@@ -1016,6 +1017,9 @@ private Color GetBaseColorForFunction(PointFunction func)
             yield return actionAnimationSequence.Play(result, actionDispatcher);
         else
             NotifyActionHandlers(result);
+
+        if (result.fullBoard && combat != null)
+            combat.ResolveBoardCounter();
 
         if (stage != null)
             yield return stage.PauseBetweenSides();

@@ -627,10 +627,12 @@ public class BoardStrokeView : MonoBehaviour
             CreateLightPoint();
 
         lightRing.gameObject.SetActive(point != null);
-        lightBadge.gameObject.SetActive(point != null);
+        // 移到對面的光點不用管順序，不顯示數字
+        bool movedAway = point != null && shownId != lightPoint.PointId;
+        lightBadge.gameObject.SetActive(point != null && !movedAway);
         earlier.gameObject.SetActive(choosing);
         later.gameObject.SetActive(choosing);
-        lightNote.gameObject.SetActive(breaking && input.LightShift != 0);
+        lightNote.gameObject.SetActive(breaking && !movedAway && input.LightShift != 0);
         if (point == null)
             return;
 

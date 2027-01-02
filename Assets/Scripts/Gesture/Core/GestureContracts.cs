@@ -47,6 +47,8 @@ public class GestureResult
     public bool breakOpen;
     /// <summary>破韌：另外多算的光點順位（0 = 沒選）</summary>
     public int extraOrdinal;
+    /// <summary>能連的點全部連到了（充能、反制封點和牆）</summary>
+    public bool fullBoard;
 }
 
 public interface IGestureActionHandler

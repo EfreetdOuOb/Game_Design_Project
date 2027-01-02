@@ -36,6 +36,7 @@ public sealed class StrokeForecast
     private readonly List<Shadow> pool = new List<Shadow>();
     private readonly List<CombatActor> realEnemies = new List<CombatActor>();
     private readonly List<CombatActor> aliveShadows = new List<CombatActor>();
+    private readonly List<CombatActor> counterSources = new List<CombatActor>();
     private int enemyCount;
     private int bombsLeft;
 
@@ -83,6 +84,16 @@ public sealed class StrokeForecast
             };
             stroke.SetPath(gesture.pointSnapshots);
             Run(combat, gesture, skills, self, target, stroke, forecast);
+            if (gesture.fullBoard)
+            {
+                StrokeRules.CollectCounterSources(counterSources);
+                foreach (CombatActor source in counterSources)
+                {
+                    int index = realEnemies.IndexOf(source);
+                    if (index >= 0)
+                        StrokeRules.ReduceOnePoise(pool[index].actor);
+                }
+            }
 
             forecast.shieldGain = self.shield - combat.self.shield;
             for (int i = 0; i < enemyCount; i++)
@@ -130,7 +141,7 @@ public sealed class StrokeForecast
             if (snap.replay)
                 StrokeRules.VenomReplay(self, target);
             if (StrokeRules.HitsLightOrdinal(gesture, snap, i + 1, combat.Light))
-                StrokeRules.LightPoise(target);
+                StrokeRules.ReduceOnePoise(target);
             if (!CombatTargetQuery.IsAlive(target))
             {
                 target = FirstAlive();
