@@ -28,6 +28,8 @@ public class BoardStrokeView : MonoBehaviour
     private static readonly Color32 Gold = new Color32(0xFF, 0xC2, 0x1A, 0xFF);
     private static readonly Color32 Venom = new Color32(0x9F, 0xD4, 0x3A, 0xFF);
     private static readonly Color32 VenomEdge = new Color32(0x1F, 0x3A, 0x0C, 0xFF);
+    private static readonly Color32 Break = new Color32(0xE8, 0x4F, 0xC6, 0xFF);
+    private static readonly Color32 BreakEdge = new Color32(0x3C, 0x0A, 0x34, 0xFF);
     private static readonly Color32 LoopFill = new Color32(0x4F, 0x9B, 0xE8, 0x52);
     private static readonly Color32 ShieldInk = new Color32(0xBF, 0xE0, 0xFF, 0xFF);
 
@@ -55,6 +57,11 @@ public class BoardStrokeView : MonoBehaviour
     private UiShape lightBadge;
     private Text lightText;
     private int drawnLight;
+    // 破綻圈
+    private readonly List<UiShape> ringParts = new List<UiShape>();
+    private int usedRingParts;
+    private int drawnRing;
+    private RectTransform ringLayer;
     // 流派動作的標示
     private RectTransform markLayer;
     private RectTransform labelLayer;
@@ -103,6 +110,10 @@ public class BoardStrokeView : MonoBehaviour
         lineLayer.SetSiblingIndex(firstPoint + 2);
         markLayer = CreateLayer("StrokeMarks");
         topLayer = CreateLayer("StrokeTop");
+        // 名稱牌永遠插在最前面、編號和小牌接在後面，所以圈剛好夾在中間：
+        // 蓋住名稱牌（缺口朝下才看得到），不蓋住順序編號
+        ringLayer = CreateLayer("ExposeRing");
+        ringLayer.SetParent(topLayer, false);
         labelLayer = CreateLayer("StrokeLabels");
     }
 
@@ -113,6 +124,7 @@ public class BoardStrokeView : MonoBehaviour
 
         UpdatePlates();
         UpdateLightPoint();
+        UpdateExposeRing();
         UpdateOldLines();
 
         IReadOnlyList<RectTransform> points = input.SelectedPoints;
@@ -216,6 +228,13 @@ public class BoardStrokeView : MonoBehaviour
                 NextMark().Set(UiShape.Circle(radius + 23f, center),
                     new UiShape.Band(Brown, 2f), new UiShape.Band(Cream, 6f),
                     new UiShape.Band(Brown, 2f), new UiShape.Band(Clear));
+            }
+
+            // 破綻圈打中：寫上實際的倍數（疊到光點是 4 倍）
+            if (snap.ringHit)
+            {
+                float times = 1f + StrokeRules.PointBonus(gesture, snap, i + 1, lightPoint);
+                NextLabel(center + new Vector2(-radius - 36f, radius + 10f), "×" + times.ToString("0"), 46, Break);
             }
 
             if (i == 0)
@@ -376,6 +395,89 @@ public class BoardStrokeView : MonoBehaviour
                 NextMark().Set(new[] { center + along, center + side, center - along, center - side }, new UiShape.Band(tint));
             }
         }
+    }
+
+    // 破綻圈：缺 90 度的紫紅色圈，缺口兩端收成亮點，缺口外一個往裡指的箭頭；只在玩家回合顯示
+    private void UpdateExposeRing()
+    {
+        ExposeRing ring = input.Ring;
+        RectTransform point = null;
+        if (ring != null && input.pointRegistry != null
+            && (TurnManager.Instance == null || TurnManager.Instance.CurrentPhase == TurnPhase.PlayerTurn))
+            point = input.pointRegistry.GetPointTransformById(ring.PointId);
+
+        // 移光可能讓光點落在同一點：圈往外挪，不蓋住金圈
+        bool outer = point != null && lightPoint != null && input.pointRegistry.GetPointId(point) ==
+            (input.LastGesture != null && input.LastGesture.hasTransform && lightPoint.MovedPointId > 0
+                ? lightPoint.MovedPointId : lightPoint.PointId);
+        int state = point != null ? ring.PointId * 1000 + ring.GapPointId * 10 + (outer ? 1 : 0) : 0;
+        if (state == drawnRing)
+            return;
+
+        drawnRing = state;
+        usedRingParts = 0;
+        if (point != null)
+        {
+            Vector2 center = Center(point);
+            Vector2 gap = ring.GapDirection;
+            float facing = Mathf.Atan2(gap.y, gap.x) * Mathf.Rad2Deg;
+            float middle = Radius(point) + (outer ? 40f : 24f);
+            float from = facing + ExposeRing.GapHalfAngle;
+            float to = facing + 360f - ExposeRing.GapHalfAngle;
+            Arc(center, middle, 20f, from - 2f, to + 2f, BreakEdge);
+            Arc(center, middle, 12f, from, to, Break);
+
+            foreach (float end in new[] { from, to })
+            {
+                Vector2 at = center + Angle(end) * middle;
+                NextRingPart(ringLayer).Set(UiShape.Circle(12f, at, 24), new UiShape.Band(BreakEdge, 4f), new UiShape.Band(Cream));
+            }
+
+            // 箭頭：尖端在缺口上，往圓心指
+            Vector2 side = new Vector2(-gap.y, gap.x);
+            Vector2 tip = center + gap * (middle - 4f);
+            Vector2 back = center + gap * (middle + 32f);
+            NextRingPart(ringLayer).Set(new[] { tip - gap * 5f, back + side * 25f + gap * 3f, back - side * 25f + gap * 3f },
+                new UiShape.Band(BreakEdge));
+            NextRingPart(ringLayer).Set(new[] { tip + gap * 2f, back + side * 18f, back - side * 18f }, new UiShape.Band(Break));
+        }
+
+        for (int i = usedRingParts; i < ringParts.Count; i++)
+            ringParts[i].gameObject.SetActive(false);
+    }
+
+    private static Vector2 Angle(float degrees)
+    {
+        return new Vector2(Mathf.Cos(degrees * Mathf.Deg2Rad), Mathf.Sin(degrees * Mathf.Deg2Rad));
+    }
+
+    // UiShape 只能畫凸多邊形，弧用一段一段的小梯形接起來（稍微重疊，接縫才看不出來）
+    private void Arc(Vector2 center, float radius, float width, float from, float to, Color32 tint)
+    {
+        int count = Mathf.CeilToInt((to - from) / 9f);
+        float step = (to - from) / count;
+        for (int i = 0; i < count; i++)
+        {
+            Vector2 a = Angle(from + step * i - (i > 0 ? 0.6f : 0f));
+            Vector2 b = Angle(from + step * (i + 1));
+            float inner = radius - width * 0.5f;
+            float outer = radius + width * 0.5f;
+            NextRingPart(lineLayer).Set(new[] { center + a * inner, center + a * outer, center + b * outer, center + b * inner },
+                new UiShape.Band(tint));
+        }
+    }
+
+    // 弧畫在點位圖示下面（不蓋住數值），缺口的端點和箭頭畫在上面
+    private UiShape NextRingPart(RectTransform parent)
+    {
+        if (usedRingParts == ringParts.Count)
+            ringParts.Add(UiShape.Create("RingPart", parent));
+
+        UiShape shape = ringParts[usedRingParts++];
+        shape.gameObject.SetActive(true);
+        shape.transform.SetParent(parent, false);
+        shape.transform.SetAsLastSibling();
+        return shape;
     }
 
     // 蝕毒的舊線：只有開放蝕毒動作時，玩家回合一直顯示

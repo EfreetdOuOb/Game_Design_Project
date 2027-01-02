@@ -14,6 +14,7 @@ public class GesturePointTooltips : MonoBehaviour
     private ModeSwitchImageController controller;
     private CombatActor player;
     private LightPoint lightPoint;
+    private ExposeRing exposeRing;
 
     private void Awake()
     {
@@ -27,6 +28,7 @@ public class GesturePointTooltips : MonoBehaviour
         {
             player = handler.self;
             lightPoint = handler.Light;
+            exposeRing = handler.Ring;
         }
 
         GesturePointRegistry registry = GesturePointRegistry.Instance;
@@ -61,6 +63,9 @@ public class GesturePointTooltips : MonoBehaviour
             int slot = GesturePointRegistry.Instance != null ? GesturePointRegistry.Instance.SlotOfPoint(pointId) : -1;
             content.Gap().Line(CombatTooltips.LightPointLine(lightPoint.Ordinal, slot >= 0 ? FindShownSkill(slot) : null));
         }
+
+        if (exposeRing != null && exposeRing.PointId == pointId)
+            content.Gap().Line(CombatTooltips.ExposeRingLine);
 
         if (lightPoint != null && BoardInterference.LightMoves
             && (lightPoint.PointId == pointId || lightPoint.MovedPointId == pointId))

@@ -17,6 +17,8 @@ public class PoisonEffectDefinition : SkillEffectDefinition
 
     public override bool ReadsLastSegment => condition == SkillCondition.LastSegment;
 
+    public override bool UsesPointBonus => true;
+
     public override void Apply(SkillExecutionContext context)
     {
         if (context == null || !CombatTargetQuery.IsAlive(context.target))

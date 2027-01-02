@@ -44,9 +44,9 @@ public static class StyleActions
         switch (style)
         {
             case SkillArchetype.Combo: return "線可以交叉 1 次，交叉的那一段連到時多打 1 下。";
-            case SkillArchetype.Expose: return "連到一個點後，把線拖開再拖回同一點：這點不生效，換下一點 2 倍。再做一次取消。一筆限一次，中心不能用。";
+            case SkillArchetype.Expose: return "每回合有一個點出現破綻圈。\n若從圈的缺口那一側連到它，它的傷害、護盾和毒變 3 倍。";
             case SkillArchetype.Break: return "畫之前可以選光點數字的前一個或後一個，兩個順位都算。照順位連到光點時，韌性再 -1。";
-            case SkillArchetype.Shift: return "中心可以過兩次。第二次之後換回攻擊，攻擊點 2 倍。";
+            case SkillArchetype.Shift: return "每一筆可以過中心 2 次。第二次過中心後，防禦點變回攻擊點，傷害 2 倍。\n兩次之間至少要連 2 個點。";
             case SkillArchetype.Bulwark: return "最後連回起點，連到的每個點給 " + LoopShieldPerPoint + " 護盾。";
             case SkillArchetype.Venom: return "上回合的線留著。重走同一段，造成等於目前毒層數的傷害，毒不消耗，一筆最多 " + MaxReplays + " 段。";
             default: return string.Empty;

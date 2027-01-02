@@ -60,10 +60,17 @@ public class GestureCombatActionHandler : MonoBehaviour, IGestureActionHandler
         Light = GetComponent<LightPoint>();
         if (Light == null)
             Light = gameObject.AddComponent<LightPoint>();
+
+        Ring = GetComponent<ExposeRing>();
+        if (Ring == null)
+            Ring = gameObject.AddComponent<ExposeRing>();
     }
 
     /// <summary>這回合的光點</summary>
     public LightPoint Light { get; private set; }
+
+    /// <summary>這回合的破綻圈</summary>
+    public ExposeRing Ring { get; private set; }
 
     private void OnEnable()
     {
@@ -172,7 +179,7 @@ public class GestureCombatActionHandler : MonoBehaviour, IGestureActionHandler
             BattleTestSession.RecordStyleAction(SkillArchetype.Bulwark);
     }
 
-    /// <summary>跳過、連回起點這種沒有點效果的步驟：線還是碰到了那個點（炸彈照樣拆）</summary>
+    /// <summary>連回起點這種沒有點效果的步驟：線還是碰到了那個點（炸彈照樣拆）</summary>
     public void TouchPoint(int pointId)
     {
         BattleBombManager.Instance?.NotifyPointTouched(pointId);

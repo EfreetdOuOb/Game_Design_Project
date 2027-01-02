@@ -63,6 +63,8 @@ public static class CombatTooltips
     }
 
     /// <summary>光點的說明行。點上的技能有虛弱、麻痺時，直接寫加倍後的結果。</summary>
+    public const string ExposeRingLine = "破綻圈：從缺口那一側連到它，傷害、護盾和毒變 3 倍。";
+
     public static string LightPointLine(int ordinal, SkillDefinition skill = null)
     {
         string head = "<color=#FFC21A><b>光點</b></color>：第 " + TooltipText.Keyword(ordinal) + " 個連到它，";

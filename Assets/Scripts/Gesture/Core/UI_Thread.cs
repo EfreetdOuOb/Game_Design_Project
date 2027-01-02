@@ -121,6 +121,7 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
     public SkillArchetype UsedStyles => LastGesture != null ? StylesUsedBy(LastGesture) : releasedStyles;
     public ICollection<long> LastTurnSegments => combat != null ? combat.LastTurnSegments : null;
     public LightPoint Light => combat != null ? combat.Light : null;
+    public ExposeRing Ring => combat != null ? combat.Ring : null;
 
     public void ChooseLightShift(int shift)
     {
@@ -212,6 +213,7 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
         {
             GesturePointSnapshot snap = gesture.pointSnapshots[i];
             if (snap.crossing) used |= SkillArchetype.Combo;
+            if (snap.ringHit) used |= SkillArchetype.Expose;
             if (snap.secondCenter) used |= SkillArchetype.Shift;
             if (snap.closing) used |= SkillArchetype.Bulwark;
             if (snap.replay) replays++;
@@ -652,6 +654,7 @@ private Color GetBaseColorForFunction(PointFunction func)
         ICollection<long> oldSegments = StyleOn(SkillArchetype.Venom) ? LastTurnSegments : null;
         int centerVisits = 0;
         int replays = 0;
+        ExposeRing ring = StyleOn(SkillArchetype.Expose) ? Ring : null;
 
         for (int i = 0; i < selectedPoints.Count; i++)
         {
@@ -685,6 +688,10 @@ private Color GetBaseColorForFunction(PointFunction func)
 
             if (!middle && !snap.closing)
             {
+                // 破綻：從缺口那一側連進來（起點沒有上一段，不算）
+                snap.ringHit = ring != null && i > 0 && ring.Admits(pointId, GetPointId(selectedPoints[i - 1]));
+                if (snap.ringHit)
+                    snap.extraBonus += ExposeRing.Bonus;
                 if (shift && centerVisits >= 2 && baseFunction == PointFunction.Attack)
                     snap.extraBonus += 1f;
             }

@@ -24,6 +24,8 @@ public class ComposableSkillDefinition : SkillDefinition
 
     public override bool IsDefensive => effects.Exists(e => e != null && e.IsDefensive);
 
+    public override bool UsesPointBonus(bool upgraded) => effects.Exists(e => e != null && e.UsesPointBonus);
+
     protected override string BuildDefaultText(bool upgraded)
     {
         return JoinDefaultTexts(effects);

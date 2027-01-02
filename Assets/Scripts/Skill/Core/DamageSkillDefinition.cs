@@ -7,6 +7,10 @@ public class DamageSkillDefinition : SkillDefinition
     public override bool HitsEnemy => true;
     public override bool IsDefensive => extraEffects.Exists(e => e != null && e.IsDefensive);
 
+    public override bool UsesPointBonus(bool upgraded) =>
+        damage + (upgraded ? upgradedBonusDamage : 0) > 0 || scaleWithCasterAttackPower
+        || damageBonuses.Exists(b => b != null) || extraEffects.Exists(e => e != null && e.UsesPointBonus);
+
     public sealed class AnimationExecution
     {
         internal SkillExecutionContext context;

@@ -59,6 +59,7 @@ public class PlayerActionAnimationSequence : MonoBehaviour
         GestureCombatActionHandler combat = playerAnimator.combatActionHandler;
         combat?.BeginStroke(result);
         int actionIndex = 0;
+        crackTarget = null;
 
         for (int i = 0; i < result.pointSnapshots.Count; i++)
         {
@@ -121,6 +122,11 @@ public class PlayerActionAnimationSequence : MonoBehaviour
 
             SetComboSpeed(actionIndex++);
             combat?.ApplyPointBonus(result, order);
+            if (snapshot.ringHit && combat != null)
+            {
+                crackTarget = combat.CurrentTarget;
+                BattleTestSession.RecordStyleAction(SkillArchetype.Expose);
+            }
 
             GestureResult singleResult = new GestureResult
             {
@@ -195,6 +201,9 @@ public class PlayerActionAnimationSequence : MonoBehaviour
                 }
             }
 
+            // 沒有經過命中那一刻的點（護盾、上毒）：在這裡裂
+            FlashCrack();
+
             // 目標倒下：還有其他敵人就等牠走上來、這一筆繼續；全部倒下才結束。
             // 死亡動畫由 EnemyDead 自己在角色死亡時播放，這裡不用等。
             if (combat == null || combat.HasValidTarget())
@@ -209,6 +218,15 @@ public class PlayerActionAnimationSequence : MonoBehaviour
         ResetSpeed();
         combat?.EndStroke();
         IsPlaying = false;
+    }
+
+    // 破綻圈打中的敵人，在扣血那一刻裂開
+    private CombatActor crackTarget;
+
+    private void FlashCrack()
+    {
+        EnemyCrackFlash.Play(crackTarget);
+        crackTarget = null;
     }
 
     // 下一隻走上來站定後停一下
@@ -239,6 +257,7 @@ public class PlayerActionAnimationSequence : MonoBehaviour
 
         playerAnimator.PlayAttackHitEffect(target);
         actionDispatcher?.Dispatch(singleResult);
+        FlashCrack();
         yield return HitStop.Run(playerAnimator, target);
     }
 
@@ -254,6 +273,7 @@ public class PlayerActionAnimationSequence : MonoBehaviour
 
         playerAnimator.PlaySkillImpactEffect(skill, target);
         applyDamage();
+        FlashCrack();
         yield return HitStop.Run(playerAnimator, target);
     }
 

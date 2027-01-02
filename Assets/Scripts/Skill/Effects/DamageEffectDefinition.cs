@@ -15,6 +15,8 @@ public class DamageEffectDefinition : SkillEffectDefinition
     [Tooltip("技能升級後，額外增加的攻擊次數（雙擊之類的技能用）")]
     public int upgradedBonusHits = 0;
 
+    public override bool UsesPointBonus => true;
+
     public override void Apply(SkillExecutionContext context)
     {
         if (context == null || context.target == null)

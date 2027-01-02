@@ -90,6 +90,9 @@ public abstract class SkillDefinition : ScriptableObject
     /// <summary>防禦類（給護盾或虛弱），由掛的效果決定，新技能不用另外登記</summary>
     public virtual bool IsDefensive => false;
 
+    /// <summary>有沒有傷害、護盾或毒可以被單點倍率放大（破綻圈只出現在這種技能上），由掛的效果決定</summary>
+    public virtual bool UsesPointBonus(bool upgraded) => false;
+
     // ---- 說明文字 ----
 
     /// <summary>玩家看到的說明，數值已經填好並上色。給 caster 的話會算進他身上的加成。</summary>

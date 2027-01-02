@@ -11,6 +11,8 @@ public class CenterShieldEffectDefinition : SkillEffectDefinition
 
     public override bool IsDefensive => true;
 
+    public override bool UsesPointBonus => true;
+
     public override void Apply(SkillExecutionContext context)
     {
         if (context == null || context.self == null || context.stroke == null)

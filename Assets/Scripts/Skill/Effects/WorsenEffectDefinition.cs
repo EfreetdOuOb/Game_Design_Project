@@ -8,6 +8,8 @@ public class WorsenEffectDefinition : SkillEffectDefinition
     [Min(0)] public int damagePerKind = 4;
     [Min(0)] public int upgradedBonusDamage = 2;
 
+    public override bool UsesPointBonus => true;
+
     public override void Apply(SkillExecutionContext context)
     {
         if (context == null || !CombatTargetQuery.IsAlive(context.target))

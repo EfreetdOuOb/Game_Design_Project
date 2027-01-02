@@ -8,6 +8,8 @@ public class CounterEffectDefinition : SkillEffectDefinition
     [Min(0)] public int upgradedBonusCap = 8;
     [Min(0), Tooltip("打回去的傷害是擋下那一下的幾倍；上限套在乘完之後")] public float multiplier = 1.5f;
 
+    public override bool UsesPointBonus => true;
+
     public override void Apply(SkillExecutionContext context)
     {
         if (context == null || context.self == null)
