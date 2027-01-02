@@ -12,8 +12,8 @@ using Pointer = UnityEngine.InputSystem.Pointer;
 public class TooltipSystem : MonoBehaviour
 {
     private const float MinWidth = 260f;
-    private const float MaxWidth = 560f;
-    private const float Padding = 22f;
+    private const float MaxWidth = 600f;
+    private const float Padding = 28f;
     private const float CursorOffset = 26f;
     private const float RefreshInterval = 0.12f;
 
@@ -226,7 +226,7 @@ public class TooltipSystem : MonoBehaviour
         panelObject.GetComponent<UiPanelFrame>().raycastTarget = false;
 
         VerticalLayoutGroup layout = panelObject.GetComponent<VerticalLayoutGroup>();
-        layout.padding = new RectOffset((int)Padding, (int)Padding, (int)Padding - 8, (int)Padding - 6);
+        layout.padding = new RectOffset((int)Padding, (int)Padding, (int)Padding - 10, (int)Padding - 10);
         layout.spacing = 6f;
         layout.childControlWidth = true;
         layout.childControlHeight = true;
@@ -237,8 +237,8 @@ public class TooltipSystem : MonoBehaviour
         fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
         fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-        titleText = CreateText("Title", panel, UiFonts.Bold, 32, FontStyle.Normal, TooltipContent.TitleColor);
-        bodyText = CreateText("Body", panel, font, 26, FontStyle.Normal, TooltipContent.BodyColor);
+        titleText = CreateText("Title", panel, UiFonts.Bold, 30, FontStyle.Normal, TooltipContent.TitleColor);
+        bodyText = CreateText("Body", panel, font, 28, FontStyle.Normal, TooltipContent.BodyColor);
         bodyText.lineSpacing = 1f;
         bodyText.supportRichText = true;
     }
