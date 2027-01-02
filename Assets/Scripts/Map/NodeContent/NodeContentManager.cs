@@ -315,6 +315,10 @@ public class NodeContentManager : MonoBehaviour
     public CombatActor PlayerActor => _playerActor;
 
     // 教學要知道目前這一格做到哪了
+    /// <summary>目前有的全部遺物（目錄自動維護），商店上架用</summary>
+    public IReadOnlyList<RelicDefinition> Relics =>
+        _database != null ? _database.relics : (IReadOnlyList<RelicDefinition>)System.Array.Empty<RelicDefinition>();
+
     public TreasureChestSelectable TreasureChest => _treasureChestSelectable;
     public bool TreasureOpened => _treasureOpened;
     public bool InTreasure => _treasureEncounterActive;

@@ -23642,10 +23642,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ShopNodePanelUI
   _nodeContentManager: {fileID: 2007795492}
-  _relicCatalog:
-  - {fileID: 11400000, guid: 06da6c4e1f321b049948ec6a1d89f0ff, type: 2}
-  - {fileID: 11400000, guid: 0d5ef2dc88f506943ad4541d8f2eb18e, type: 2}
-  - {fileID: 11400000, guid: 09784479aa4e067409ba2aaaf5d35118, type: 2}
   _shopSlotCount: 3
   _slotPrefab: {fileID: 158822856715886, guid: 9be9823f9be0e264da5f7552f1468f86, type: 3}
   _slotContainer: {fileID: 1648833216}

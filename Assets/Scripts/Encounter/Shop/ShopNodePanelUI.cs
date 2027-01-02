@@ -7,8 +7,6 @@ public class ShopNodePanelUI : MonoBehaviour
     [SerializeField] private NodeContentManager _nodeContentManager;
 
     [Header("遺物貨架")]
-    [Tooltip("這個商店可能販售的所有遺物，實際上架時會從裡面隨機抽、排除玩家已經擁有的")]
-    [SerializeField] private List<RelicDefinition> _relicCatalog = new();
     [Tooltip("每次進商店隨機上架幾個遺物")]
     [SerializeField] private int _shopSlotCount = 2;
     [SerializeField] private RelicShopSlotUI _slotPrefab;
@@ -54,9 +52,11 @@ public class ShopNodePanelUI : MonoBehaviour
         }
 
         List<RelicDefinition> available = new List<RelicDefinition>();
-        for (int i = 0; i < _relicCatalog.Count; i++)
+        // 全部的遺物裡隨機抽、排除已經擁有的；新遺物只要建資產就會出現
+        IReadOnlyList<RelicDefinition> catalog = _nodeContentManager.Relics;
+        for (int i = 0; i < catalog.Count; i++)
         {
-            RelicDefinition relic = _relicCatalog[i];
+            RelicDefinition relic = catalog[i];
             if (relic == null || string.IsNullOrEmpty(relic.relicId))
                 continue;
 
