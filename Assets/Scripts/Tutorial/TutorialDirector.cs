@@ -405,7 +405,7 @@ public class TutorialDirector : MonoBehaviour
         yield return ShowWhile(() => restChosen || !content.InRest, () => rest.gameObject.activeInHierarchy, () =>
             spotlight.Show(new[] { Target.World(rest.CampfireSpot.transform), Target.World(rest.TentSpot.transform), Target.Box(rest.ConfirmRect) }
                     .Concat(rest.LabelRects.Select(label => Target.Box(label, 8f).Look())),
-                $"{Key("營火")}回復生命，{Key("帳棚")}強化。\n只能選一個。", Side.Left));
+                $"在{Key("營火")}休息可回復生命，\n在{Key("帳棚")}冥想可強化能力。\n兩者只能擇一。", Side.Left));
     }
 
     private void HandleRestChosen() => restChosen = true;
