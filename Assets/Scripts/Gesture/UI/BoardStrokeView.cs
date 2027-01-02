@@ -79,6 +79,8 @@ public class BoardStrokeView : MonoBehaviour
     private readonly List<UiShape> marks = new List<UiShape>();
     private readonly List<Text> labels = new List<Text>();
     private readonly List<UiShape> oldDashes = new List<UiShape>();
+    // 場上會看上回合舊線的技能在哪些點
+    private readonly List<int> trailPoints = new List<int>();
     private int usedMarks;
     private int usedLabels;
     private int drawnOld;
@@ -504,18 +506,24 @@ public class BoardStrokeView : MonoBehaviour
         return shape;
     }
 
-    // 蝕毒的舊線：只有開放蝕毒動作時，玩家回合一直顯示
+    // 上回合的舊線，玩家回合一直顯示：開放蝕毒動作時整條都畫；
+    // 沒開放但場上有看舊線的技能（循跡）時，只畫碰到那個技能點的幾段
     private void UpdateOldLines()
     {
         ICollection<long> segments = input.LastTurnSegments;
+        bool all = (StyleActions.Open & SkillArchetype.Venom) != 0;
         bool visible = segments != null && input.pointRegistry != null
             && (TurnManager.Instance == null || TurnManager.Instance.CurrentPhase == TurnPhase.PlayerTurn)
-            && (StyleActions.Open & SkillArchetype.Venom) != 0;
+            && (all || trailPoints.Count > 0);
 
         int state = 0;
         if (visible)
         {
             state = segments.Count;
+            state = state * 31 + (all ? 1 : 0);
+            foreach (int pointId in trailPoints)
+                state = state * 31 + pointId;
+
             foreach (long segment in segments)
                 state = state * 31 + segment.GetHashCode();
         }
@@ -529,8 +537,13 @@ public class BoardStrokeView : MonoBehaviour
         {
             foreach (long segment in segments)
             {
-                RectTransform from = input.pointRegistry.GetPointTransformById((int)(segment >> 32));
-                RectTransform to = input.pointRegistry.GetPointTransformById((int)(segment & 0xFFFFFFFF));
+                int a1 = (int)(segment >> 32);
+                int b1 = (int)(segment & 0xFFFFFFFF);
+                if (!all && !trailPoints.Contains(a1) && !trailPoints.Contains(b1))
+                    continue;
+
+                RectTransform from = input.pointRegistry.GetPointTransformById(a1);
+                RectTransform to = input.pointRegistry.GetPointTransformById(b1);
                 if (from == null || to == null)
                     continue;
 
@@ -794,6 +807,7 @@ public class BoardStrokeView : MonoBehaviour
             return;
 
         var shown = router.ShownSkills;
+        trailPoints.Clear();
         for (int i = 0; i < plates.Length; i++)
         {
             int pointId = input.pointRegistry.PointOfSlot(i);
@@ -813,6 +827,8 @@ public class BoardStrokeView : MonoBehaviour
 
             SkillDefinition skill = shown != null && i < shown.Count ? CombatCatalog.FindSkill(shown[i]) : null;
             string label = skill != null ? skill.displayName : string.Empty;
+            if (skill != null && skill.ReadsLastSegment)
+                trailPoints.Add(pointId);
 
             if (plate == null)
             {
