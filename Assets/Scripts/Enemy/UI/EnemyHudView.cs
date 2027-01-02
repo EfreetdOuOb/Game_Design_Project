@@ -36,12 +36,13 @@ public class EnemyHudView : MonoBehaviour
     private const float HudLeft = -30f;       // 整組的左右邊
     private const float HudRight = 250f;
 
-    // 干擾小標籤：直排在意圖圓框左邊，不擋意圖數字和血條
-    private const float TagX = -58f;
-    private const float TagTop = 12f;
-    private const float TagWidth = 48f;
-    private const float TagHeight = 22f;
-    private const float TagSpacing = 26f;
+    // 干擾圖示：直排在意圖圓框左邊，不擋意圖數字和血條；預告的字接在圖示左邊
+    private const float IconX = -48f;
+    private const float IconTop = 6f;
+    private const float IconSpacing = 36f;
+    private const float IconScale = 1.1f;
+    private const float PlateRight = IconX - 22f;
+    private const float PlateHeight = 22f;
 
     // 負面狀態：固定 6 格排得進血條寬度
     private const int DebuffCount = 6;
@@ -62,6 +63,8 @@ public class EnemyHudView : MonoBehaviour
     private static readonly Color32 Bronze = UiPaint.Hex(0xD9A45F);
     private static readonly Color32 BronzeDeep = UiPaint.Hex(0x5A3C1C);
     private static readonly Color32 PlateFill = UiPaint.Hex(0x2A1006);
+    private static readonly Color32 PreviewEdge = UiPaint.Hex(0xFF9F4A);
+    private static readonly Color32 PreviewDeep = UiPaint.Hex(0x8A2A1A);
 
     public static readonly List<EnemyHudView> Active = new List<EnemyHudView>();
 
@@ -99,15 +102,21 @@ public class EnemyHudView : MonoBehaviour
 
     private int stateHash;
 
-    private class Tag
+    private class Ability
     {
         public GameObject root;
-        public Text text;
-        public System.Func<TooltipContent> content;
+        public UiPaint icon;
+        public UiPaint plate;
+        public Text title;
+        public Text sub;
+        public BoardInterference.Kind kind;
+        public bool planned;
+        public float plateWidth;
     }
 
-    private readonly List<Tag> tags = new List<Tag>();
-    private readonly List<(string label, System.Func<TooltipContent> content)> wantedTags = new List<(string, System.Func<TooltipContent>)>();
+    private readonly List<Ability> abilities = new List<Ability>();
+    private readonly List<BoardInterference.Kind> abilityKinds = new List<BoardInterference.Kind>();
+    private readonly List<BoardInterference.Kind> plannedKinds = new List<BoardInterference.Kind>();
 
     /// <summary>血條含護盾數字的範圍，目標箭頭要排在它上面</summary>
     public RectTransform Bounds { get; private set; }
@@ -291,7 +300,7 @@ public class EnemyHudView : MonoBehaviour
 
         UpdateShield();
         UpdateIntent();
-        UpdateTags();
+        UpdateAbilities();
         AvoidOverlap();
 
         int poiseNow = poise != null ? poise.CurrentPoise : 0;
@@ -392,45 +401,94 @@ public class EnemyHudView : MonoBehaviour
         iconSlot.gameObject.SetActive(visible);
     }
 
-    // 這回合有哪些干擾：只掛在場上的那一隻
-    private void UpdateTags()
+    // 會哪些干擾一直掛著；下回合要做的那個亮起來、一脹一縮，旁邊寫「下回合…」
+    private void UpdateAbilities()
     {
-        wantedTags.Clear();
-        if (ai != null && ai.IsOnStage)
-            CombatTooltips.CollectInterferenceTags(ai, wantedTags);
-
-        for (int i = 0; i < wantedTags.Count; i++)
+        abilityKinds.Clear();
+        plannedKinds.Clear();
+        if (ai != null)
         {
-            if (i == tags.Count)
-                tags.Add(CreateTag(i));
-
-            tags[i].root.SetActive(true);
-            tags[i].text.text = wantedTags[i].label;
-            tags[i].content = wantedTags[i].content;
+            ai.CollectInterferenceAbilities(abilityKinds);
+            if (TurnManager.Instance != null && TurnManager.Instance.CurrentPhase == TurnPhase.PlayerTurn)
+                ai.CollectPlannedInterference(plannedKinds);
         }
 
-        for (int i = wantedTags.Count; i < tags.Count; i++)
-            tags[i].root.SetActive(false);
+        while (abilities.Count < abilityKinds.Count)
+            abilities.Add(CreateAbility(abilities.Count));
+
+        for (int i = 0; i < abilities.Count; i++)
+        {
+            Ability ability = abilities[i];
+            bool used = i < abilityKinds.Count;
+            ability.root.SetActive(used);
+            if (!used)
+                continue;
+
+            bool planned = plannedKinds.Contains(abilityKinds[i]);
+            if (ability.kind != abilityKinds[i] || ability.planned != planned)
+            {
+                ability.kind = abilityKinds[i];
+                ability.planned = planned;
+                ability.icon.SetVerticesDirty();
+                ability.title.gameObject.SetActive(planned);
+                ability.sub.gameObject.SetActive(planned);
+                ability.plate.gameObject.SetActive(planned);
+                ability.title.text = planned ? CombatTooltips.PreviewTitle(ability.kind) : string.Empty;
+                ability.plateWidth = 0f;
+            }
+
+            float pulse = planned ? 1f + 0.14f * (0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6f)) : 1f;
+            ability.icon.rectTransform.localScale = Vector3.one * (IconScale * pulse);
+
+            if (!planned)
+                continue;
+
+            float width = ability.title.preferredWidth / 3f + 18f;
+            if (!Mathf.Approximately(width, ability.plateWidth))
+            {
+                ability.plateWidth = width;
+                Vector2 at = new Vector2(PlateRight - width * 0.5f, IconTop - IconSpacing * i);
+                ability.plate.rectTransform.anchoredPosition = at;
+                ability.title.rectTransform.anchoredPosition = at;
+                ability.sub.rectTransform.anchoredPosition = at + new Vector2(0f, -27f);
+                ability.plate.SetVerticesDirty();
+            }
+        }
     }
 
-    private Tag CreateTag(int index)
+    private Ability CreateAbility(int index)
     {
-        Vector2 position = new Vector2(TagX, TagTop - TagSpacing * index);
-        Tag tag = new Tag();
+        float y = IconTop - IconSpacing * index;
+        Ability ability = new Ability { kind = (BoardInterference.Kind)(-1) };
+        RectTransform holder = UiPaint.Node("Interference", root);
+        ability.root = holder.gameObject;
 
-        UiPaint paint = UiPaint.Create("Tag", root, p =>
+        ability.plate = UiPaint.Create("Plate", holder, p =>
         {
-            p.Fill(ShadowInk, UiPaint.Hexagon(Vector2.zero, TagWidth, TagHeight, 6f, 3f), new Vector2(1.5f, -3f));
-            p.Fill(BronzeDeep, UiPaint.Hexagon(Vector2.zero, TagWidth, TagHeight, 6f, 3f));
-            p.Fill(Bronze, UiPaint.Hexagon(Vector2.zero, TagWidth - 2.4f, TagHeight - 2.2f, 5.4f, 2.6f));
-            p.Fill(PlateFill, UiPaint.Hexagon(Vector2.zero, TagWidth - 7f, TagHeight - 6.4f, 4.2f, 2f));
+            float width = ability.plateWidth;
+            if (width <= 0f)
+                return;
+
+            p.Fill(ShadowInk, UiPaint.Hexagon(Vector2.zero, width, PlateHeight, 6f, 3f), new Vector2(1.5f, -3f));
+            p.Fill(PreviewDeep, UiPaint.Hexagon(Vector2.zero, width, PlateHeight, 6f, 3f));
+            p.Fill(PreviewEdge, UiPaint.Hexagon(Vector2.zero, width - 2.4f, PlateHeight - 2.2f, 5.4f, 2.6f));
+            p.Fill(PlateFill, UiPaint.Hexagon(Vector2.zero, width - 7f, PlateHeight - 6.4f, 4.2f, 2f));
         });
-        paint.rectTransform.anchoredPosition = position;
-        paint.rectTransform.sizeDelta = new Vector2(TagWidth, TagHeight);
-        tag.root = paint.gameObject;
-        tag.text = UiPaint.Label("Text", paint.rectTransform, Vector2.zero, 15f, Cream, PlateFill);
-        TooltipTrigger.Attach(tag.root, () => tag.content?.Invoke()).Priority = true;
-        return tag;
+        ability.title = UiPaint.Label("Title", holder, new Vector2(PlateRight, y), 15f, Cream, PlateFill);
+        // 分兩行：一行太長，血條高的敵人會壓到左邊的金幣
+        ability.sub = UiPaint.Label("Sub", holder, new Vector2(PlateRight, y - 27f), 13.5f, UiPaint.Hex(0xFFD9A0), Dark);
+        ability.sub.text = CombatTooltips.CancelHint;
+
+        ability.icon = UiPaint.Create("Icon", holder, p => InterferenceIcon.Draw(p, ability.kind, ability.planned));
+        ability.icon.rectTransform.anchoredPosition = new Vector2(IconX, y);
+        ability.icon.rectTransform.sizeDelta = Vector2.one * (InterferenceIcon.Radius * 2f);
+        TooltipTrigger.Attach(ability.icon.gameObject,
+            () => ai != null ? CombatTooltips.ForAbility(ai, ability.kind, ability.planned) : null).Priority = true;
+
+        ability.title.gameObject.SetActive(false);
+        ability.sub.gameObject.SetActive(false);
+        ability.plate.gameObject.SetActive(false);
+        return ability;
     }
 
     // 等候中的敵人血條如果和場上的疊到，往下讓開（牠的身體就在下面，游標移過去不會跨到前面那隻）。
@@ -473,7 +531,7 @@ public class EnemyHudView : MonoBehaviour
                 hasDebuff = bar.debuffContainer.GetChild(i).gameObject.activeSelf;
         }
 
-        Vector3 min = cam.WorldToScreenPoint(root.TransformPoint(new Vector3(HudLeft, hasDebuff ? -60f : -40f)));
+        Vector3 min = cam.WorldToScreenPoint(root.TransformPoint(new Vector3(abilityKinds.Count > 0 ? IconX - InterferenceIcon.Radius * IconScale : HudLeft, hasDebuff ? -60f : -40f)));
         Vector3 max = cam.WorldToScreenPoint(root.TransformPoint(new Vector3(HudRight, 50f)));
         return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
     }

@@ -118,38 +118,78 @@ public static class CombatTooltips
 
     // ---- 干擾 ----
 
-    /// <summary>這回合敵人身旁要掛哪些小標籤（先用文字，不做圖示）</summary>
-    public static void CollectInterferenceTags(EnemyCombatAI ai, List<(string, System.Func<TooltipContent>)> tags)
+    /// <summary>預告的牌子上寫什麼</summary>
+    public static string PreviewTitle(BoardInterference.Kind kind)
     {
-        int sealedPoint = BoardInterference.SealedPointId;
-        if (sealedPoint > 0 && !BoardInterference.IsPending(sealedPoint) && BoardInterference.SealSource == ai.enemyActor)
-            tags.Add(("封點", () => new TooltipContent("封點").Line(SealLine(ai))));
-
-        if (BoardInterference.LightMoves && !BoardInterference.IsPending(BoardInterference.Kind.LightMove)
-            && BoardInterference.LightSource == ai.enemyActor)
-            tags.Add(("移光", () => new TooltipContent("移光").Line(LightMoveLine)));
-
-        if (BoardInterference.WallSpot >= 0 && !BoardInterference.IsPending(BoardInterference.Kind.Wall)
-            && BoardInterference.WallSource == ai.enemyActor)
-            tags.Add(("牆", ForWall));
-
-        BattleBombManager bombs = BattleBombManager.Instance;
-        if (bombs != null && HasShownBomb(bombs))
-            tags.Add(("炸彈", ForBombTag));
+        switch (kind)
+        {
+            case BoardInterference.Kind.Seal: return "下回合封點";
+            case BoardInterference.Kind.Wall: return "下回合立牆";
+            case BoardInterference.Kind.LightMove: return "下回合移光";
+            default: return "下回合放炸彈";
+        }
     }
 
-    public const string LightMoveLine = "連過中心後，光點會移到虛線的位置";
+    public const string CancelHint = "此時使其暈眩，\n即可取消。";
+
+    /// <summary>敵人身旁干擾圖示的說明：會什麼、這回合正在做什麼、下回合要不要做</summary>
+    public static TooltipContent ForAbility(EnemyCombatAI ai, BoardInterference.Kind kind, bool planned)
+    {
+        TooltipContent content;
+        switch (kind)
+        {
+            case BoardInterference.Kind.Seal:
+                content = new TooltipContent("封點").Line("這個敵人會封點");
+                int sealedPoint = BoardInterference.SealedPointId;
+                if (sealedPoint > 0 && !BoardInterference.IsPending(sealedPoint) && BoardInterference.SealSource == ai.enemyActor)
+                    content.Gap().Line(SealLine(ai));
+                break;
+
+            case BoardInterference.Kind.Wall:
+                content = new TooltipContent("牆").Line("這個敵人會立牆");
+                if (BoardInterference.WallSpot >= 0 && !BoardInterference.IsPending(kind) && BoardInterference.WallSource == ai.enemyActor)
+                    content.Gap().Line(WallLine);
+                break;
+
+            case BoardInterference.Kind.LightMove:
+                content = new TooltipContent("移光").Line("這個敵人會移動光點");
+                if (BoardInterference.LightMoves && !BoardInterference.IsPending(kind) && BoardInterference.LightSource == ai.enemyActor)
+                    content.Gap().Line(LightMoveLine);
+                break;
+
+            default:
+                content = new TooltipContent("炸彈").Line("這個敵人會放炸彈");
+                BattleBombManager bombs = BattleBombManager.Instance;
+                if (bombs != null && HasShownBomb(bombs))
+                {
+                    content.Gap()
+                        .Line("法陣上有 " + TooltipText.Keyword(bombs.ActiveBombCount) + " 顆炸彈，倒數到 0 就爆炸")
+                        .Line("連到它，延後 " + TooltipText.Keyword(bombs.DelayOnTouch) + " 回合爆炸（每顆只有第一次有效）")
+                        .Line(TooltipText.Dim("敵人暈眩時，炸彈全部打回牠身上"));
+                }
+                break;
+        }
+
+        if (planned)
+            content.Gap().Line(TooltipText.Keyword(PreviewTitle(kind))).Line(CancelHint);
+
+        return content;
+    }
+
+    public const string LightMoveLine = "這一筆過中心後，光點會移到對面的虛線圈。\n移過去之後不用管順序，連到就 2 倍。";
 
     public static TooltipContent ForWall()
     {
         CombatActor source = BoardInterference.WallSource;
         EnemyCombatAI ai = source != null ? source.GetComponent<EnemyCombatAI>() : null;
-        return ai == null ? null : new TooltipContent("牆").Line(ai.displayName + "立起一道牆，這回合線不能穿過");
+        return ai == null ? null : new TooltipContent("牆").Line(WallLine);
     }
+
+    private const string WallLine = "這回合線不能穿過牆。\n繞過牆連到所有點：立牆的敵人韌性 -1。";
 
     private static string SealLine(EnemyCombatAI ai)
     {
-        return ai.displayName + "封住了一個點，這回合不能連。\n其他點全連到仍算連滿";
+        return "這回合不能連這個點。\n其他點全部連到：算連滿，封點的敵人韌性 -1。";
     }
 
     /// <summary>如果這個點被封住，回傳說明的行；沒有就回傳空清單。</summary>
@@ -175,18 +215,6 @@ public static class CombatTooltips
         }
 
         return false;
-    }
-
-    private static TooltipContent ForBombTag()
-    {
-        BattleBombManager bombs = BattleBombManager.Instance;
-        if (bombs == null)
-            return null;
-
-        return new TooltipContent("炸彈")
-            .Line("法陣上有 " + TooltipText.Keyword(bombs.ActiveBombCount) + " 顆炸彈，倒數到 0 就爆炸")
-            .Line("連到它，延後 " + TooltipText.Keyword(bombs.DelayOnTouch) + " 回合爆炸（每顆只有第一次有效）")
-            .Line(TooltipText.Dim("敵人暈眩時，炸彈全部打回牠身上"));
     }
 
     // ---- 敵人 ----
