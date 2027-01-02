@@ -31,6 +31,10 @@ public class BattleStageDirector : MonoBehaviour
     [SerializeField, Min(0f)] private float _beforeCircleReturn = 0.1f;
 
     private bool inAction;
+    private GestureCombatActionHandler handler;
+
+    // 多怪時鏡頭從整群中心往要拍的那隻靠多少
+    private const float GroupTargetBias = 0.65f;
 
     /// <summary>法陣收起來、正在演出招</summary>
     public bool InAction => inAction;
@@ -51,11 +55,36 @@ public class BattleStageDirector : MonoBehaviour
         if (_camera != null && _player != null && enemy != null)
         {
             yield return new WaitForSeconds(_beforeCameraMove);
-            _camera.Focus(_player.transform.position, enemy.transform.position, HeightOf(enemy));
+            // 多怪時拍玩家選中的那隻
+            if (handler == null)
+                handler = FindAnyObjectByType<GestureCombatActionHandler>();
+            CombatActor target = handler != null ? handler.CurrentTarget : null;
+            FocusCamera(target != null && target.TryGetComponent(out EnemyCombatAI chosen) ? chosen : enemy);
             yield return new WaitForSeconds(_camera.MoveDuration);
         }
 
         yield return new WaitForSeconds(_beforePlayerAction);
+    }
+
+    /// <summary>敵人回合：鏡頭轉去拍準備出手的那隻（單怪時不用動）</summary>
+    public IEnumerator FocusAttacker(EnemyCombatAI attacker)
+    {
+        if (!inAction || _camera == null || _player == null || attacker == null
+            || BattleFormation.Instance == null || !BattleFormation.Instance.IsSpread)
+            yield break;
+
+        FocusCamera(attacker);
+        yield return new WaitForSeconds(BattleActionCamera.RetargetTime);
+    }
+
+    private void FocusCamera(EnemyCombatAI enemy)
+    {
+        Vector3 focus = enemy.transform.position;
+        Vector3 center = default;
+        bool group = BattleFormation.Instance != null && BattleFormation.Instance.TryGetGroupCenter(out center);
+        if (group)
+            focus = Vector3.Lerp(center, focus, GroupTargetBias);
+        _camera.Focus(_player.transform.position, focus, HeightOf(enemy), group);
     }
 
     /// <summary>主角打完、敵人出招之前的停頓</summary>

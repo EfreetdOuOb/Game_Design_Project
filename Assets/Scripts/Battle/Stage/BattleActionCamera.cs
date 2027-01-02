@@ -1,3 +1,4 @@
+using DG.Tweening;
 using Unity.Cinemachine;
 using UnityEngine;
 
@@ -23,6 +24,14 @@ public class BattleActionCamera : MonoBehaviour
     [SerializeField] private float _lookHeight = 0.5f;
     [Tooltip("畫面中心偏向誰：0 = 主角，0.5 = 正中間，1 = 敵人")]
     [SerializeField, Range(0f, 1f)] private float _focusBias = 0.4f;
+
+    [Header("多怪取景（看整群）")]
+    [SerializeField, Min(1f)] private float _groupDistance = 7f;
+    [SerializeField] private float _groupHeight = 1.9f;
+    [SerializeField] private float _groupLookHeight = 1.2f;
+    [SerializeField, Range(0f, 1f)] private float _groupFocusBias = 0.5f;
+
+    public const float RetargetTime = 0.45f;
 
     private CinemachineCamera view;
 
@@ -50,25 +59,41 @@ public class BattleActionCamera : MonoBehaviour
     }
 
     /// <param name="enemyHeight">敵人的身高，高大的敵人會把鏡頭拉遠一點</param>
-    public void Focus(Vector3 player, Vector3 enemy, float enemyHeight)
+    /// <param name="group">多怪：enemy 是整群的中心，用多怪的取景數字</param>
+    public void Focus(Vector3 player, Vector3 enemy, float enemyHeight, bool group = false)
     {
         Vector3 line = Vector3.ProjectOnPlane(enemy - player, Vector3.up);
         if (line.sqrMagnitude < 0.01f)
             return;
 
         float distance = Mathf.Max(_distance, line.magnitude, enemyHeight * 2f);
-        Vector3 center = Vector3.Lerp(player, enemy, _focusBias);
+        if (group)
+            distance = _groupDistance;
+        Vector3 center = Vector3.Lerp(player, enemy, group ? _groupFocusBias : _focusBias);
         Vector3 back = Quaternion.AngleAxis(-_sideAngle, Vector3.up) * -line.normalized;
-        Vector3 position = center + back * distance + Vector3.up * _height;
-        Vector3 lookAt = center + Vector3.up * Mathf.Max(_lookHeight, enemyHeight * 0.25f);
+        Vector3 position = center + back * distance + Vector3.up * (group ? _groupHeight : _height);
+        Vector3 lookAt = center + Vector3.up * (group ? _groupLookHeight : Mathf.Max(_lookHeight, enemyHeight * 0.25f));
 
-        transform.SetPositionAndRotation(position, Quaternion.LookRotation(lookAt - position));
+        Quaternion rotation = Quaternion.LookRotation(lookAt - position);
+        transform.DOKill();
+        if (view.enabled)
+        {
+            // 已經在出招鏡頭裡（敵人回合換人拍）：滑過去
+            transform.DOMove(position, RetargetTime).SetEase(Ease.InOutSine).SetLink(gameObject);
+            transform.DORotateQuaternion(rotation, RetargetTime).SetEase(Ease.InOutSine).SetLink(gameObject);
+        }
+        else
+        {
+            transform.SetPositionAndRotation(position, rotation);
+        }
+
         view.enabled = true;
         Framing = true;
     }
 
     public void Release()
     {
+        transform.DOKill();
         view.enabled = false;
         Framing = false;
     }

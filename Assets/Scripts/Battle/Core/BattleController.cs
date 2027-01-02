@@ -138,6 +138,8 @@ public class BattleController : MonoBehaviour
         EnemyCombatAI front = CombatTargetQuery.FrontEnemy;
         if (front != null && front.CanAct() && (_newcomerActsImmediately || front == _frontAtTurnStart))
         {
+            if (BattleStageDirector.Instance != null)
+                yield return BattleStageDirector.Instance.FocusAttacker(front);
             yield return front.ExecuteTurn(front == _frontAtTurnStart);
             // 敵人被反震打死時，勝利由死亡動畫播完後的 NotifyEnemyDeath 判定
             if (_battleEnded) yield break;

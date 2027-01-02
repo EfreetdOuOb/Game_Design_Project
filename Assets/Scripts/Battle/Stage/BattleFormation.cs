@@ -89,11 +89,27 @@ public class BattleFormation : MonoBehaviour
             : _slots[last].position + _overflowStep * (index - last);
     }
 
+    /// <summary>現在是不是多怪站位（打到剩一隻就不是）</summary>
+    public bool IsSpread => spread.Count > 0;
+
     /// <summary>這隻敵人是不是多怪戰的一員；是的話給出牠的站位</summary>
     public bool TryGetSpot(CombatActor actor, out Spot spot)
     {
         spot = default;
         return actor != null && spread.TryGetValue(actor, out spot);
+    }
+
+    /// <summary>多怪戰時整群的中心（出招鏡頭看這裡）</summary>
+    public bool TryGetGroupCenter(out Vector3 center)
+    {
+        center = Vector3.zero;
+        foreach (Spot spot in spread.Values)
+            center += spot.position;
+        if (spread.Count == 0)
+            return false;
+
+        center /= spread.Count;
+        return true;
     }
 
     /// <summary>開戰時呼叫，依照順序排好隊伍</summary>
