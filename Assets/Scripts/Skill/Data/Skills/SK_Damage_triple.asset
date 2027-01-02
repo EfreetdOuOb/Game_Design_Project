@@ -15,8 +15,7 @@ MonoBehaviour:
   skillId: "\u4E09\u9023\u523A"
   displayName: "\u4E09\u9023\u523A"
   icon: {fileID: -755561857, guid: 9685dfce8a83af54aa2e7841a37883c7, type: 3}
-  description: "\u9020\u6210 {\u50B7\u5BB3} \u9EDE\u50B7\u5BB3 {\u653B\u64CA\u6B21\u6578}
-    \u6B21\u3002\n\u76EE\u6A19\u5012\u4E0B\u6642\uFF0C\u5269\u4E0B\u7684\u653B\u64CA\u6703\u6253\u5411\u4E0B\u4E00\u500B\u6575\u4EBA\u3002"
+  description: "\u6BCF\u4E0B\u9020\u6210 {\u50B7\u5BB3} \u9EDE\u50B7\u5BB3\uFF0C\u6253 {\u653B\u64CA\u6B21\u6578} \u4E0B\u3002\n\u6709\u591A\u500B\u6575\u4EBA\u6642\uFF0C\u6BCF\u4E00\u4E0B\u8F2A\u6D41\u6253\u4E0D\u540C\u7684\u6575\u4EBA\u3002"
   upgradedDescription: 
   animationStateName: "\u96D9\u64CA"
   castEffectTarget: 1
@@ -42,7 +41,9 @@ MonoBehaviour:
   scaleWithCasterAttackPower: 0
   hitCount: 3
   hitsAllEnemies: 0
-  overflowToNextEnemy: 1
+  rotatesTargets: 1
+  splashRatio: 0
+  splashCondition: 0
   extraEffects: []
   damageBonuses: []
   upgradedBonusDamage: 1

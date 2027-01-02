@@ -15,9 +15,7 @@ MonoBehaviour:
   skillId: "\u91CD\u9318"
   displayName: "\u91CD\u9318"
   icon: {fileID: 0}
-  description: "\u9020\u6210 {\u50B7\u5BB3} \u9EDE\u50B7\u5BB3\u3002\n\u9806\u4F4D\u548C\u5149\u9EDE\u6578\u5B57\u76F8\u540C\u6642\uFF0C\u6539\u70BA
-    {\u52A0\u6210\u50B7\u5BB3} \u9EDE\u50B7\u5BB3\u4E26\u524A\u6E1B {\u97CC\u6027\u524A\u6E1B}
-    \u9EDE\u97CC\u6027\u3002"
+  description: "\u9020\u6210 {\u50B7\u5BB3} \u9EDE\u50B7\u5BB3\u3002\n\u82E5\u9023\u5230\u5B83\u7684\u9806\u5E8F\u548C\u5149\u9EDE\u7684\u6578\u5B57\u76F8\u540C\uFF0C\u6539\u70BA\u9020\u6210 {\u52A0\u6210\u50B7\u5BB3} \u9EDE\uFF0C\u97CC\u6027 -{\u97CC\u6027\u524A\u6E1B}\uFF0C\u5176\u4ED6\u6575\u4EBA\u53D7\u5230\u4E00\u534A\u50B7\u5BB3\u3002"
   upgradedDescription: 
   animationStateName: try
   castEffectTarget: 1
@@ -43,7 +41,9 @@ MonoBehaviour:
   scaleWithCasterAttackPower: 0
   hitCount: 1
   hitsAllEnemies: 0
-  overflowToNextEnemy: 0
+  rotatesTargets: 0
+  splashRatio: 0.5
+  splashCondition: 4
   extraEffects:
   - {fileID: 11400000, guid: e462bcc186376ff4f9e102535b06002b, type: 2}
   damageBonuses:

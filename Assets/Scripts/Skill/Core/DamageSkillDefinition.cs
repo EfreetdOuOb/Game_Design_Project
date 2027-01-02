@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 [CreateAssetMenu(menuName = "GestureCombat/Skills/Damage Skill", fileName = "SK_Damage")]
 public class DamageSkillDefinition : SkillDefinition
@@ -20,6 +21,7 @@ public class DamageSkillDefinition : SkillDefinition
         internal int baseHitsApplied;
         internal int damagePerHit;
         internal int totalDamage;
+        internal CombatActor lastHit;
     }
 
     public int damage = 20;
@@ -30,8 +32,13 @@ public class DamageSkillDefinition : SkillDefinition
     public int hitCount = 1;
     [Tooltip("是否對場上所有敵人生效（範圍技能）")]
     public bool hitsAllEnemies = false;
-    [Tooltip("多段攻擊途中目標死亡時，剩下的攻擊轉向下一個敵人（三連刺）")]
-    public bool overflowToNextEnemy = false;
+    [Tooltip("多段攻擊時，每一下輪流打不同的敵人（三連刺）；只有一隻時全打同一隻")]
+    [FormerlySerializedAs("overflowToNextEnemy")]
+    public bool rotatesTargets = false;
+    [Tooltip("打中目標時，其他敵人受到幾成傷害（重錘、毒爆）；0 = 不會")]
+    [Range(0f, 1f)] public float splashRatio = 0f;
+    [Tooltip("什麼情況下才波及其他敵人")]
+    public SkillCondition splashCondition = SkillCondition.None;
     [Tooltip("造成傷害後額外執行的效果（虛弱、麻痺、削韌…）")]
     public List<SkillEffectDefinition> extraEffects = new List<SkillEffectDefinition>();
 
@@ -112,18 +119,12 @@ public class DamageSkillDefinition : SkillDefinition
     private bool ApplyAnimationDamageHit(AnimationExecution execution)
     {
         SkillExecutionContext context = execution.context;
-        CombatActor target = context.target;
-        if (!CombatTargetQuery.IsAlive(target) && overflowToNextEnemy)
-        {
-            target = FindNextAlive(context.allEnemies);
-            context.target = target;
-        }
-
-        if (!CombatTargetQuery.IsAlive(target))
+        CombatActor target = NextHitTarget(context, execution.lastHit);
+        if (target == null)
             return false;
 
-        int hpLoss = DamageCalculator.Deal(
-            new DamageRequest(context.self, target, execution.damagePerHit)).HpLoss;
+        execution.lastHit = target;
+        int hpLoss = HitWithSplash(context, target, execution.damagePerHit);
         execution.totalDamage += hpLoss;
         execution.hitsApplied++;
         if (context.report != null)
@@ -156,15 +157,48 @@ public class DamageSkillDefinition : SkillDefinition
         }
     }
 
-    private static CombatActor FindNextAlive(IReadOnlyList<CombatActor> enemies)
+    // 下一下打誰：第一下打目標；輪流的技能接著打隊伍裡的下一隻，繞回來為止。沒有人可打回傳 null
+    private CombatActor NextHitTarget(SkillExecutionContext context, CombatActor lastHit)
     {
-        for (int i = 0; enemies != null && i < enemies.Count; i++)
+        if (!rotatesTargets || context.allEnemies == null)
+            return CombatTargetQuery.IsAlive(context.target) ? context.target : null;
+        if (lastHit == null && CombatTargetQuery.IsAlive(context.target))
+            return context.target;
+
+        IReadOnlyList<CombatActor> enemies = context.allEnemies;
+        CombatActor from = lastHit != null ? lastHit : context.target;
+        int start = 0;
+        for (int i = 0; i < enemies.Count; i++)
         {
-            if (CombatTargetQuery.IsAlive(enemies[i]))
-                return enemies[i];
+            if (enemies[i] == from)
+                start = i + 1;
+        }
+
+        for (int i = 0; i < enemies.Count; i++)
+        {
+            CombatActor next = enemies[(start + i) % enemies.Count];
+            if (CombatTargetQuery.IsAlive(next))
+                return next;
         }
 
         return null;
+    }
+
+    // 打一下，條件達成時其他敵人一起受傷。回傳全部扣掉的血
+    private int HitWithSplash(SkillExecutionContext context, CombatActor target, int perHit)
+    {
+        int hpLoss = DamageCalculator.Deal(new DamageRequest(context.self, target, perHit)).HpLoss;
+        if (splashRatio <= 0f || perHit <= 0 || context.allEnemies == null || !SkillConditions.IsMet(splashCondition, context))
+            return hpLoss;
+
+        List<CombatActor> others = new List<CombatActor>(context.allEnemies);
+        foreach (CombatActor other in others)
+        {
+            if (other != target && CombatTargetQuery.IsAlive(other))
+                hpLoss += DamageCalculator.Deal(new DamageRequest(context.self, other, perHit, splashRatio)).HpLoss;
+        }
+
+        return hpLoss;
     }
 
     private void ExecuteOnCurrentTarget(SkillExecutionContext context)
@@ -188,19 +222,15 @@ public class DamageSkillDefinition : SkillDefinition
         int hits = Mathf.Max(1, hitCount + (context.skillUpgraded ? upgradedBonusHits : 0));
 
         int totalActual = 0;
+        CombatActor lastHit = null;
         for (int i = 0; i < hits; i++)
         {
-            if (!CombatTargetQuery.IsAlive(target))
-            {
-                CombatActor next = overflowToNextEnemy ? FindNextAlive(context.allEnemies) : null;
-                if (next == null)
-                    break;
+            CombatActor hit = NextHitTarget(context, lastHit);
+            if (hit == null)
+                break;
 
-                target = next;
-                context.target = next;
-            }
-
-            totalActual += DamageCalculator.Deal(new DamageRequest(self, target, perHit)).HpLoss;
+            lastHit = hit;
+            totalActual += HitWithSplash(context, hit, perHit);
         }
 
         if (context.report != null)
@@ -232,9 +262,11 @@ public class DamageSkillDefinition : SkillDefinition
         }
 
         lines.Add(JoinDefaultTexts(damageBonuses));
-        if (overflowToNextEnemy)
-            lines.Add("目標倒下時，剩下的攻擊會打向下一個敵人。");
+        if (rotatesTargets)
+            lines.Add("有多個敵人時，每一下輪流打不同的敵人。");
         lines.Add(JoinDefaultTexts(extraEffects));
+        if (splashRatio > 0f)
+            lines.Add("其他敵人受到 {波及比例} 傷害。");
 
         lines.RemoveAll(string.IsNullOrEmpty);
         return string.Join("\n", lines);
@@ -245,6 +277,8 @@ public class DamageSkillDefinition : SkillDefinition
         int baseDamage = damage + (scaleWithCasterAttackPower && values.Caster != null ? values.Caster.EffectiveAttackPower : 0);
         values.AddDamage("傷害", baseDamage, upgradedBonusDamage);
         values.Add("攻擊次數", Mathf.Max(1, hitCount), upgradedBonusHits);
+        if (splashRatio > 0f)
+            values.Add("波及比例", splashRatio * 100f, 0f, "%");
         for (int i = 0; i < damageBonuses.Count; i++)
         {
             // 條件達成時的總傷害
