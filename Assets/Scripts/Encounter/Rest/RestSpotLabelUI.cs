@@ -139,7 +139,7 @@ public class RestSpotLabelUI : MonoBehaviour
 
         titleText.rectTransform.sizeDelta = new Vector2(titleText.preferredWidth, titleText.rectTransform.sizeDelta.y);
         hintText.text = spot.Hint;
-        bool showHint = spot.State == RestSpotState.Available && spot.IsHovered && !string.IsNullOrEmpty(spot.Hint);
+        bool showHint = spot.State == RestSpotState.Available && (spot.IsHovered || spot.IsSelected) && !string.IsNullOrEmpty(spot.Hint);
         hintTween?.Kill();
         hintTween = hintGroup.DOFade(showHint ? 1f : 0f, 0.12f).SetUpdate(true).SetLink(gameObject);
     }

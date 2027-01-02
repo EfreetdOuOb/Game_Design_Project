@@ -46,6 +46,9 @@ public class SkillRewardPanelUI : MonoBehaviour
     private string defaultTitle;
     private System.Action viewMap;
     private bool chosen;
+    private UiConfirmPair confirm;
+    private SkillDefinition selectedSkill;
+    private SkillBarUI selectedBar;
     private string chosenSkillId;
     private bool anyBenched;
     private int round;
@@ -56,6 +59,8 @@ public class SkillRewardPanelUI : MonoBehaviour
 
     /// <summary>指定只能選的那一條（教學）；沒有指定是 null</summary>
     public RectTransform MustPickBar { get; private set; }
+    /// <summary>教學高亮用：確定按鈕</summary>
+    public RectTransform ConfirmRect => confirm?.Rect;
     /// <summary>這一次已經選好技能了</summary>
     public bool HasChosen => chosen;
 
@@ -148,6 +153,11 @@ public class SkillRewardPanelUI : MonoBehaviour
         _continueButton.gameObject.SetActive(mustPick == null);
         BuildBars(offers);
         MustPickBar = mustPick != null ? (RectTransform)bars[offers.IndexOf(mustPick)].transform : null;
+        selectedSkill = null;
+        selectedBar = null;
+        // 第一次用到才複製：進場動效這時已經記好原本的位置，不會把確定按鈕一起甩
+        confirm ??= new UiConfirmPair(_continueButton, Confirm);
+        confirm.Set(!giveDirectly, false);
 
         if (giveDirectly)
             Take(offers[0], bars[0], pickedByPlayer: false);
@@ -184,12 +194,32 @@ public class SkillRewardPanelUI : MonoBehaviour
         mustPick = null;
         MustPickBar = null;
         _continueButton.gameObject.SetActive(true);
+        confirm?.Set(!chosen, selectedSkill != null);
     }
 
     public void Close()
     {
         ClearBars();
         gameObject.SetActive(false);
+    }
+
+    // 第一下只選取，可以改選；按確定才拿
+    private void Select(SkillDefinition skill, SkillBarUI bar)
+    {
+        if (chosen)
+            return;
+
+        selectedSkill = skill;
+        selectedBar = bar;
+        for (int i = 0; i < bars.Count; i++)
+            bars[i].SetSelected(bars[i] == bar);
+        confirm.Set(true, true);
+    }
+
+    private void Confirm()
+    {
+        if (selectedSkill != null)
+            Take(selectedSkill, selectedBar, pickedByPlayer: true);
     }
 
     private void Take(SkillDefinition skill, SkillBarUI chosenBar, bool pickedByPlayer)
@@ -199,6 +229,7 @@ public class SkillRewardPanelUI : MonoBehaviour
 
         chosen = true;
         _continueButton.gameObject.SetActive(true);
+        confirm.Set(false, false);
         for (int i = 0; i < bars.Count; i++)
         {
             if (bars[i] == chosenBar)
@@ -276,7 +307,8 @@ public class SkillRewardPanelUI : MonoBehaviour
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 1f);
             rect.sizeDelta = new Vector2(_firstBarSize.x + _widthStep * i, _firstBarSize.y);
             rect.anchoredPosition = new Vector2(0f, -(_firstBarSize.y + _spacing) * i);
-            bar.Setup(SkillBarContent.FromSkill(skill), _slant, "選擇", () => Take(skill, bar, pickedByPlayer: true));
+            bar.Setup(SkillBarContent.FromSkill(skill), _slant, "選擇", () => Select(skill, bar));
+            bar.FitDescription();
             bar.PlayEnter(0.2f + 0.1f * i);
             bars.Add(bar);
         }

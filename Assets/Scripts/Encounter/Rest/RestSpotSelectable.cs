@@ -64,6 +64,7 @@ public class RestSpotSelectable : MonoBehaviour
     private bool built;
     private bool hovered;
     private bool pressed;
+    private bool selected;
     private float glow;
     private Tween scaleTween;
     private Tween glowTween;
@@ -74,6 +75,8 @@ public class RestSpotSelectable : MonoBehaviour
     public string Title => _title;
     public string Hint => _hint;
     public bool IsHovered => hovered;
+    /// <summary>點選了、還沒按確定：外框保持亮著、說明一直顯示（電繪筆沒有滑過）</summary>
+    public bool IsSelected => selected;
     public RestSpotState State { get; private set; } = RestSpotState.Available;
 
     /// <summary>標籤要放的世界座標（模型頂端正上方）</summary>
@@ -89,8 +92,21 @@ public class RestSpotSelectable : MonoBehaviour
     {
         State = state;
         if (state != RestSpotState.Available)
+        {
+            selected = false;
             ResetVisual();
+        }
 
+        HoverChanged?.Invoke(this);
+    }
+
+    public void SetSelected(bool on)
+    {
+        selected = on && State == RestSpotState.Available;
+        on = selected;
+        float glowTarget = on || hovered ? 1f : 0f;
+        SetGlow(glowTarget, 0.12f);
+        TweenScale(on || hovered ? _hoverScale : 1f, 0.12f, Ease.OutQuad);
         HoverChanged?.Invoke(this);
     }
 
@@ -129,8 +145,8 @@ public class RestSpotSelectable : MonoBehaviour
 
         hovered = false;
         pressed = false;
-        SetGlow(0f, 0.12f);
-        TweenScale(1f, 0.12f, Ease.OutQuad);
+        SetGlow(selected ? 1f : 0f, 0.12f);
+        TweenScale(selected ? _hoverScale : 1f, 0.12f, Ease.OutQuad);
         HoverChanged?.Invoke(this);
     }
 
@@ -160,7 +176,7 @@ public class RestSpotSelectable : MonoBehaviour
         Transform target = pivot != null ? pivot : transform;
         scaleTween = DOTween.Sequence()
             .Append(target.DOScale(_releaseOvershoot, 0.1f).SetEase(Ease.OutQuad))
-            .Append(target.DOScale(hovered ? _hoverScale : 1f, 0.18f).SetEase(Ease.OutBack))
+            .Append(target.DOScale(hovered || selected ? _hoverScale : 1f, 0.18f).SetEase(Ease.OutBack))
             .SetLink(gameObject);
 
         glowTween?.Kill();

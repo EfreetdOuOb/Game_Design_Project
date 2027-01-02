@@ -36,6 +36,8 @@ public class SkillBarUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
 
     private readonly object hoverTweens = new object();
     private bool locked;
+    private bool selected;
+    private string idleLabel;
     private float highlight;
     private float restAlpha = 1f;
     private UiPose home;
@@ -77,6 +79,7 @@ public class SkillBarUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
         _buttonRoot.anchoredPosition = new Vector2(_gap, 0f);
         _buttonShape.SetInsets(0f, 0f, 0f, slant);
         _buttonLabel.text = buttonText;
+        idleLabel = buttonText;
 
         clickAction = onClick;
         _button.onClick.RemoveAllListeners();
@@ -96,11 +99,36 @@ public class SkillBarUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
         clickAction();
     }
 
+    /// <summary>
+    /// 說明太長時縮字到放得下。內建的 Best Fit 把整段中文當一個單字，會縮得太小。
+    /// 長條的大小要先定好才能呼叫。
+    /// </summary>
+    public void FitDescription()
+    {
+        _descriptionText.resizeTextForBestFit = false;
+        int size = _descriptionText.fontSize;
+        while (size > 18 && _descriptionText.preferredHeight > _descriptionText.rectTransform.rect.height)
+            _descriptionText.fontSize = --size;
+    }
+
     public void PlayEnter(float delay)
     {
         _group.alpha = 0f;
         Play(_group.DOFade(restAlpha, 0.2f).SetDelay(delay));
         Play(UiSwing.In(home, Vector2.left * _enterRadius, _enterAngle, 0.45f, delay));
+    }
+
+    /// <summary>先點選的狀態：保持亮著，還可以改選別條</summary>
+    public void SetSelected(bool on)
+    {
+        if (locked || selected == on)
+            return;
+
+        selected = on;
+        _buttonLabel.text = on ? "已選" : idleLabel;
+        DOTween.Kill(hoverTweens);
+        Play(DOTween.To(() => highlight, SetHighlight, on ? 1f : 0f, 0.15f), hoverTweens);
+        Play(_content.DOScale(on ? _hoverScale : 1f, 0.18f).SetEase(Ease.OutQuad), hoverTweens);
     }
 
     /// <summary>選了這一條：亮起來，按鈕換成結果文字</summary>
@@ -140,7 +168,7 @@ public class SkillBarUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
 
     private void Hover(bool on)
     {
-        if (locked || !_buttonRoot.gameObject.activeSelf)
+        if (locked || selected || !_buttonRoot.gameObject.activeSelf)
             return;
 
         DOTween.Kill(hoverTweens);

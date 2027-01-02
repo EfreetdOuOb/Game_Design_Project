@@ -249,7 +249,7 @@ public class TutorialDirector : MonoBehaviour
         while (!panel.gameObject.activeInHierarchy || panel.MustPickBar == null)
             yield return null;
 
-        spotlight.Show(new[] { Target.Box(panel.MustPickBar, 6f) },
+        spotlight.Show(new[] { Target.Box(panel.MustPickBar, 6f), Target.Box(panel.ConfirmRect) },
             $"請選擇{Key(Finisher)}：先前打中的\n下數越多，傷害越高。", Side.Right);
         while (!panel.HasChosen)
             yield return null;
@@ -401,15 +401,14 @@ public class TutorialDirector : MonoBehaviour
             yield return null;
 
         restChosen = false;
-        rest.CampfireSpot.Clicked += HandleRestChosen;
-        rest.TentSpot.Clicked += HandleRestChosen;
+        rest.Confirmed += HandleRestChosen;
         yield return ShowWhile(() => restChosen || !content.InRest, () => rest.gameObject.activeInHierarchy, () =>
-            spotlight.Show(new[] { Target.World(rest.CampfireSpot.transform), Target.World(rest.TentSpot.transform) }
+            spotlight.Show(new[] { Target.World(rest.CampfireSpot.transform), Target.World(rest.TentSpot.transform), Target.Box(rest.ConfirmRect) }
                     .Concat(rest.LabelRects.Select(label => Target.Box(label, 8f).Look())),
                 $"{Key("營火")}回復生命，{Key("帳棚")}強化。\n只能選一個。", Side.Left));
     }
 
-    private void HandleRestChosen(RestSpotSelectable spot) => restChosen = true;
+    private void HandleRestChosen() => restChosen = true;
 
     // 面板看得到時才亮；偷看地圖之類藏起來時收掉，免得整個畫面點不到
     private IEnumerator ShowWhile(Func<bool> done, Func<bool> visible, Action show)
@@ -592,8 +591,7 @@ public class TutorialDirector : MonoBehaviour
             enemy.HpFloor = 0;
         if (rest != null)
         {
-            rest.CampfireSpot.Clicked -= HandleRestChosen;
-            rest.TentSpot.Clicked -= HandleRestChosen;
+            rest.Confirmed -= HandleRestChosen;
         }
 
         if (spotlight != null)

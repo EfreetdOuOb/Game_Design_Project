@@ -16,10 +16,15 @@ public class SkillUpgradePanelUI : MonoBehaviour
     [Tooltip("長條右邊斜切的寬度，也是三角形按鈕的寬度")]
     [SerializeField] private float _slant = 130f;
     [SerializeField] private Text _hintText;
+    [Tooltip("「返回」按鈕；確定按鈕照它複製")]
+    [SerializeField] private Button _backButton;
 
     private readonly List<SkillBarUI> bars = new();
     private RestNodePanelUI owner;
     private bool usedThisVisit;
+    private UiConfirmPair confirm;
+    private UpgradeOption selectedOption;
+    private SkillBarUI selectedBar;
 
     public void Open(RestNodePanelUI restPanel)
     {
@@ -27,6 +32,10 @@ public class SkillUpgradePanelUI : MonoBehaviour
         usedThisVisit = false;
         _hintText.text = "靜下心來，選擇一項強化（每次休息一次）";
         gameObject.SetActive(true);
+        confirm ??= new UiConfirmPair(_backButton, Confirm);
+        selectedOption = null;
+        selectedBar = null;
+        confirm.Set(true, false);
         Rebuild();
     }
 
@@ -53,7 +62,7 @@ public class SkillUpgradePanelUI : MonoBehaviour
             }
             else
             {
-                bar.Setup(option.ToBarContent(), _slant, "強化", () => Upgrade(option, bar));
+                bar.Setup(option.ToBarContent(), _slant, "選擇", () => Select(option, bar));
             }
 
             bar.PlayEnter(0.1f + 0.03f * i);
@@ -93,12 +102,31 @@ public class SkillUpgradePanelUI : MonoBehaviour
         return SkillUpgradeManager.Instance != null && SkillUpgradeManager.Instance.IsUpgraded(option.Id);
     }
 
+    private void Select(UpgradeOption option, SkillBarUI bar)
+    {
+        if (usedThisVisit)
+            return;
+
+        selectedOption = option;
+        selectedBar = bar;
+        for (int i = 0; i < bars.Count; i++)
+            bars[i].SetSelected(bars[i] == bar);
+        confirm.Set(true, true);
+    }
+
+    private void Confirm()
+    {
+        if (selectedOption != null)
+            Upgrade(selectedOption, selectedBar);
+    }
+
     private void Upgrade(UpgradeOption option, SkillBarUI chosenBar)
     {
         if (usedThisVisit || SkillUpgradeManager.Instance == null || !SkillUpgradeManager.Instance.TryUpgrade(option.Id))
             return;
 
         usedThisVisit = true;
+        confirm.Set(false, false);
         for (int i = 0; i < bars.Count; i++)
         {
             if (bars[i] == chosenBar)

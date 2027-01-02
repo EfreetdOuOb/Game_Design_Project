@@ -29,7 +29,16 @@ public class RestNodePanelUI : MonoBehaviour
     [Header("文字顯示")]
     [SerializeField] private Text _resultText;
 
+    [Tooltip("「離開」按鈕；確定按鈕照它複製")]
+    [SerializeField] private Button _leaveButton;
+
     private bool labelsBuilt;
+    private UiConfirmPair confirm;
+    private RestSpotSelectable selectedSpot;
+
+    /// <summary>按下確定、真的用掉這次選擇時（教學用）</summary>
+    public event System.Action Confirmed;
+    public RectTransform ConfirmRect => confirm?.Rect;
 
     // 教學高亮和判斷玩家選了沒
     public RestSpotSelectable CampfireSpot => _campfireSpot;
@@ -40,6 +49,10 @@ public class RestNodePanelUI : MonoBehaviour
     {
         if (_sceneRoot != null)
             _sceneRoot.SetActive(true);
+
+        // 偷看地圖回來：選取的外框補回去
+        if (selectedSpot != null)
+            selectedSpot.SetSelected(true);
     }
 
     private void OnDisable()
@@ -75,6 +88,9 @@ public class RestNodePanelUI : MonoBehaviour
             _resultText.text = string.Empty;
 
         SetupSpots();
+
+        confirm ??= new UiConfirmPair(_leaveButton, Confirm);
+        Select(null);
     }
 
     private void SetupSpots()
@@ -109,10 +125,31 @@ public class RestNodePanelUI : MonoBehaviour
 
     private void HandleSpotClicked(RestSpotSelectable spot)
     {
+        Select(spot);
+    }
+
+    // 第一下只選取，可以改選；按確定才生效
+    private void Select(RestSpotSelectable spot)
+    {
+        selectedSpot = spot;
+        _campfireSpot?.SetSelected(spot == _campfireSpot);
+        _tentSpot?.SetSelected(spot == _tentSpot);
+
+        bool available = _campfireSpot != null && _campfireSpot.State == RestSpotState.Available;
+        confirm.Set(available, spot != null);
+    }
+
+    private void Confirm()
+    {
+        RestSpotSelectable spot = selectedSpot;
+        if (spot == null)
+            return;
+
         if (spot == _campfireSpot)
             OnClickRest();
-        else if (spot == _tentSpot)
+        else
             OnClickMeditate();
+        Confirmed?.Invoke();
     }
 
     public void OnClickRest()
@@ -128,6 +165,8 @@ public class RestNodePanelUI : MonoBehaviour
         // 二選一：休息了就不能再冥想
         _campfireSpot?.SetState(RestSpotState.Done);
         _tentSpot?.SetState(RestSpotState.Locked);
+        selectedSpot = null;
+        confirm?.Set(false, false);
 
         if (_restButton != null)
             _restButton.interactable = false;
@@ -154,6 +193,8 @@ public class RestNodePanelUI : MonoBehaviour
         // 二選一：冥想了就不能再休息
         _tentSpot?.SetState(RestSpotState.Done);
         _campfireSpot?.SetState(RestSpotState.Locked);
+        selectedSpot = null;
+        confirm?.Set(false, false);
 
         if (_meditateButton != null)
             _meditateButton.interactable = false;

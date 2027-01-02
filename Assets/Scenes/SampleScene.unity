@@ -3615,12 +3615,20 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8515421216958726337, guid: a468b1b69ea422942a2cb3e9be06120e, type: 3}
       propertyPath: _still.Array.size
-      value: 3
+      value: 5
       objectReference: {fileID: 0}
     - target: {fileID: 8515421216958726337, guid: a468b1b69ea422942a2cb3e9be06120e, type: 3}
       propertyPath: '_still.Array.data[2]'
       value: 
       objectReference: {fileID: 853511391}
+    - target: {fileID: 8515421216958726337, guid: a468b1b69ea422942a2cb3e9be06120e, type: 3}
+      propertyPath: '_still.Array.data[3]'
+      value: 
+      objectReference: {fileID: 1120338749}
+    - target: {fileID: 8515421216958726337, guid: a468b1b69ea422942a2cb3e9be06120e, type: 3}
+      propertyPath: '_still.Array.data[4]'
+      value: 
+      objectReference: {fileID: 1532294541}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
@@ -20028,6 +20036,11 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1118224569}
   m_CullTransparentMesh: 1
+--- !u!224 &1120338749 stripped
+RectTransform:
+  m_CorrespondingSourceObject: {fileID: 81425221222662244, guid: a468b1b69ea422942a2cb3e9be06120e, type: 3}
+  m_PrefabInstance: {fileID: 216570443}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1122366225
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -20520,6 +20533,10 @@ MonoBehaviour:
   _height: 2.3
   _lookHeight: 1
   _focusBias: 0.4
+  _groupDistance: 7
+  _groupHeight: 1.9
+  _groupLookHeight: 1.2
+  _groupFocusBias: 0.5
 --- !u!114 &1141817072
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -21186,6 +21203,22 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1096916153}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!224 &1196979371 stripped
+RectTransform:
+  m_CorrespondingSourceObject: {fileID: 1835245604954925261, guid: b536ff7ee2065764ea81a0fef83fd6a7, type: 3}
+  m_PrefabInstance: {fileID: 2086508387}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1196979373 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4793692767553333802, guid: b536ff7ee2065764ea81a0fef83fd6a7, type: 3}
+  m_PrefabInstance: {fileID: 2086508387}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
 --- !u!1 &1206328582
 GameObject:
   m_ObjectHideFlags: 0
@@ -24739,7 +24772,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattleController
   _turnManager: {fileID: 472452699}
-  _newcomerActsImmediately: 0
   _poisonBeat: 0.6
 --- !u!114 &1386121415
 MonoBehaviour:
@@ -24758,6 +24790,15 @@ MonoBehaviour:
   - {fileID: 1721208694}
   - {fileID: 680705274}
   _overflowStep: {x: -0.6, y: 0, z: -1.8}
+  _duo:
+  - position: {x: 844.84, y: 305.18, z: -559.79}
+  - position: {x: 843.81, y: 305.18, z: -561.39}
+  _trio:
+  - position: {x: 846.31, y: 305.18, z: -560.39}
+  - position: {x: 844.9, y: 305.18, z: -561.19}
+  - position: {x: 843.37, y: 305.18, z: -561.99}
+  _playerShift: {x: 0.32, y: 0, z: 0.01}
+  _trioPlayerShift: {x: 0.95, y: 0, z: -0.74}
   _delayAfterDeath: 1.1
   _walkDuration: 0.75
   _steps: 3
@@ -26277,6 +26318,11 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!224 &1532294541 stripped
+RectTransform:
+  m_CorrespondingSourceObject: {fileID: 7081661949716226146, guid: a468b1b69ea422942a2cb3e9be06120e, type: 3}
+  m_PrefabInstance: {fileID: 216570443}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1534823150
 GameObject:
   m_ObjectHideFlags: 0
@@ -26774,6 +26820,7 @@ MonoBehaviour:
   _meditateButton: {fileID: 572454763}
   _skillUpgradePanel: {fileID: 2086508388}
   _resultText: {fileID: 920708645}
+  _leaveButton: {fileID: 2132833776}
 --- !u!114 &1547362153
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -26795,6 +26842,7 @@ MonoBehaviour:
   - {fileID: 860612467}
   - {fileID: 507715976}
   - {fileID: 2086508389}
+  - {fileID: 2132833775}
   _backgroundAngle: -7
   _openSound: {fileID: 0}
   _closeSound: {fileID: 0}
@@ -35190,13 +35238,25 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 2958256833579653377, guid: b536ff7ee2065764ea81a0fef83fd6a7, type: 3}
+      propertyPath: _still.Array.size
+      value: 4
+      objectReference: {fileID: 0}
+    - target: {fileID: 2958256833579653377, guid: b536ff7ee2065764ea81a0fef83fd6a7, type: 3}
+      propertyPath: '_still.Array.data[3]'
+      value: 
+      objectReference: {fileID: 1196979371}
+    - target: {fileID: 4720572710764159878, guid: b536ff7ee2065764ea81a0fef83fd6a7, type: 3}
+      propertyPath: _backButton
+      value: 
+      objectReference: {fileID: 1196979373}
     - target: {fileID: 5057322162898257588, guid: b536ff7ee2065764ea81a0fef83fd6a7, type: 3}
       propertyPath: m_Name
       value: MeditateScreen
       objectReference: {fileID: 0}
     - target: {fileID: 5962934210829010970, guid: b536ff7ee2065764ea81a0fef83fd6a7, type: 3}
       propertyPath: m_AnchoredPosition.x
-      value: -1.664
+      value: -1.6640015
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
