@@ -15,7 +15,7 @@ MonoBehaviour:
   skillId: "\u6F5B\u4F0F"
   displayName: "\u6F5B\u4F0F"
   icon: {fileID: 0}
-  description: "\u65BD\u52A0 {\u6BD2\u5C64\u6578} \u5C64\u6BD2\u3002\n\u9019\u56DE\u5408\u6BD2\u4E0D\u6263\u8840\u4E5F\u4E0D\u6E1B\u5C11\uFF0C\u4E0B\u56DE\u5408\u6BD2\u7684\u50B7\u5BB3
+  description: "\u65BD\u52A0 {\u6BD2\u5C64\u6578} \u5C64\u6BD2\u3002\n\u672C\u56DE\u5408\u6BD2\u4E0D\u6263\u8840\u4E5F\u4E0D\u6E1B\u5C11\uFF0C\u4E0B\u56DE\u5408\u6BD2\u7684\u50B7\u5BB3
     2 \u500D\u3002"
   upgradedDescription: 
   animationStateName: debuff
@@ -37,6 +37,6 @@ MonoBehaviour:
   animationStages: []
   archetype: 16
   role: 1
-  designPurpose: "\u653E\u68C4\u9019\u56DE\u5408\u7684\u6BD2\u63DB\u4E0B\u56DE\u5408\u7206\u767C\u3002"
+  designPurpose: "\u653E\u68C4\u672C\u56DE\u5408\u7684\u6BD2\u63DB\u4E0B\u56DE\u5408\u7206\u767C\u3002"
   effects:
   - {fileID: 11400000, guid: 8bf365f648a4b064d90bed7d3b3beb86, type: 2}

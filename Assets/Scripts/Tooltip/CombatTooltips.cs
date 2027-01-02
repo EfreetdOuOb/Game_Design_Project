@@ -130,7 +130,7 @@ public static class CombatTooltips
         }
     }
 
-    public const string CancelHint = "此時使其暈眩，\n即可取消。";
+    public const string CancelHint = "使其暈眩即可取消。";
 
     /// <summary>敵人身旁干擾圖示的說明：會什麼、這回合正在做什麼、下回合要不要做</summary>
     public static TooltipContent ForAbility(EnemyCombatAI ai, BoardInterference.Kind kind, bool planned)
@@ -139,26 +139,26 @@ public static class CombatTooltips
         switch (kind)
         {
             case BoardInterference.Kind.Seal:
-                content = new TooltipContent("封點").Line("這個敵人會封點");
+                content = new TooltipContent("封點").Line("此敵人會封印點位");
                 int sealedPoint = BoardInterference.SealedPointId;
                 if (sealedPoint > 0 && !BoardInterference.IsPending(sealedPoint) && BoardInterference.SealSource == ai.enemyActor)
                     content.Gap().Line(SealLine(ai));
                 break;
 
             case BoardInterference.Kind.Wall:
-                content = new TooltipContent("牆").Line("這個敵人會立牆");
+                content = new TooltipContent("牆").Line("此敵人會築牆");
                 if (BoardInterference.WallSpot >= 0 && !BoardInterference.IsPending(kind) && BoardInterference.WallSource == ai.enemyActor)
                     content.Gap().Line(WallLine);
                 break;
 
             case BoardInterference.Kind.LightMove:
-                content = new TooltipContent("移光").Line("這個敵人會移動光點");
+                content = new TooltipContent("移光").Line("此敵人會移動光點");
                 if (BoardInterference.LightMoves && !BoardInterference.IsPending(kind) && BoardInterference.LightSource == ai.enemyActor)
                     content.Gap().Line(LightMoveLine);
                 break;
 
             default:
-                content = new TooltipContent("炸彈").Line("這個敵人會放炸彈");
+                content = new TooltipContent("炸彈").Line("此敵人會放置炸彈");
                 BattleBombManager bombs = BattleBombManager.Instance;
                 if (bombs != null && HasShownBomb(bombs))
                 {
@@ -176,7 +176,7 @@ public static class CombatTooltips
         return content;
     }
 
-    public const string LightMoveLine = "這一筆過中心後，光點會移到對面的虛線圈。\n移過去之後不用管順序，連到就 2 倍。";
+    public const string LightMoveLine = "過中心後，光點移至對面的虛線圈。\n移動後的光點不限順序，連接即 2 倍。";
 
     public static TooltipContent ForWall()
     {
@@ -185,11 +185,11 @@ public static class CombatTooltips
         return ai == null ? null : new TooltipContent("牆").Line(WallLine);
     }
 
-    private const string WallLine = "這回合線不能穿過牆。\n繞過牆連到所有點：立牆的敵人韌性 -1。";
+    private const string WallLine = "本回合連線無法穿越牆。\n繞牆連接所有點，築牆的敵人韌性 -1。";
 
     private static string SealLine(EnemyCombatAI ai)
     {
-        return "這回合不能連這個點。\n其他點全部連到：算連滿，封點的敵人韌性 -1。";
+        return "本回合無法連接此點。\n連接其餘所有點即視為全數連接，施放封印的敵人韌性 -1。";
     }
 
     /// <summary>如果這個點被封住，回傳說明的行；沒有就回傳空清單。</summary>
@@ -200,7 +200,7 @@ public static class CombatTooltips
             return lines;
 
         EnemyCombatAI ai = BoardInterference.SealSource.GetComponent<EnemyCombatAI>();
-        lines.Add("<color=#FF7A6B><b>這個點被封住了</b></color>");
+        lines.Add("<color=#FF7A6B><b>此點已被封印</b></color>");
         if (ai != null)
             lines.Add(SealLine(ai));
         return lines;
@@ -229,7 +229,7 @@ public static class CombatTooltips
 
         EnemyPoise poise = ai.GetComponent<EnemyPoise>();
         if (poise != null && poise.IsStunned)
-            content.Line("<color=#FFE066><b>暈眩中：這回合不會行動</b></color>");
+            content.Line("<color=#FFE066><b>暈眩中：本回合不會行動</b></color>");
 
         CombatActor player = ai.playerActor;
         switch (step.actionType)
@@ -260,7 +260,7 @@ public static class CombatTooltips
                 break;
 
             case EnemyActionType.Charge:
-                content.Line("這回合不攻擊");
+                content.Line("本回合不攻擊");
                 content.Line("下回合一定使出重擊，傷害 " + TooltipText.Damage(info.amount));
                 break;
 
@@ -381,7 +381,7 @@ public static class CombatTooltips
             content = new TooltipContent("毒 " + state.stacks)
                 .Line("敵人回合結束時扣 " + TooltipText.Damage((state.stacks * (actor.PoisonAmplified ? 2 : 1)).ToString()) + " 點生命（無視護盾），然後少 1 層");
             if (actor.PoisonDormant)
-                content.Line("潛伏：這回合不扣血也不減少，下回合傷害 2 倍");
+                content.Line("潛伏：本回合不扣血也不減少，下回合傷害 2 倍");
             return content;
         }
         else if (debuffId == CombatActor.WeakDebuffId)

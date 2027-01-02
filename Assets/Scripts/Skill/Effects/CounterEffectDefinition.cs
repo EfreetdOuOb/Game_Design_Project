@@ -19,7 +19,7 @@ public class CounterEffectDefinition : SkillEffectDefinition
         context.self.ArmCounter(cap + (context.skillUpgraded ? upgradedBonusCap : 0), 1f + point, multiplier);
     }
 
-    public override string DefaultText => "這回合敵人的攻擊被完全擋下時，打回 {反傷倍率} 倍，最多 {反傷上限}。";
+    public override string DefaultText => "本回合敵人的攻擊被完全擋下時，打回 {反傷倍率} 倍，最多 {反傷上限}。";
 
     public override void CollectTextValues(SkillTextValues values)
     {

@@ -364,7 +364,7 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
     {
         crosses = false;
         if (pointed != null && BoardInterference.IsSealed(GetPointId(pointed)))
-            return "這個點被封住了";
+            return "此點已被封印";
 
         Vector2 from = LocalCenter(start);
         if (CrossesWall(from, end))
