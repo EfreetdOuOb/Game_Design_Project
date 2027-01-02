@@ -82,6 +82,18 @@ public class RelicManager : MonoBehaviour
         return result;
     }
 
+    public int ApplyStartingChargeModifiers(int charge)
+    {
+        int result = charge;
+        for (int i = 0; i < ownedRelics.Count; i++)
+        {
+            if (ownedRelics[i].effect != null)
+                result = ownedRelics[i].effect.ModifyStartingCharge(result);
+        }
+
+        return result;
+    }
+
     public int ApplyShopPriceModifiers(int basePrice)
     {
         int result = basePrice;

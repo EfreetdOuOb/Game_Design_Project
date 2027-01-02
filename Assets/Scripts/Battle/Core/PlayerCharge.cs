@@ -13,6 +13,10 @@ public class PlayerCharge : MonoBehaviour
 
     public int Current { get; private set; }
 
+    /// <summary>每場戰鬥開始時有幾格（沒有相關遺物是 0）</summary>
+    public static int StartAmount =>
+        RelicManager.Instance != null ? Mathf.Clamp(RelicManager.Instance.ApplyStartingChargeModifiers(0), 0, Max) : 0;
+
     public event System.Action OnChanged;
     private void Awake()
     {
@@ -54,7 +58,7 @@ public class PlayerCharge : MonoBehaviour
     /// <summary>新的一場戰鬥、或開新遊戲</summary>
     public void ResetCharge()
     {
-        Current = 0;
+        Current = StartAmount;
         OnChanged?.Invoke();
     }
 }
