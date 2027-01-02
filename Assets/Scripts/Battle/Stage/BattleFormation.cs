@@ -71,7 +71,6 @@ public class BattleFormation : MonoBehaviour
     {
         Instance = this;
         gameObject.AddComponent<MultiEnemySelection>();
-        gameObject.AddComponent<IncomingDamageText>();
     }
 
     private void OnDisable()
