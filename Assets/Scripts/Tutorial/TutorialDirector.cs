@@ -222,7 +222,7 @@ public class TutorialDirector : MonoBehaviour
 
         yield return WaitForTurn();
         yield return ClickStep(new[] { Target.Box(EnemyHud().IntentRect) },
-            $"這是敵人的{Key("意圖")}：\n這回合要造成{Key("8 點傷害")}。", Side.Below);
+            $"這是敵人的{Key("意圖")}：\n本回合要造成{Key("8 點傷害")}。", Side.Below);
         yield return DrawStep(RouteCenter, $"連過{Key("中心")}之後，\n攻擊點會變成{Key("防禦點")}。");
 
         yield return DrawStep(RouteAll, $"一筆連到{Key("所有的點")}，\n獲得{Key("1 格充能")}。");
@@ -357,7 +357,7 @@ public class TutorialDirector : MonoBehaviour
 
         ShopNodePanelUI shop = FindAnyObjectByType<ShopNodePanelUI>(FindObjectsInactive.Include);
         yield return ShowWhile(() => !content.InShop, () => shop.gameObject.activeInHierarchy, () =>
-            spotlight.Show(shop.TutorialRects().Select(rect => Target.Box(rect)),
+            spotlight.Show(shop.TutorialRects().Select(PressOrLook),
                 $"可用金幣購買{Key("遺物")}，整局有效。\n若不購買，請按「關閉」。", Side.Right));
     }
 
@@ -370,7 +370,7 @@ public class TutorialDirector : MonoBehaviour
         CornerPickPanelUI corner = FindAnyObjectByType<CornerPickPanelUI>(FindObjectsInactive.Include);
 
         yield return ShowWhile(() => corner.gameObject.activeSelf, () => panel.gameObject.activeInHierarchy, () =>
-            spotlight.Show(panel.TutorialRects().Select(rect => Target.Box(rect)), $"點擊{Key("石碑")}。", Side.Above));
+            spotlight.Show(panel.TutorialRects().Select(PressOrLook), $"點擊{Key("石碑")}。", Side.Above));
 
         // 面板剛打開，等版面排好
         yield return null;
@@ -386,6 +386,10 @@ public class TutorialDirector : MonoBehaviour
         spotlight.Hide();
     }
 
+    // 裡面有按鈕的才加四角框，純給人看的只打亮
+    private static Target PressOrLook(RectTransform rect) =>
+        rect.GetComponentInChildren<Button>() != null ? Target.Box(rect) : Target.Box(rect).Look();
+
     private static void GiftBlock() => PlayerSkillPool.Instance.TryAdd(Skill(Block), pickedByPlayer: false);
 
     private IEnumerator RestStep()
@@ -398,7 +402,7 @@ public class TutorialDirector : MonoBehaviour
         rest.TentSpot.Clicked += HandleRestChosen;
         yield return ShowWhile(() => restChosen || !content.InRest, () => rest.gameObject.activeInHierarchy, () =>
             spotlight.Show(new[] { Target.World(rest.CampfireSpot.transform), Target.World(rest.TentSpot.transform) }
-                    .Concat(rest.LabelRects.Select(label => Target.Box(label, 8f))),
+                    .Concat(rest.LabelRects.Select(label => Target.Box(label, 8f).Look())),
                 $"{Key("營火")}回復生命，{Key("帳棚")}強化。\n只能選一個。", Side.Left));
     }
 
@@ -441,19 +445,21 @@ public class TutorialDirector : MonoBehaviour
         yield return WaitForTurn();
 
         RectTransform[] points = ids.Select(id => board.pointRegistry.GetPointTransformById(id)).ToArray();
-        List<Target> lit = PointTargets(ids).ToList();
+        List<Target> lit = ids.SelectMany((id, index) => PointTargets(new[] { id }).Select(target => target.Step(index + 1))).ToList();
         RectTransform more = extra != null ? extra() : null;
         if (more != null)
-            lit.Add(Target.Box(more, 6f));
+            lit.Add(Target.Box(more, 6f).Look());
 
         // 小字放法陣上方，放不下元件會自己換邊
         spotlight.Show(lit, text, Side.Above);
         spotlight.ShowRoute(points, () => board.SelectedPoints.Count);
         released = false;
         board.GuidedRoute = ids;
+        LiftStroke(true);
         while (!released)
             yield return null;
 
+        LiftStroke(false);
         spotlight.Block();
     }
 
@@ -503,6 +509,13 @@ public class TutorialDirector : MonoBehaviour
             if (plate != null)
                 yield return Target.Box(plate, 5f);
         }
+    }
+
+    private void LiftStroke(bool lift)
+    {
+        BoardStrokeView view = board != null ? board.GetComponent<BoardStrokeView>() : null;
+        if (view != null)
+            view.LiftStroke(lift);
     }
 
     private static SkillDefinition Skill(string id) => CombatCatalog.FindSkill(id);
@@ -559,6 +572,7 @@ public class TutorialDirector : MonoBehaviour
         if (board != null)
         {
             board.GuidedRoute = null;
+            LiftStroke(false);
             board.GuidedStrokeReleased -= HandleReleased;
             board.GuidedStrokeRejected -= HandleRejected;
         }

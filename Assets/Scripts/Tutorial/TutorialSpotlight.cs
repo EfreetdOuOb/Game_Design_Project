@@ -6,8 +6,8 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
-/// 教學高亮（共用元件）：壓暗畫面，只讓目標維持原亮度、外圈一圈亮金框，旁邊放一個小字框。
-/// 只有亮的地方點得到；畫線步驟另外標路線順序、下一個點的縮放框和示範拖曳的小點。
+/// 教學高亮（共用元件）：壓暗畫面，只讓目標維持原亮度，旁邊放一個小字框。要按的目標加四角框，只要看的不加。
+/// 只有亮的地方點得到；畫線步驟只全亮下一個要連的點（加四角框），路線上其他點半亮，另標順序和示範拖曳的小點。
 /// 每一步只要給：目標、文字、要不要「點一下繼續」。
 /// </summary>
 public class TutorialSpotlight : MonoBehaviour
@@ -20,6 +20,24 @@ public class TutorialSpotlight : MonoBehaviour
         public float padding;
         /// <summary>場景裡的 3D 物件：亮它的模型在畫面上佔的範圍</summary>
         public Transform world;
+        /// <summary>只要看的東西：要操作的步驟裡也不加四角框</summary>
+        public bool lookOnly;
+        /// <summary>畫線步驟：路線上第幾步（1 起算），0 = 不在路線上</summary>
+        public int step;
+
+        public Target Look()
+        {
+            Target copy = this;
+            copy.lookOnly = true;
+            return copy;
+        }
+
+        public Target Step(int order)
+        {
+            Target copy = this;
+            copy.step = order;
+            return copy;
+        }
 
         public static Target World(Transform root, float padding = 16f) =>
             new Target { world = root, padding = padding };
@@ -34,9 +52,13 @@ public class TutorialSpotlight : MonoBehaviour
     /// <summary>小字框優先放哪一邊（放不下或會蓋到目標就換邊）</summary>
     public enum Side { Right, Left, Above, Below }
 
-    private const int MaxHoles = 16;
+    private const int MaxHoles = 24;
     private const float DimAlpha = 0.86f;
-    private const float RimWidth = 4f;
+    private const float HalfLit = 0.6f;
+    private const float CornerLength = 30f;
+    private const float CornerGap = 6f;
+    private const float PadX = 28f;
+    private const float PadY = 18f;
     private const float Gap = 30f;
     private const float Margin = 20f;
     private const float ClickGuardSeconds = 0.35f;
@@ -44,10 +66,8 @@ public class TutorialSpotlight : MonoBehaviour
     private const float BoxCorner = 22f;
 
     private static readonly Color32 Gold = new Color32(0xFF, 0xC2, 0x1A, 0xFF);
-    private static readonly Color32 Brown = new Color32(0x2E, 0x1C, 0x14, 0xFA);
     private static readonly Color32 Outline = new Color32(0x12, 0x09, 0x08, 0xFF);
     private static readonly Color32 Cream = new Color32(0xF5, 0xEA, 0xD2, 0xFF);
-    private static readonly Color32 Shadow = new Color32(0x08, 0x04, 0x0C, 0x99);
 
     /// <summary>文字裡的關鍵字用金色</summary>
     public static string Key(string text) => "<color=#FFC21A>" + text + "</color>";
@@ -55,18 +75,24 @@ public class TutorialSpotlight : MonoBehaviour
     private readonly List<Target> targets = new List<Target>();
     private readonly Vector4[] holes = new Vector4[MaxHoles];
     private readonly float[] radii = new float[MaxHoles];
+    private readonly float[] left = new float[MaxHoles];
     private int holeCount;
+    // 要加四角框的範圍
+    private readonly List<Rect> frames = new List<Rect>();
+    private readonly List<UiShape> corners = new List<UiShape>();
+    private RectTransform frameLayer;
+    private bool pressing;
 
     private RectTransform canvasRect;
     private Dimmer mask;
     private Material material;
     private RectTransform routeLayer;
     private RectTransform box;
-    private UiShape boxShape;
-    private UiShape boxShadow;
     private Text boxText;
     private Text continueText;
     private Side side;
+    // 小字靠著第一個目標擺，不是整群目標的旁邊
+    private bool boxNearFirst;
 
     private bool clickAnywhere;
     private Action clicked;
@@ -77,7 +103,6 @@ public class TutorialSpotlight : MonoBehaviour
     private Func<int> connected;
     private readonly List<UiShape> dashes = new List<UiShape>();
     private readonly List<RectTransform> numbers = new List<RectTransform>();
-    private UiShape ring;
     private UiShape demoDot;
     private float demoTime;
 
@@ -139,10 +164,12 @@ public class TutorialSpotlight : MonoBehaviour
 
         routeLayer = NewRect("Route", canvasRect);
 
+        frameLayer = NewRect("Frames", canvasRect);
+
         box = NewRect("Hint", canvasRect);
-        boxShadow = UiShape.Create("Shadow", box);
-        boxShape = UiShape.Create("Back", box);
+        box.gameObject.AddComponent<UiPanelFrame>().raycastTarget = false;
         boxText = NewText("Text", box, 28, Cream);
+        boxText.lineSpacing = 1.1f;
 
         continueText = NewText("Continue", canvasRect, 26, Cream);
         continueText.text = "點一下繼續";
@@ -163,14 +190,17 @@ public class TutorialSpotlight : MonoBehaviour
 
     /// <summary>亮出目標和小字。</summary>
     /// <param name="onClick">給了就是「點一下繼續」的步驟：點任何地方都算，目標本身不能操作</param>
-    public void Show(IEnumerable<Target> lit, string text, Side preferred = Side.Right, Action onClick = null)
+    public void Show(IEnumerable<Target> lit, string text, Side preferred = Side.Right, Action onClick = null,
+        bool nearFirst = false)
     {
         ClearRoute();
         targets.Clear();
         targets.AddRange(lit);
         side = preferred;
+        boxNearFirst = nearFirst;
         clicked = onClick;
         clickAnywhere = onClick != null;
+        pressing = onClick == null;
         shownAt = Time.unscaledTime;
         flashUntil = 0f;
 
@@ -182,7 +212,10 @@ public class TutorialSpotlight : MonoBehaviour
         Refresh();
     }
 
-    /// <summary>畫線步驟：標順序、下一個點縮放、小點示範拖曳。要在 <see cref="Show"/> 之後呼叫。</summary>
+    /// <summary>
+    /// 畫線步驟：標順序、小點示範拖曳。要在 <see cref="Show"/> 之後呼叫，
+    /// 路線上的目標要用 <see cref="Target.Step"/> 標第幾步。
+    /// </summary>
     /// <param name="connectedCount">玩家目前照路線連了幾個點</param>
     public void ShowRoute(IReadOnlyList<RectTransform> points, Func<int> connectedCount)
     {
@@ -197,7 +230,6 @@ public class TutorialSpotlight : MonoBehaviour
             dashes.Add(segment);
         }
 
-        ring = UiShape.Create("Next", routeLayer);
         demoDot = UiShape.Create("Demo", routeLayer);
         demoDot.Set(UiShape.Circle(13f), new UiShape.Band(Outline, 3f), new UiShape.Band(Gold));
 
@@ -240,7 +272,7 @@ public class TutorialSpotlight : MonoBehaviour
         gameObject.SetActive(false);
     }
 
-    /// <summary>亮框閃一下（點錯地方、連錯時提醒）</summary>
+    /// <summary>四角框閃一下（點錯地方、連錯時提醒）</summary>
     public void Flash() => flashUntil = Time.unscaledTime + 0.45f;
 
     /// <summary>這個螢幕座標的點擊會不會被擋下來</summary>
@@ -286,6 +318,10 @@ public class TutorialSpotlight : MonoBehaviour
     private void Refresh()
     {
         holeCount = 0;
+        frames.Clear();
+        int next = route.Count > 0 ? (connected != null ? connected() : 0) + 1 : 0;
+        Rect nextArea = default;
+        bool hasNextArea = false;
         for (int i = 0; i < targets.Count && holeCount < MaxHoles; i++)
         {
             Target target = targets[i];
@@ -309,19 +345,116 @@ public class TutorialSpotlight : MonoBehaviour
 
             holes[holeCount] = new Vector4(area.center.x, area.center.y, half.x, half.y);
             radii[holeCount] = target.circle ? half.x : Mathf.Min(BoxCorner, Mathf.Min(half.x, half.y));
+
+            bool isNext = target.step > 0 && target.step == next;
+            left[holeCount] = target.step > 0 && !isNext ? HalfLit : 0f;
+            Rect hole = new Rect(area.center - half, half * 2f);
+            if (isNext)
+            {
+                // 點和下面的名稱牌框在一起
+                nextArea = hasNextArea
+                    ? Rect.MinMaxRect(Mathf.Min(nextArea.xMin, hole.xMin), Mathf.Min(nextArea.yMin, hole.yMin),
+                        Mathf.Max(nextArea.xMax, hole.xMax), Mathf.Max(nextArea.yMax, hole.yMax))
+                    : hole;
+                hasNextArea = true;
+            }
+            else if (pressing && route.Count == 0 && !target.lookOnly)
+            {
+                frames.Add(hole);
+            }
+
             holeCount++;
         }
 
+        if (hasNextArea)
+            frames.Add(nextArea);
+        FitFrames();
+        DrawCorners();
+
         material.SetVectorArray("_Holes", holes);
         material.SetFloatArray("_Radii", radii);
+        material.SetFloatArray("_Left", left);
         material.SetInt("_HoleCount", holeCount);
-        bool flashing = Time.unscaledTime < flashUntil;
-        material.SetFloat("_RimWidth", flashing ? RimWidth + 10f * Mathf.Abs(Mathf.Sin((flashUntil - Time.unscaledTime) * 14f)) : RimWidth);
 
         if (box.gameObject.activeSelf)
             PlaceBox();
         if (route.Count > 0)
             UpdateRoute();
+    }
+
+    // 每個範圍四個角，每個角是一橫一直；深色墊在金色下面
+    // 框不超出畫面；左右相鄰而疊到的兩個框，從中間分開
+    private void FitFrames()
+    {
+        Rect screen = canvasRect.rect;
+        const float inset = CornerGap + 12f;
+        for (int i = 0; i < frames.Count; i++)
+        {
+            Rect f = frames[i];
+            frames[i] = Rect.MinMaxRect(Mathf.Max(f.xMin, screen.xMin + inset), Mathf.Max(f.yMin, screen.yMin + inset),
+                Mathf.Min(f.xMax, screen.xMax - inset), Mathf.Min(f.yMax, screen.yMax - inset));
+        }
+
+        for (int i = 0; i < frames.Count; i++)
+        {
+            for (int j = 0; j < frames.Count; j++)
+            {
+                Rect a = frames[i];
+                Rect b = frames[j];
+                float overlapX = Mathf.Min(a.xMax, b.xMax) - Mathf.Max(a.xMin, b.xMin);
+                float overlapY = Mathf.Min(a.yMax, b.yMax) - Mathf.Max(a.yMin, b.yMin);
+                if (a.center.x >= b.center.x || overlapX <= -2f * CornerGap || overlapY <= overlapX)
+                    continue;
+
+                float middle = (a.xMax + b.xMin) * 0.5f;
+                a.xMax = middle - CornerGap - 4f;
+                b.xMin = middle + CornerGap + 4f;
+                frames[i] = a;
+                frames[j] = b;
+            }
+        }
+    }
+
+    private void DrawCorners()
+    {
+        float push = Time.unscaledTime < flashUntil
+            ? 10f * Mathf.Abs(Mathf.Sin((flashUntil - Time.unscaledTime) * 14f))
+            : 0f;
+
+        int used = 0;
+        foreach (Rect frame in frames)
+        {
+            Vector2 center = frame.center;
+            Vector2 half = frame.size * 0.5f + Vector2.one * (CornerGap + push);
+            float length = Mathf.Min(CornerLength, Mathf.Min(half.x, half.y) * 0.7f);
+            for (int pass = 0; pass < 2; pass++)
+            {
+                float width = pass == 0 ? 14f : 7f;
+                float cap = width * 0.5f;
+                Color32 tint = pass == 0 ? Outline : Gold;
+                for (int k = 0; k < 4; k++)
+                {
+                    Vector2 way = new Vector2(k % 2 == 0 ? -1f : 1f, k < 2 ? -1f : 1f);
+                    Vector2 at = center + Vector2.Scale(way, half);
+                    Vector2 inX = new Vector2(-way.x, 0f);
+                    Vector2 inY = new Vector2(0f, -way.y);
+                    float extra = pass == 0 ? 3.5f : 0f;
+                    Corner(used++).Set(UiShape.Taper(at - inX * cap, at + inX * (length + extra), width, width), new UiShape.Band(tint));
+                    Corner(used++).Set(UiShape.Taper(at - inY * cap, at + inY * (length + extra), width, width), new UiShape.Band(tint));
+                }
+            }
+        }
+
+        for (int i = 0; i < corners.Count; i++)
+            corners[i].gameObject.SetActive(i < used);
+    }
+
+    private UiShape Corner(int index)
+    {
+        while (corners.Count <= index)
+            corners.Add(UiShape.Create("Corner", frameLayer));
+
+        return corners[index];
     }
 
     private Rect LocalRect(RectTransform target)
@@ -355,7 +488,8 @@ public class TutorialSpotlight : MonoBehaviour
             return false;
 
         List<Bounds> parts = root.GetComponentsInChildren<Renderer>()
-            .Where(item => item.enabled && (item is MeshRenderer || item is SkinnedMeshRenderer))
+            .Where(item => item.enabled && (item is MeshRenderer || item is SkinnedMeshRenderer)
+                && !item.name.EndsWith("_FootShadow"))
             .Select(item => item.bounds)
             .ToList();
         // 營火、帳棚的點擊範圍是空物件上的碰撞框，模型放在別的地方
@@ -390,19 +524,9 @@ public class TutorialSpotlight : MonoBehaviour
         boxText.alignment = TextAnchor.MiddleCenter;
         boxText.horizontalOverflow = HorizontalWrapMode.Overflow;
         boxText.verticalOverflow = VerticalWrapMode.Overflow;
-        Vector2 size = new Vector2(boxText.preferredWidth + 56f, boxText.preferredHeight + 34f);
+        Vector2 size = new Vector2(boxText.preferredWidth + PadX * 2f, boxText.preferredHeight + PadY * 2f);
         box.sizeDelta = size;
         boxText.rectTransform.sizeDelta = size;
-
-        float w = size.x * 0.5f;
-        float h = size.y * 0.5f;
-        Vector2[] outline = UiShape.Rounded(new[]
-        {
-            new Vector2(-w, -h), new Vector2(w, -h), new Vector2(w, h), new Vector2(-w, h)
-        }, 14f);
-        boxShadow.Set(outline, new UiShape.Band(Shadow));
-        boxShadow.rectTransform.anchoredPosition = new Vector2(7f, -8f);
-        boxShape.Set(outline, new UiShape.Band(Outline, 4f), new UiShape.Band(Brown));
     }
 
     // 照偏好的順序找一個放得下、又不蓋到任何目標的位置
@@ -428,9 +552,28 @@ public class TutorialSpotlight : MonoBehaviour
 
         Vector2 middle = (min + max) * 0.5f;
         Vector2 best = Vector2.zero;
-        for (int attempt = -1; attempt < 4; attempt++)
+        // 整群旁邊放不下時，改靠在第一個目標旁邊，只要不蓋到任何一個亮的地方
+        Vector2 firstMin = new Vector2(holes[0].x - holes[0].z, holes[0].y - holes[0].w);
+        Vector2 firstMax = new Vector2(holes[0].x + holes[0].z, holes[0].y + holes[0].w);
+        if (boxNearFirst)
         {
-            Side candidate = attempt < 0 ? side : (Side)attempt;
+            min = firstMin;
+            max = firstMax;
+            middle = (min + max) * 0.5f;
+        }
+
+        for (int attempt = -1; attempt < 9; attempt++)
+        {
+            Side candidate = attempt < 0 ? side : (Side)(attempt % 4);
+            if (attempt == 4)
+            {
+                min = firstMin;
+                max = firstMax;
+                middle = (min + max) * 0.5f;
+            }
+
+            if (attempt == 8)
+                candidate = side;
             Vector2 position = candidate switch
             {
                 Side.Right => new Vector2(max.x + Gap + half.x, middle.y),
@@ -450,7 +593,7 @@ public class TutorialSpotlight : MonoBehaviour
                 Mathf.Clamp(position.y, screen.yMin + Margin + half.y, screen.yMax - Margin - half.y));
             if (attempt < 0)
                 best = clamped;
-            if (clamped == position)
+            if (clamped == position && !CoversHole(position, half))
             {
                 best = position;
                 break;
@@ -458,6 +601,18 @@ public class TutorialSpotlight : MonoBehaviour
         }
 
         box.anchoredPosition = best;
+    }
+
+    private bool CoversHole(Vector2 center, Vector2 half)
+    {
+        for (int i = 0; i < holeCount; i++)
+        {
+            if (Mathf.Abs(center.x - holes[i].x) < half.x + holes[i].z
+                && Mathf.Abs(center.y - holes[i].y) < half.y + holes[i].w)
+                return true;
+        }
+
+        return false;
     }
 
     private void UpdateRoute()
@@ -481,15 +636,6 @@ public class TutorialSpotlight : MonoBehaviour
 
         for (int i = 0; i < numbers.Count; i++)
             numbers[i].anchoredPosition = centers[i] + new Vector2(sizes[i], sizes[i]) * 0.72f;
-
-        bool hasNext = done < route.Count;
-        ring.gameObject.SetActive(hasNext);
-        if (hasNext)
-        {
-            float radius = sizes[done] + 22f + 9f * Mathf.Sin(Time.unscaledTime * 6f);
-            ring.rectTransform.anchoredPosition = centers[done];
-            ring.Set(UiShape.Circle(radius), new UiShape.Band(Gold, 6f), new UiShape.Band(new Color32(0xFF, 0xC2, 0x1A, 0)));
-        }
 
         // 示範的小點：還沒開始畫的時候沿著路線走
         demoDot.gameObject.SetActive(done == 0);
@@ -551,7 +697,6 @@ public class TutorialSpotlight : MonoBehaviour
         route.Clear();
         dashes.Clear();
         numbers.Clear();
-        ring = null;
         demoDot = null;
         connected = null;
 

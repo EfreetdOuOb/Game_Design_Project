@@ -46,6 +46,8 @@ public class BoardStrokeView : MonoBehaviour
     private ui_thread input;
     private GestureActionRouter router;
     private RectTransform lineLayer;
+    // 只放玩家這一筆（線和連到的外框），教學時可以單獨提到暗幕上面
+    private RectTransform strokeLayer;
     private RectTransform topLayer;
     private readonly List<UiShape> strokes = new List<UiShape>();
     private readonly List<UiShape> badges = new List<UiShape>();
@@ -108,6 +110,8 @@ public class BoardStrokeView : MonoBehaviour
         oldLayer.SetSiblingIndex(firstPoint + 1);
         lineLayer = CreateLayer("StrokeLines");
         lineLayer.SetSiblingIndex(firstPoint + 2);
+        strokeLayer = CreateLayer("Stroke");
+        strokeLayer.SetParent(lineLayer, false);
         markLayer = CreateLayer("StrokeMarks");
         topLayer = CreateLayer("StrokeTop");
         // 名稱牌永遠插在最前面、編號和小牌接在後面，所以圈剛好夾在中間：
@@ -115,6 +119,26 @@ public class BoardStrokeView : MonoBehaviour
         ringLayer = CreateLayer("ExposeRing");
         ringLayer.SetParent(topLayer, false);
         labelLayer = CreateLayer("StrokeLabels");
+    }
+
+    /// <summary>教學畫線時，線要在暗幕上面、從頭到尾看得清楚</summary>
+    public void LiftStroke(bool lift)
+    {
+        if (strokeLayer == null)
+            return;
+
+        Canvas canvas = strokeLayer.GetComponent<Canvas>();
+        if (canvas == null)
+        {
+            if (!lift)
+                return;
+
+            canvas = strokeLayer.gameObject.AddComponent<Canvas>();
+        }
+
+        canvas.overrideSorting = lift;
+        // 教學高亮是 500
+        canvas.sortingOrder = lift ? 501 : 0;
     }
 
     private void LateUpdate()
@@ -541,7 +565,7 @@ public class BoardStrokeView : MonoBehaviour
     private UiShape NextStroke()
     {
         if (usedStrokes == strokes.Count)
-            strokes.Add(UiShape.Create("Stroke", lineLayer));
+            strokes.Add(UiShape.Create("Stroke", strokeLayer));
 
         UiShape shape = strokes[usedStrokes++];
         shape.gameObject.SetActive(true);

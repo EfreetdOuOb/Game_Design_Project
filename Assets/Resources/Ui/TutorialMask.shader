@@ -1,11 +1,10 @@
-// 教學高亮：整片壓暗，挖掉幾個圓角矩形（圓形＝圓角拉到一半寬），洞外緣一圈細亮金框。
+// 教學高亮：整片壓暗，挖掉幾個圓角矩形（圓形＝圓角拉到一半寬）。每個洞可以全亮或半亮。
 // uv0 放的是畫布的本地座標。
 Shader "Ui/TutorialMask"
 {
     Properties
     {
         [PerRendererData] _MainTex ("Texture", 2D) = "white" {}
-        _RimColor ("Rim", Color) = (1, 0.761, 0.102, 1)
     }
 
     SubShader
@@ -23,14 +22,13 @@ Shader "Ui/TutorialMask"
             #pragma fragment frag
             #include "UnityCG.cginc"
 
-            #define MAX_HOLES 16
+            #define MAX_HOLES 24
 
             float4 _Holes[MAX_HOLES];   // xy 中心、zw 半寬高
             float _Radii[MAX_HOLES];
+            float _Left[MAX_HOLES];     // 洞裡還剩幾成暗：0 全亮
             int _HoleCount;
             float _Dim;
-            float _RimWidth;
-            fixed4 _RimColor;
 
             struct appdata
             {
@@ -54,20 +52,18 @@ Shader "Ui/TutorialMask"
 
             fixed4 frag(v2f i) : SV_Target
             {
-                float d = 100000;
+                float aa = max(fwidth(i.local.x), 0.5);
+                float keep = 1;
                 for (int h = 0; h < _HoleCount; h++)
                 {
                     float radius = _Radii[h];
                     float2 q = abs(i.local - _Holes[h].xy) - _Holes[h].zw + radius;
                     float sd = length(max(q, 0)) + min(max(q.x, q.y), 0) - radius;
-                    d = min(d, sd);
+                    float cover = saturate(0.5 - sd / aa);
+                    keep = min(keep, lerp(1, _Left[h], cover));
                 }
 
-                float aa = max(fwidth(i.local.x), 0.5);
-                float outside = saturate(d / aa + 0.5);
-                float rim = outside * (1 - saturate((d - _RimWidth) / aa + 0.5));
-                fixed4 dim = fixed4(0.02, 0.012, 0.03, _Dim * outside);
-                return lerp(dim, fixed4(_RimColor.rgb, 1), _HoleCount > 0 ? rim * step(0.001, _Dim) : 0);
+                return fixed4(0.02, 0.012, 0.03, _Dim * keep);
             }
             ENDCG
         }
