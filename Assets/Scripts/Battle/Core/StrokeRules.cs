@@ -53,7 +53,7 @@ public static class StrokeRules
     /// <summary>破韌：這個點是不是照順位連到光點（要多削 1 點韌性）</summary>
     public static bool HitsLightOrdinal(GestureResult gesture, GesturePointSnapshot snap, int order, LightPoint light)
     {
-        return gesture != null && gesture.breakOpen && !snap.skipped && !snap.closing
+        return gesture != null && gesture.breakOpen && !snap.closing
             && snap.finalFunction != PointFunction.Transform
             && HitsLight(gesture, snap, order, light);
     }

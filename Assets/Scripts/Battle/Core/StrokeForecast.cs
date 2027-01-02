@@ -145,7 +145,7 @@ public sealed class StrokeForecast
                 stroke.EnterCenter();
                 continue;
             }
-            if (snap.skipped || snap.finalFunction == PointFunction.None)
+            if (snap.finalFunction == PointFunction.None)
                 continue;
 
             stroke.SetPointBonus(

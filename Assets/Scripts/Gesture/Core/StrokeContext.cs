@@ -69,7 +69,7 @@ public class StrokeContext
 
     /// <summary>線上緊接著的那一點是什麼；沒有就是 None</summary>
     public PointFunction NextFunction =>
-        path != null && Order >= 0 && Order < path.Count && !path[Order].skipped && !path[Order].closing
+        path != null && Order >= 0 && Order < path.Count && !path[Order].closing
             ? path[Order].finalFunction : PointFunction.None;
 
     public void QueueNext(NextPointBonus bonus)

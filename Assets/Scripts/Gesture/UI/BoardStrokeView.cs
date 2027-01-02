@@ -28,8 +28,6 @@ public class BoardStrokeView : MonoBehaviour
     private static readonly Color32 Gold = new Color32(0xFF, 0xC2, 0x1A, 0xFF);
     private static readonly Color32 Venom = new Color32(0x9F, 0xD4, 0x3A, 0xFF);
     private static readonly Color32 VenomEdge = new Color32(0x1F, 0x3A, 0x0C, 0xFF);
-    private static readonly Color32 SkipFill = new Color32(0x14, 0x0A, 0x12, 0xC8);
-    private static readonly Color32 SkipRing = new Color32(0xC9, 0xC1, 0xB4, 0xFF);
     private static readonly Color32 LoopFill = new Color32(0x4F, 0x9B, 0xE8, 0x52);
     private static readonly Color32 ShieldInk = new Color32(0xBF, 0xE0, 0xFF, 0xFF);
 
@@ -207,7 +205,6 @@ public class BoardStrokeView : MonoBehaviour
         }
 
         int replays = 0;
-        bool exposePending = false;
         for (int i = 0; i < points.Count; i++)
         {
             GesturePointSnapshot snap = gesture.pointSnapshots[i];
@@ -219,22 +216,6 @@ public class BoardStrokeView : MonoBehaviour
                 NextMark().Set(UiShape.Circle(radius + 23f, center),
                     new UiShape.Band(Brown, 2f), new UiShape.Band(Cream, 6f),
                     new UiShape.Band(Brown, 2f), new UiShape.Band(Clear));
-            }
-
-            if (snap.skipped)
-            {
-                exposePending = true;
-                NextMark().Set(UiShape.Circle(radius + 12f, center), new UiShape.Band(SkipFill));
-                Dashed(center, radius + 14f, SkipRing);
-                NextLabel(center, "跳過", 28, Cream);
-            }
-            else if (exposePending && snap.finalFunction != PointFunction.Transform && !snap.closing)
-            {
-                exposePending = false;
-                NextMark().Set(UiShape.Circle(radius + 23f, center),
-                    new UiShape.Band(Brown, 3f), new UiShape.Band(Gold, 8f),
-                    new UiShape.Band(Brown, 2f), new UiShape.Band(Clear));
-                NextLabel(center + new Vector2(-radius - 26f, radius + 6f), "×2", 44, Gold);
             }
 
             if (i == 0)
@@ -394,19 +375,6 @@ public class BoardStrokeView : MonoBehaviour
                 Vector2 side = new Vector2(-along.y, along.x).normalized * inner;
                 NextMark().Set(new[] { center + along, center + side, center - along, center - side }, new UiShape.Band(tint));
             }
-        }
-    }
-
-    private void Dashed(Vector2 center, float radius, Color32 tint)
-    {
-        const int Count = 16;
-        for (int i = 0; i < Count; i++)
-        {
-            float a = i * Mathf.PI * 2f / Count;
-            float b = a + Mathf.PI * 2f / Count * 0.6f;
-            NextMark().Set(UiShape.Taper(
-                center + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * radius,
-                center + new Vector2(Mathf.Cos(b), Mathf.Sin(b)) * radius, 6f, 6f), new UiShape.Band(tint));
         }
     }
 

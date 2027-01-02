@@ -409,6 +409,10 @@ public class ModeSwitchImageController : MonoBehaviour
         }
         else
         {
+            // 退回掉的角落解除鎖定，換回目前模式的圖
+            if (usedAttackPoints.RemoveWhere(点位 => !当前点位列表.Contains(点位)) > 0)
+                刷新未锁定Image();
+
             // 记录当前帧的所有点位
             foreach (int 点位 in 当前点位列表)
             {

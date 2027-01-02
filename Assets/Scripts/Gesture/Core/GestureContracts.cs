@@ -21,8 +21,6 @@ public class GesturePointSnapshot
 
     // ---- 流派動作（畫線時決定好，預覽和實際結算讀同一份） ----
 
-    /// <summary>破綻：跳過的點，沒有效果</summary>
-    public bool skipped;
     /// <summary>連擊：走到這點的那一段跟之前的線交叉</summary>
     public bool crossing;
     /// <summary>蝕毒：走到這點的那一段是上回合走過的</summary>

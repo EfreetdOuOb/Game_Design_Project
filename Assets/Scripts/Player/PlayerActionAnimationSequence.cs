@@ -116,13 +116,6 @@ public class PlayerActionAnimationSequence : MonoBehaviour
                 continue;
             }
 
-            if (snapshot.skipped)
-            {
-                combat?.TouchPoint(snapshot.pointId);
-                BattleTestSession.RecordStyleAction(SkillArchetype.Expose);
-                continue;
-            }
-
             if (snapshot.finalFunction == PointFunction.None)
                 continue;
 

@@ -31,12 +31,14 @@ public class GameAudioDirector : MonoBehaviour
     {
         quietUntil = Time.unscaledTime + QuietSeconds;
         ui_thread.PointConnected += HandlePointConnected;
+        ui_thread.PointRemoved += HandlePointRemoved;
         ui_thread.TransformActivated += HandleTransformActivated;
     }
 
     private void OnDisable()
     {
         ui_thread.PointConnected -= HandlePointConnected;
+        ui_thread.PointRemoved -= HandlePointRemoved;
         ui_thread.TransformActivated -= HandleTransformActivated;
 
         Track(ref flow, null, BindFlow, UnbindFlow);
@@ -189,11 +191,16 @@ public class GameAudioDirector : MonoBehaviour
 
     private void HandlePageChanged(int page) => GameAudio.Play(Sounds.pageFlip);
 
+    // 第 1 個點原本的音高，之後每個點高一個全音
+    private static float PointPitch(int order) => Mathf.Pow(1.1225f, Mathf.Clamp(order - 1, 0, 6));
+
     private void HandlePointConnected(int order, PointFunction function)
     {
-        // 第 1 個點原本的音高，之後每個點高一個全音
-        GameAudio.Play(Sounds.pointConnect, Mathf.Pow(1.1225f, Mathf.Clamp(order - 1, 0, 6)));
+        GameAudio.Play(Sounds.pointConnect, PointPitch(order));
     }
+
+    // 退回的音本身往下掉；連著退時一聲比一聲低
+    private void HandlePointRemoved(int remaining) => GameAudio.Play(Sounds.pointRemove, PointPitch(remaining));
 
     private void HandleTransformActivated() => GameAudio.Play(Sounds.transformPoint);
 }
