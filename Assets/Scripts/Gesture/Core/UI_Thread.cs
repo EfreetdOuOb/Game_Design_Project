@@ -68,8 +68,11 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
     public IReadOnlyList<int> GuidedRoute { get; set; }
     /// <summary>照指定路線畫完、出招了</summary>
     public event Action GuidedStrokeReleased;
-    /// <summary>連錯或中途放開，這一筆作廢</summary>
+    /// <summary>連到路線外的點（接不上去，線還在），或中途放開（這一筆作廢）</summary>
     public event Action GuidedStrokeRejected;
+
+    private const string OffRouteReason = "請沿著虛線連接";
+    private RectTransform offRoutePoint;
 
     private bool MatchesGuide()
     {
@@ -854,10 +857,21 @@ private Color GetBaseColorForFunction(PointFunction func)
         // 排在最前面：圍起來之後、走教學路線時都能退回
         if (TryPullBack(cursor, pointed))
         {
+            offRoutePoint = null;
             CursorPoint = CanPreviewFingerLine() ? cursor : (Vector2?)null;
             ShowRule(null, eventData);
             return;
         }
+
+        // 教學：路線外的點接不上去，提示一下，線照樣留著
+        if (GuidedRoute != null && OffRoute(pointed, cursor))
+        {
+            CursorPoint = cursor;
+            ShowRule(OffRouteReason, eventData);
+            return;
+        }
+
+        offRoutePoint = null;
 
         if (IsLoopClosed())
         {
@@ -868,14 +882,6 @@ private Color GetBaseColorForFunction(PointFunction func)
 
         // 游標下能接上的點
         RectTransform hovered = pointed != null && CanLink(pointed) ? pointed : null;
-
-        // 教學：連到路線上還沒輪到的點 = 連錯，從頭再來
-        if (GuidedRoute != null && hovered != null
-            && (selectedPointIds.Count >= GuidedRoute.Count || GetPointId(hovered) != GuidedRoute[selectedPointIds.Count]))
-        {
-            RejectGuidedStroke();
-            return;
-        }
 
         Vector2 end = hovered != null ? LocalCenter(hovered) : cursor;
         CursorPoint = CanPreviewFingerLine() ? cursor : (Vector2?)null;
@@ -888,6 +894,36 @@ private Color GetBaseColorForFunction(PointFunction func)
 
         start = hovered;
         RegisterSelectedPoint(hovered, crosses);
+    }
+
+    // 游標壓在一個不是路線下一步的點上。教學的暗幕會擋掉沒亮的點的感應，所以另外用距離找
+    private bool OffRoute(RectTransform pointed, Vector2 cursor)
+    {
+        if (pointed == null && pointRegistry != null)
+        {
+            foreach (GesturePointRegistry.PointRule rule in pointRegistry.GetAllRules())
+            {
+                if (rule != null && rule.point != null
+                    && Vector2.Distance(cursor, LocalCenter(rule.point)) < rule.point.rect.width * 0.5f * rule.point.localScale.x)
+                {
+                    pointed = rule.point;
+                    break;
+                }
+            }
+        }
+
+        if (pointed == null || selectedPoints.Contains(pointed)
+            || (selectedPointIds.Count < GuidedRoute.Count && GetPointId(pointed) == GuidedRoute[selectedPointIds.Count]))
+            return false;
+
+        // 同一個點只閃一次
+        if (offRoutePoint != pointed)
+        {
+            offRoutePoint = pointed;
+            GuidedStrokeRejected?.Invoke();
+        }
+
+        return true;
     }
     public void OnPointerEnter(PointerEventData eventData)
     {
@@ -976,6 +1012,7 @@ private Color GetBaseColorForFunction(PointFunction func)
         crossings.Clear();
         pulledOut = false;
         blockedPoint = null;
+        offRoutePoint = null;
         LastGesture = null;
         StrokeVersion++;
         transformTriggeredThisGesture = false;
