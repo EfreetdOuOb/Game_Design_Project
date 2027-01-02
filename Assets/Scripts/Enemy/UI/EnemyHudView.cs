@@ -165,16 +165,19 @@ public class EnemyHudView : MonoBehaviour
         expired = true;
     }
 
-    /// <summary>畫線預覽：這一筆放開後會掉的血和削掉的韌性</summary>
-    public void SetForecast(int hpLoss, int poiseLoss)
+    /// <summary>畫線預覽：這一筆放開後會掉的血、削掉的韌性和上的毒</summary>
+    public void SetForecast(int hpLoss, int poiseLoss, int poisonGain = 0)
     {
         lossPreview = Mathf.Max(0, hpLoss);
         poisePreview = Mathf.Max(0, poiseLoss);
         if (forecastText == null)
             return;
 
-        forecastText.gameObject.SetActive(lossPreview > 0);
-        forecastText.text = "-" + lossPreview;
+        string poison = poisonGain > 0 ? "<color=#9FD43A>毒 +" + poisonGain + "</color>" : string.Empty;
+        string loss = lossPreview > 0 ? "-" + lossPreview : string.Empty;
+        forecastText.gameObject.SetActive(poisonGain > 0 || lossPreview > 0);
+        forecastText.text = poison.Length > 0 && loss.Length > 0 ? poison + "　" + loss : poison + loss;
+        forecastText.supportRichText = true;
         forecastText.color = CombatPalette.Damage;
     }
 
