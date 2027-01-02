@@ -767,7 +767,7 @@ public class BoardStrokeView : MonoBehaviour
         CreateText(shape.rectTransform, 30).text = sign;
         shape.gameObject.AddComponent<ChoiceKey>().clicked = () => input.ChooseLightShift(shift);
         TooltipTrigger.Attach(shape.gameObject, () => new TooltipContent("破韌動作")
-            .Line(shift < 0 ? "光點多算前一個順位。" : "光點多算後一個順位。"));
+            .Line(shift < 0 ? "光點數字的前一個順序也算。" : "光點數字的後一個順序也算。"));
         return shape;
     }
 

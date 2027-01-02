@@ -15,8 +15,7 @@ MonoBehaviour:
   skillId: "\u78E8\u5203"
   displayName: "\u78E8\u5203"
   icon: {fileID: 2035596192, guid: 5ce2cd103af255e45891003f5b487039, type: 3}
-  description: "\u9020\u6210 {\u50B7\u5BB3} \u9EDE\u50B7\u5BB3\u3002\n\u9019\u4E00\u7B46\u4E4B\u5F8C\uFF0C\u4F60\u6BCF\u4E00\u4E0B\u653B\u64CA\u7684\u50B7\u5BB3\u589E\u52A0
-    {\u78E8\u5203\u50B7\u5BB3}\u3002"
+  description: "造成 {傷害} 點傷害。\n這一筆接下來打出的每一下，傷害 +{磨刃傷害}。"
   upgradedDescription: 
   animationStateName: debuff
   castEffectTarget: 1
@@ -36,6 +35,7 @@ MonoBehaviour:
   useMultipleAnimationStages: 0
   animationStages: []
   archetype: 4
+  suggestedPosition: 1
   role: 0
   designPurpose: "\u6BCF\u4E00\u4E0B\u52A0\u56FA\u5B9A\u503C\uFF0C\u6BB5\u6578\u8D8A\u591A\u8CFA\u8D8A\u591A\uFF0C\u8B93\u300C\u653B\u64CA\u6B21\u6578\u300D\u8B8A\u6210\u503C\u5F97\u8FFD\u6C42\u7684\u5C6C\u6027\u3002"
   damage: 2

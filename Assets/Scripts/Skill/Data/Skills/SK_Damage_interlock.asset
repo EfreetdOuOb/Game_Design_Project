@@ -15,9 +15,7 @@ MonoBehaviour:
   skillId: "\u76F8\u6263"
   displayName: "\u76F8\u6263"
   icon: {fileID: 0}
-  description: "\u9020\u6210 {\u50B7\u5BB3} \u9EDE\u50B7\u5BB3\u3002\n\u7372\u5F97
-    {\u8B77\u76FE} \u9EDE\u8B77\u76FE\u3002\n\u82E5\u7DCA\u63A5\u8457\u9023\u5230\u9632\u79A6\u9EDE\uFF0C\u90A3\u500B\u9632\u79A6\u9EDE\u518D\u7D66
-    {\u4E0B\u4E00\u9EDE} \u9EDE\u8B77\u76FE\u3002"
+  description: "造成 {傷害} 點傷害。\n獲得 {護盾} 點護盾。\n若緊接著連到防禦點，那個防禦點再給 {下一點} 點護盾。"
   upgradedDescription: 
   animationStateName: debuff
   castEffectTarget: 1
@@ -37,6 +35,7 @@ MonoBehaviour:
   useMultipleAnimationStages: 0
   animationStages: []
   archetype: 8
+  suggestedPosition: 3
   role: 0
   designPurpose: "\u628A\u9632\u79A6\u9EDE\u6392\u5728\u5B83\u5F8C\u9762\u3002"
   damage: 4

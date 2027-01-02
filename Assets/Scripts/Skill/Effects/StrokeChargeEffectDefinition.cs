@@ -12,10 +12,10 @@ public class StrokeChargeEffectDefinition : SkillEffectDefinition
             return;
 
         bool charged = context.stroke.TryCharge(afterCenterBonus);
-        CombatUI.Instance?.AppendBattleLog(charged ? "蓄勢：過轉換點後威力提高" : "已經過轉換點，蓄勢沒有作用");
+        CombatUI.Instance?.AppendBattleLog(charged ? "蓄勢：過中心後的傷害和護盾提高" : "蓄勢：已過中心，沒有作用");
     }
 
-    public override string DefaultText => "在轉換點之前使用：這一筆經過轉換點後，傷害和護盾增加 {蓄勢加成}。";
+    public override string DefaultText => "若在過中心前連到，這一筆過中心後的傷害和護盾 +{蓄勢加成}。";
 
     public override void CollectTextValues(SkillTextValues values)
     {

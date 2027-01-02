@@ -15,8 +15,7 @@ MonoBehaviour:
   skillId: "\u5FAA\u8DE1"
   displayName: "\u5FAA\u8DE1"
   icon: {fileID: 0}
-  description: "\u65BD\u52A0 {\u6BD2\u5C64\u6578} \u5C64\u6BD2\u3002\n\u5F9E\u4E0A\u56DE\u5408\u9023\u904E\u7684\u540C\u4E00\u6BB5\u904E\u4F86\u6642\uFF0C\u6539\u70BA
-    {\u689D\u4EF6\u6BD2\u5C64\u6578} \u5C64\u3002"
+  description: "施加 {毒層數} 層毒。\n若上回合也畫過連到它的這一段線（方向不限），改為施加 {條件毒層數} 層。"
   upgradedDescription: 
   animationStateName: debuff
   castEffectTarget: 1
@@ -36,6 +35,7 @@ MonoBehaviour:
   useMultipleAnimationStages: 0
   animationStages: []
   archetype: 16
+  suggestedPosition: 0
   role: 3
   designPurpose: "\u8A18\u4F4F\u4E0A\u56DE\u5408\u7684\u7DDA\u3002"
   effects:

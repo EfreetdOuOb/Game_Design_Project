@@ -20,7 +20,7 @@ public class AfterCenterShieldEffectDefinition : SkillEffectDefinition
             context.report.totalDefenseAdded += added;
     }
 
-    public override string DefaultText => "如果這一筆已經先經過轉換點，獲得 {轉換後護盾} 點護盾。";
+    public override string DefaultText => "若在過中心後連到，獲得 {轉換後護盾} 點護盾。";
 
     public override void CollectTextValues(SkillTextValues values)
     {

@@ -15,8 +15,7 @@ MonoBehaviour:
   skillId: "\u653B\u5B88"
   displayName: "\u653B\u5B88"
   icon: {fileID: 0}
-  description: "\u9020\u6210 {\u50B7\u5BB3} \u9EDE\u50B7\u5BB3\u3002\n\u7372\u5F97
-    {\u8B77\u76FE} \u9EDE\u8B77\u76FE\u3002"
+  description: "造成 {傷害} 點傷害。\n獲得 {護盾} 點護盾。"
   upgradedDescription: 
   animationStateName: try
   castEffectTarget: 1
@@ -36,6 +35,7 @@ MonoBehaviour:
   useMultipleAnimationStages: 0
   animationStages: []
   archetype: 64
+  suggestedPosition: 0
   role: 3
   designPurpose: "\u653B\u9632\u90FD\u8981\u3001\u4F46\u5169\u908A\u90FD\u6BD4\u5C08\u7CBE\u5C11\u3002"
   damage: 5

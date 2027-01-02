@@ -15,8 +15,7 @@ MonoBehaviour:
   skillId: "\u8513\u5EF6"
   displayName: "\u8513\u5EF6"
   icon: {fileID: 0}
-  description: "\u9020\u6210 {\u50B7\u5BB3} \u9EDE\u50B7\u5BB3\u3002\n\u4E0B\u4E00\u500B\u662F\u653B\u64CA\u9EDE\u6642\uFF0C\u5B83\u9644\u52A0
-    {\u4E0B\u4E00\u9EDE} \u5C64\u6BD2\u3002"
+  description: "造成 {傷害} 點傷害。\n若緊接著連到攻擊點，那個攻擊點額外施加 {下一點} 層毒。"
   upgradedDescription: 
   animationStateName: try
   castEffectTarget: 1
@@ -36,6 +35,7 @@ MonoBehaviour:
   useMultipleAnimationStages: 0
   animationStages: []
   archetype: 16
+  suggestedPosition: 2
   role: 0
   designPurpose: "\u8B93\u653B\u64CA\u9EDE\u4E5F\u80FD\u4E0A\u6BD2\u3002"
   damage: 4

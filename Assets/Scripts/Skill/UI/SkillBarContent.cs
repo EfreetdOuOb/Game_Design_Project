@@ -12,12 +12,27 @@ public class SkillBarContent
 
     public static SkillBarContent FromSkill(SkillDefinition skill, bool upgraded = false)
     {
+        string description = skill.GetDescription(upgraded);
+        SkillArchetype opened = StyleActions.OpenedBy(skill);
+        if (opened != SkillArchetype.None)
+        {
+            string styles = string.Empty;
+            foreach (SkillArchetype style in SkillArchetypes.All)
+            {
+                if ((opened & style) != 0)
+                    styles += "「" + SkillArchetypes.DisplayName(style) + "」";
+            }
+
+            description += "\n<color=#FFC21A><b>選了就開放" + styles + "動作</b></color>";
+        }
+
+        string tag = SkillArchetypes.DisplayName(skill.archetype) + "｜" + skill.PositionName;
         return new SkillBarContent
         {
             icon = skill.icon,
             title = skill.displayName,
-            tag = upgraded ? "已強化" : string.Empty,
-            description = skill.GetDescription(upgraded),
+            tag = upgraded ? tag + "｜已強化" : tag,
+            description = description,
             tooltip = () => CombatTooltips.ForSkill(skill)
         };
     }

@@ -15,9 +15,7 @@ MonoBehaviour:
   skillId: "\u84C4\u80FD"
   displayName: "\u84C4\u80FD"
   icon: {fileID: 0}
-  description: "\u904E\u4E2D\u5FC3\u6642\uFF0C\u4E2D\u5FC3\u524D\u6BCF\u9023 1 \u9EDE\u7372\u5F97
-    {\u6BCF\u9EDE\u8B77\u76FE} \u9EDE\u8B77\u76FE\uFF08\u6700\u591A {\u8B77\u76FE\u4E0A\u9650}\uFF09\u3002\n\u653E\u5728\u4E2D\u5FC3\u5F8C\u53EA\u6709
-    {\u4E2D\u5FC3\u5F8C\u8B77\u76FE} \u9EDE\u3002"
+  description: "過中心前連到：過中心時，中心前每連 1 個點（包含它），獲得 {每點護盾} 點護盾（最多 {護盾上限} 點）。沒有過中心就沒有護盾。\n過中心後連到：獲得 {中心後護盾} 點護盾。"
   upgradedDescription: 
   animationStateName: debuff
   castEffectTarget: 0
@@ -37,6 +35,7 @@ MonoBehaviour:
   useMultipleAnimationStages: 0
   animationStages: []
   archetype: 32
+  suggestedPosition: 2
   role: 0
   designPurpose: "\u653E\u5728\u4E2D\u5FC3\u524D\uFF0C\u8D8A\u665A\u904E\u4E2D\u5FC3\u8B77\u76FE\u8D8A\u591A\u3002"
   effects:

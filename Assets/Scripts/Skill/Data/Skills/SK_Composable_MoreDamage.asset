@@ -15,8 +15,7 @@ MonoBehaviour:
   skillId: "\u6613\u50B7"
   displayName: "\u6613\u50B7"
   icon: {fileID: -342843026, guid: dfb9b48ac4e8c6d4aa063d52831a6bcc, type: 3}
-  description: "\u65BD\u52A0 {\u6613\u50B7\u5C64\u6578} \u5C64\u6613\u50B7\uFF1A\u76EE\u6A19\u4E0B\u4E00\u6B21\u53D7\u5230\u7684\u50B7\u5BB3\u8B8A
-    2 \u500D\u3002"
+  description: "施加 {易傷層數} 層易傷。"
   upgradedDescription: 
   animationStateName: debuff
   castEffectTarget: 1
@@ -36,6 +35,7 @@ MonoBehaviour:
   useMultipleAnimationStages: 0
   animationStages: []
   archetype: 1
+  suggestedPosition: 1
   role: 0
   designPurpose: "\u5B8C\u5168\u4E0D\u9020\u6210\u50B7\u5BB3\u662F\u523B\u610F\u7684\uFF1A\u4F54\u6389\u4E00\u500B\u540D\u984D\uFF0C\u73A9\u5BB6\u5FC5\u9808\u76F8\u4FE1\u5F8C\u9762\u6703\u8CFA\u56DE\u4F86\uFF0C\u9019\u662F\u300C\u5148\u92EA\u5F8C\u6253\u300D\u7684\u7B2C\u4E00\u8AB2\u3002"
   effects:

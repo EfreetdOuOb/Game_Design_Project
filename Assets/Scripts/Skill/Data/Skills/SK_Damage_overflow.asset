@@ -15,8 +15,7 @@ MonoBehaviour:
   skillId: "\u9918\u52C1"
   displayName: "\u9918\u52C1"
   icon: {fileID: 0}
-  description: "\u9020\u6210 {\u50B7\u5BB3} \u9EDE\u50B7\u5BB3\u3002\n\u4E0B\u4E00\u500B\u662F\u653B\u64CA\u9EDE\u6642\uFF0C\u5B83\u591A\u6253
-    {\u4E0B\u4E00\u9EDE} \u4E0B\u3002"
+  description: "造成 {傷害} 點傷害。\n若緊接著連到攻擊點，那個攻擊點多打 {下一點} 下。"
   upgradedDescription: 
   animationStateName: "\u96D9\u64CA"
   castEffectTarget: 1
@@ -36,6 +35,7 @@ MonoBehaviour:
   useMultipleAnimationStages: 0
   animationStages: []
   archetype: 4
+  suggestedPosition: 2
   role: 0
   designPurpose: "\u628A\u653B\u64CA\u9EDE\u6392\u5728\u5B83\u5F8C\u9762\uFF0C\u66FF\u6536\u62DB\u548C\u8FF4\u8EAB\u5806\u4E0B\u6578\u3002"
   damage: 2

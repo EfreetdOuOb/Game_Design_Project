@@ -15,8 +15,7 @@ MonoBehaviour:
   skillId: "\u80CC\u523A"
   displayName: "\u80CC\u523A"
   icon: {fileID: -1801678520, guid: d19ef765474df304ba68ffc5e2e2352f, type: 3}
-  description: "\u9020\u6210 {\u50B7\u5BB3} \u9EDE\u50B7\u5BB3\u3002\n\u76EE\u6A19\u6709\u8CA0\u9762\u72C0\u614B\u6642\uFF0C\u6539\u70BA
-    {\u52A0\u6210\u50B7\u5BB3} \u9EDE\u3002"
+  description: "造成 {傷害} 點傷害。\n若目標有負面狀態，改為造成 {加成傷害} 點。"
   upgradedDescription: 
   animationStateName: try
   castEffectTarget: 1
@@ -36,6 +35,7 @@ MonoBehaviour:
   useMultipleAnimationStages: 0
   animationStages: []
   archetype: 1
+  suggestedPosition: 4
   role: 2
   designPurpose: "\u9580\u6ABB\u53EA\u6709\u300C\u76EE\u6A19\u6709\u6C92\u6709\u8CA0\u9762\u72C0\u614B\u300D\uFF0C1
     \u5C64\u5C31\u6EFF\u8DB3\uFF0C\u662F\u7D66\u65B0\u624B\u7684\u6536\u5272\u3002"

@@ -15,8 +15,7 @@ MonoBehaviour:
   skillId: "\u8FFD\u64CA"
   displayName: "\u8FFD\u64CA"
   icon: {fileID: 0}
-  description: "\u9020\u6210 {\u50B7\u5BB3} \u9EDE\u50B7\u5BB3\u3002\n\u76EE\u6A19\u6688\u7729\u4E2D\u6642\uFF0C\u6539\u70BA
-    {\u52A0\u6210\u50B7\u5BB3} \u9EDE\u3002"
+  description: "造成 {傷害} 點傷害。\n若目標正在暈眩，改為造成 {加成傷害} 點。"
   upgradedDescription: 
   animationStateName: try
   castEffectTarget: 1
@@ -36,6 +35,7 @@ MonoBehaviour:
   useMultipleAnimationStages: 0
   animationStages: []
   archetype: 2
+  suggestedPosition: 4
   role: 2
   designPurpose: "\u540C\u4E00\u7B46\u5148\u6253\u6688\u518D\u8FFD\u64CA\u3002"
   damage: 4

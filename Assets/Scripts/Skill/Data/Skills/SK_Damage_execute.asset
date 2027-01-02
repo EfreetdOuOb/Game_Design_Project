@@ -15,9 +15,7 @@ MonoBehaviour:
   skillId: "\u8655\u6C7A"
   displayName: "\u8655\u6C7A"
   icon: {fileID: 148111494, guid: 975dfeb6a1d506a4fa1d27507cd46c51, type: 3}
-  description: "\u9020\u6210 {\u50B7\u5BB3} \u9EDE\u50B7\u5BB3\u3002\n\u76EE\u6A19\u6BCF\u6709
-    1 \u5C64\u8CA0\u9762\u72C0\u614B\uFF0C\u50B7\u5BB3\u589E\u52A0 {\u6BCF\u5C64\u50B7\u5BB3}\uFF08\u6700\u591A
-    {\u6700\u591A\u5C64\u6578} \u5C64\uFF0C\u6688\u7729\u4E5F\u7B97 1 \u5C64\uFF09\u3002"
+  description: "造成 {傷害} 點傷害。\n目標每有 1 層負面狀態，傷害再 +{每層傷害}（最多算 {最多層數} 層，暈眩算 1 層）。"
   upgradedDescription: 
   animationStateName: try
   castEffectTarget: 1
@@ -37,6 +35,7 @@ MonoBehaviour:
   useMultipleAnimationStages: 0
   animationStages: []
   archetype: 1
+  suggestedPosition: 4
   role: 2
   designPurpose: "\u9580\u6ABB\u662F\u300C\u6709\u5E7E\u5C64\u300D\uFF0C\u903C\u73A9\u5BB6\u518D\u5FCD\u4E00\u56DE\u5408\u3002\u6C92\u92EA\u588A\u6642\u53EA\u6709
     8\uFF0C\u7B49\u65BC\u4E00\u500B\u653B\u64CA\u9EDE\uFF1B\u8DDF\u80CC\u523A\u7684\u5DEE\u5225\u662F\u300C\u99AC\u4E0A\u6536\u300D\u548C\u300C\u990A\u5927\u518D\u6536\u300D\u3002"

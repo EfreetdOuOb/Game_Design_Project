@@ -15,7 +15,7 @@ MonoBehaviour:
   skillId: "\u6BD2\u7206"
   displayName: "\u6BD2\u7206"
   icon: {fileID: 0}
-  description: "\u79FB\u9664\u76EE\u6A19\u6240\u6709\u7684\u6BD2\uFF0C\u6BCF\u79FB\u9664 1 \u5C64\uFF0C\u9020\u6210 {\u6BCF\u5C64\u50B7\u5BB3} \u9EDE\u50B7\u5BB3\u3002\n\u5176\u4ED6\u6575\u4EBA\u53D7\u5230\u4E00\u534A\u50B7\u5BB3\u3002"
+  description: "移除目標所有的毒，每移除 1 層，造成 {每層傷害} 點傷害。\n其他敵人受到一半傷害。"
   upgradedDescription: 
   animationStateName: try
   castEffectTarget: 1
@@ -35,6 +35,7 @@ MonoBehaviour:
   useMultipleAnimationStages: 0
   animationStages: []
   archetype: 16
+  suggestedPosition: 4
   role: 2
   designPurpose: "\u6536\u5272\u7D2F\u7A4D\u7684\u6BD2\u3002"
   damage: 0

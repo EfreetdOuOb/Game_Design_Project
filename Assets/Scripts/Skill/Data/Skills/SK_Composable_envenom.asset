@@ -15,7 +15,7 @@ MonoBehaviour:
   skillId: "\u6DEC\u6BD2"
   displayName: "\u6DEC\u6BD2"
   icon: {fileID: 0}
-  description: "\u65BD\u52A0 {\u6BD2\u5C64\u6578} \u5C64\u6BD2\u3002"
+  description: "施加 {毒層數} 層毒。"
   upgradedDescription: 
   animationStateName: debuff
   castEffectTarget: 1
@@ -35,6 +35,7 @@ MonoBehaviour:
   useMultipleAnimationStages: 0
   animationStages: []
   archetype: 16
+  suggestedPosition: 1
   role: 0
   designPurpose: "\u6700\u57FA\u672C\u7684\u4E0A\u6BD2\u3002"
   effects:

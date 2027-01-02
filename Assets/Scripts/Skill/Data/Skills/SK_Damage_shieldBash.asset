@@ -15,8 +15,7 @@ MonoBehaviour:
   skillId: "\u76FE\u64CA"
   displayName: "\u76FE\u64CA"
   icon: {fileID: 0}
-  description: "\u9020\u6210\u7B49\u65BC\u76EE\u524D\u8B77\u76FE\u7684\u50B7\u5BB3\uFF08\u6700\u5C11
-    {\u6700\u5C11\u50B7\u5BB3}\u3001\u6700\u591A {\u50B7\u5BB3\u4E0A\u9650}\uFF09\u3002"
+  description: "造成等同你目前護盾的傷害（最少 {最少傷害} 點，最多 {傷害上限} 點）。護盾不會減少。"
   upgradedDescription: 
   animationStateName: try
   castEffectTarget: 1
@@ -36,6 +35,7 @@ MonoBehaviour:
   useMultipleAnimationStages: 0
   animationStages: []
   archetype: 8
+  suggestedPosition: 4
   role: 2
   designPurpose: "\u5148\u758A\u76FE\u518D\u6253\u3002"
   damage: 0

@@ -15,8 +15,7 @@ MonoBehaviour:
   skillId: "\u7A69\u6B65"
   displayName: "\u7A69\u6B65"
   icon: {fileID: 0}
-  description: "\u7372\u5F97 {\u8B77\u76FE} \u9EDE\u8B77\u76FE\u3002\n\u9806\u4F4D\u548C\u5149\u9EDE\u6578\u5B57\u76F8\u540C\u6642\uFF0C\u6539\u70BA
-    {\u689D\u4EF6\u8B77\u76FE} \u9EDE\u3002"
+  description: "獲得 {護盾} 點護盾。\n若連到它的順序和光點的數字相同，改為獲得 {條件護盾} 點。"
   upgradedDescription: 
   animationStateName: debuff
   castEffectTarget: 0
@@ -36,6 +35,7 @@ MonoBehaviour:
   useMultipleAnimationStages: 0
   animationStages: []
   archetype: 2
+  suggestedPosition: 0
   role: 3
   designPurpose: "\u7834\u97CC\u6D41\u9760\u9806\u4F4D\u63DB\u9632\u5B88\u3002"
   effects:

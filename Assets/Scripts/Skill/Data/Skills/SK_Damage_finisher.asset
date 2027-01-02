@@ -15,9 +15,7 @@ MonoBehaviour:
   skillId: "\u6536\u62DB"
   displayName: "\u6536\u62DB"
   icon: {fileID: 1625234744, guid: b5062f5e109820141b97d99cc61155e9, type: 3}
-  description: "\u9020\u6210 {\u50B7\u5BB3} \u9EDE\u50B7\u5BB3\u3002\n\u9019\u4E00\u7B46\u5728\u5B83\u4E4B\u524D\u6BCF\u6253\u4E2D\u6575\u4EBA
-    1 \u4E0B\uFF0C\u50B7\u5BB3\u589E\u52A0 {\u6BCF\u4E0B\u50B7\u5BB3}\uFF08\u6700\u591A
-    {\u6700\u591A\u4E0B\u6578} \u4E0B\uFF09\u3002"
+  description: "造成 {傷害} 點傷害。\n這一筆在它之前每打中敵人 1 下，傷害再 +{每下傷害}（最多算 {最多下數} 下）。"
   upgradedDescription: 
   animationStateName: "\u96D9\u64CA"
   castEffectTarget: 1
@@ -37,6 +35,7 @@ MonoBehaviour:
   useMultipleAnimationStages: 0
   animationStages: []
   archetype: 4
+  suggestedPosition: 4
   role: 2
   designPurpose: "\u53EA\u6709\u653E\u5728\u6700\u5F8C\u624D\u5212\u7B97\uFF0C\u73A9\u5BB6\u6703\u628A\u6574\u7B46\u5012\u904E\u4F86\u898F\u5283\uFF1A\u5148\u6C7A\u5B9A\u7D42\u9EDE\uFF0C\u518D\u6C7A\u5B9A\u600E\u9EBC\u8D70\u904E\u53BB\u3002"
   damage: 2

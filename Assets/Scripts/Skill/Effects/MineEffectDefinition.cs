@@ -16,5 +16,6 @@ public class MineEffectDefinition : SkillEffectDefinition
     public override void CollectTextValues(SkillTextValues values)
     {
         values.Add("倒數", countdown);
+        values.Add("炸彈上限", BattleBombManager.Instance != null ? BattleBombManager.Instance.MaxActiveBombs : 3);
     }
 }

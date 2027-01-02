@@ -29,6 +29,16 @@ public class SkillExecutionReport
     public readonly System.Collections.Generic.List<string> appliedDebuffs = new System.Collections.Generic.List<string>();
 }
 
+/// <summary>建議放在這一筆的哪個位置</summary>
+public enum SkillPosition
+{
+    [UnityEngine.InspectorName("不限")] Any,
+    [UnityEngine.InspectorName("起始")] Opener,
+    [UnityEngine.InspectorName("中心前")] BeforeCenter,
+    [UnityEngine.InspectorName("中心後")] AfterCenter,
+    [UnityEngine.InspectorName("最後")] Last
+}
+
 public abstract class SkillDefinition : ScriptableObject
 {
     [System.Serializable]
@@ -79,10 +89,28 @@ public abstract class SkillDefinition : ScriptableObject
     public SkillArchetype archetype = SkillArchetype.None;
     [Tooltip("在流派裡負責什麼")]
     public SkillRole role = SkillRole.Bridge;
+
+    [Header("建議位置（顯示在名稱旁邊）")]
+    public SkillPosition suggestedPosition = SkillPosition.Any;
     [TextArea(2, 4), Tooltip("設計目的：這個技能逼玩家做什麼選擇、為什麼需要它（給開發者看，不會顯示在遊戲裡）")]
     public string designPurpose;
 
     public abstract void Execute(SkillExecutionContext context);
+
+    public string PositionName
+    {
+        get
+        {
+            switch (suggestedPosition)
+            {
+                case SkillPosition.Opener: return "起始";
+                case SkillPosition.BeforeCenter: return "中心前";
+                case SkillPosition.AfterCenter: return "中心後";
+                case SkillPosition.Last: return "最後";
+                default: return "不限";
+            }
+        }
+    }
 
     /// <summary>有沒有看上回合線段的效果</summary>
     public virtual bool ReadsLastSegment => false;

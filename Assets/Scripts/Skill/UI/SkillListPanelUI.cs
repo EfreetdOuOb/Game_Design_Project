@@ -317,7 +317,7 @@ public class SkillListPanelUI : MonoBehaviour, IPointerClickHandler, IScrollHand
         {
             Text title = Label("DetailName", detail, new Vector2(1056f, -683f), 36, InkColor, TextAnchor.MiddleLeft, skill.displayName);
             Label("DetailArchetype", detail, new Vector2(1056f + title.preferredWidth + 14f, -686f), 26, BrownColor,
-                TextAnchor.MiddleLeft, SkillArchetypes.DisplayName(skill.archetype));
+                TextAnchor.MiddleLeft, SkillArchetypes.DisplayName(skill.archetype) + "｜" + skill.PositionName);
 
             SkillUpgradeManager upgrades = SkillUpgradeManager.Instance;
             string description = skill.GetDescription(upgrades != null && upgrades.IsUpgraded(skill.skillId));

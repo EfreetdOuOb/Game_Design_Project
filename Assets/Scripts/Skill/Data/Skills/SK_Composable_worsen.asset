@@ -15,8 +15,7 @@ MonoBehaviour:
   skillId: "\u60E1\u5316"
   displayName: "\u60E1\u5316"
   icon: {fileID: 0}
-  description: "\u76EE\u6A19\u6BCF\u7A2E\u8CA0\u9762\u72C0\u614B\u53D7\u5230 {\u6BCF\u7A2E\u50B7\u5BB3}
-    \u9EDE\u50B7\u5BB3\uFF0C\u7136\u5F8C\u6BCF\u7A2E\u5404\u52A0 1 \u5C64\u3002"
+  description: "目標每有 1 種負面狀態，造成 {每種傷害} 點傷害。\n然後每種各加 1 層（暈眩不加）。"
   upgradedDescription: 
   animationStateName: debuff
   castEffectTarget: 1
@@ -36,6 +35,7 @@ MonoBehaviour:
   useMultipleAnimationStages: 0
   animationStages: []
   archetype: 1
+  suggestedPosition: 0
   role: 1
   designPurpose: "\u734E\u52F5\u6E4A\u51FA\u4E0D\u540C\u7A2E\u985E\u7684\u8CA0\u9762\u72C0\u614B\u3002"
   effects:

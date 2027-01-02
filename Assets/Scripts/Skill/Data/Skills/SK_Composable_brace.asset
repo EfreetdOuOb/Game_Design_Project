@@ -15,7 +15,7 @@ MonoBehaviour:
   skillId: "\u67B6\u76FE"
   displayName: "\u67B6\u76FE"
   icon: {fileID: 0}
-  description: "\u7372\u5F97 {\u8B77\u76FE} \u9EDE\u8B77\u76FE\u3002"
+  description: "獲得 {護盾} 點護盾。"
   upgradedDescription: 
   animationStateName: debuff
   castEffectTarget: 0
@@ -35,6 +35,7 @@ MonoBehaviour:
   useMultipleAnimationStages: 0
   animationStages: []
   archetype: 8
+  suggestedPosition: 0
   role: 3
   designPurpose: "\u6700\u57FA\u672C\u7684\u9632\u5B88\u3002"
   effects:

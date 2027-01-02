@@ -15,7 +15,7 @@ MonoBehaviour:
   skillId: "\u4E09\u9023\u523A"
   displayName: "\u4E09\u9023\u523A"
   icon: {fileID: -755561857, guid: 9685dfce8a83af54aa2e7841a37883c7, type: 3}
-  description: "\u6BCF\u4E0B\u9020\u6210 {\u50B7\u5BB3} \u9EDE\u50B7\u5BB3\uFF0C\u6253 {\u653B\u64CA\u6B21\u6578} \u4E0B\u3002\n\u6709\u591A\u500B\u6575\u4EBA\u6642\uFF0C\u6BCF\u4E00\u4E0B\u8F2A\u6D41\u6253\u4E0D\u540C\u7684\u6575\u4EBA\u3002"
+  description: "每下造成 {傷害} 點傷害，打 {攻擊次數} 下。\n有多個敵人時，每一下輪流打不同的敵人。"
   upgradedDescription: 
   animationStateName: "\u96D9\u64CA"
   castEffectTarget: 1
@@ -35,6 +35,7 @@ MonoBehaviour:
   useMultipleAnimationStages: 0
   animationStages: []
   archetype: 4
+  suggestedPosition: 0
   role: 1
   designPurpose: "\u6C92\u6709\u78E8\u5203\u6642\u6BD4\u96D9\u64CA\u5DEE\u4E00\u9EDE\uFF0C\u78E8\u5203\u5F8C\u53CD\u904E\u4F86\u8D0F\uFF0C\u5169\u62DB\u5F37\u5F31\u6703\u96A8\u69CB\u7BC9\u7FFB\u8F49\u3002\u591A\u6575\u6642\u5269\u4E0B\u7684\u653B\u64CA\u6703\u8F49\u5411\uFF0C\u4E0D\u6D6A\u8CBB\u3002"
   damage: 2

@@ -15,7 +15,7 @@ MonoBehaviour:
   skillId: "\u91CD\u9318"
   displayName: "\u91CD\u9318"
   icon: {fileID: 0}
-  description: "\u9020\u6210 {\u50B7\u5BB3} \u9EDE\u50B7\u5BB3\u3002\n\u82E5\u9023\u5230\u5B83\u7684\u9806\u5E8F\u548C\u5149\u9EDE\u7684\u6578\u5B57\u76F8\u540C\uFF0C\u6539\u70BA\u9020\u6210 {\u52A0\u6210\u50B7\u5BB3} \u9EDE\uFF0C\u97CC\u6027 -{\u97CC\u6027\u524A\u6E1B}\uFF0C\u5176\u4ED6\u6575\u4EBA\u53D7\u5230\u4E00\u534A\u50B7\u5BB3\u3002"
+  description: "造成 {傷害} 點傷害。\n若連到它的順序和光點的數字相同，改為造成 {加成傷害} 點，韌性 -{韌性削減}，其他敵人受到一半傷害。"
   upgradedDescription: 
   animationStateName: try
   castEffectTarget: 1
@@ -35,6 +35,7 @@ MonoBehaviour:
   useMultipleAnimationStages: 0
   animationStages: []
   archetype: 2
+  suggestedPosition: 0
   role: 2
   designPurpose: "\u898F\u5283\u9806\u4F4D\u63DB\u5927\u50B7\u5BB3\u548C\u524A\u97CC\u3002"
   damage: 4
