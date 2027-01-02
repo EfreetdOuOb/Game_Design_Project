@@ -16,7 +16,7 @@ public class MapNodeTooltip : MonoBehaviour
     {
         { MapNodeType.Enemy, "戰鬥" },
         { MapNodeType.Elite, "菁英" },
-        { MapNodeType.Boss, "首領" },
+        { MapNodeType.Boss, "噬線者" },
         { MapNodeType.Shop, "商店" },
         { MapNodeType.Treasure, "寶箱" },
         { MapNodeType.Event, "事件" },

@@ -1250,7 +1250,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemyCombatAI
   enemyActor: {fileID: 6551404219302457835}
   playerActor: {fileID: 0}
-  displayName: "\u738B"
+  displayName: "\u566C\u7DDA\u8005"
   actionDelay: 0.4
   stunBeatDuration: 1
   attackAnimationStateName: "\u653B\u64CA"
@@ -1426,11 +1426,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: da6a34efa4e033247bc6457e8cce68a9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CombatActor
-  actorId: Actor
-  maxHp: 300
+  actorId: "\u566C\u7DDA\u8005"
+  maxHp: 345
   attackPower: 20
   defensePower: 14
-  currentHp: 300
+  currentHp: 345
   shield: 0
   weakReductionPerStack: 0.2
   weakMinMultiplier: 0.2
