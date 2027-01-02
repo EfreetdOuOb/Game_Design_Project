@@ -908,6 +908,13 @@ private Color GetBaseColorForFunction(PointFunction func)
             return;
         }
 
+        // 只連 1 個點就放開 = 取消，不出手、不算一回合
+        if (selectedPoints.Count < 2)
+        {
+            ResetGestureState();
+            return;
+        }
+
         PointFunction resolvedFunction = ResolveFunctionByPath();
         GestureResult result = BuildGestureResult(resolvedFunction);
         LogGestureSummary(result);
