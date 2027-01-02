@@ -240,10 +240,11 @@ public class GestureCombatActionHandler : MonoBehaviour, IGestureActionHandler
             TargetFrontEnemy();
     }
 
-    /// <summary>玩家點選敵人。只能選在場上的那一隻；一筆正在結算時也不能換目標。</summary>
+    /// <summary>玩家點選敵人。單怪只能選在場上的那一隻，多怪戰哪隻都能選；一筆正在結算時不能換目標。</summary>
     public bool TrySelectTarget(CombatActor newTarget)
     {
-        if (activeStroke != null || !CombatTargetQuery.IsOnStage(newTarget))
+        bool inGroup = BattleFormation.Instance != null && BattleFormation.Instance.TryGetSpot(newTarget, out _);
+        if (activeStroke != null || !(inGroup || CombatTargetQuery.IsOnStage(newTarget)))
             return false;
 
         SetTarget(newTarget);

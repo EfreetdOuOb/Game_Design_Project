@@ -326,6 +326,19 @@ public class EnemyHudView : MonoBehaviour
         }
     }
 
+    /// <summary>螢幕上這一點落在哪隻的意圖和血條上；沒有是 null</summary>
+    public static CombatActor ActorAt(Vector2 screen, Camera cam)
+    {
+        foreach (EnemyHudView view in Active)
+        {
+            if (view.spreadOut && view.Bounds != null && CombatTargetQuery.IsAlive(view.actor)
+                && RectTransformUtility.RectangleContainsScreenPoint(view.Bounds, screen, cam))
+                return view.actor;
+        }
+
+        return null;
+    }
+
     private bool spreadOut;
     private Vector3 basePosition;   // 單怪時的位置（含前後深度）
     private int row;
@@ -353,6 +366,7 @@ public class EnemyHudView : MonoBehaviour
             // 多怪打到剩一隻：回到單怪的樣子
             if (wasSpread && CombatTargetQuery.IsAlive(actor))
             {
+                RaiseCanvas(false);
                 SetBarRight(FullRight);
                 root.localScale = Vector3.one * Unit;
                 homePosition = basePosition;
@@ -364,7 +378,10 @@ public class EnemyHudView : MonoBehaviour
         row = spot.row;
         if (handler == null)
             handler = FindAnyObjectByType<GestureCombatActionHandler>();
-        SetBarRight(IsSelected ? FullRight : ShortRight);
+        // 沒選中的短血條，指到才展開
+        bool expanded = IsSelected || MultiEnemySelection.Hovered == actor;
+        SetBarRight(expanded ? FullRight : ShortRight);
+        RaiseCanvas(expanded);
 
         Camera cam = Camera.main;
         if (cam == null || !TryGetStackedAnchor(cam, out Vector3 anchor))
@@ -391,8 +408,9 @@ public class EnemyHudView : MonoBehaviour
                 || !other.TryGetStackedAnchor(cam, out Vector3 front))
                 continue;
 
-            bool overlaps = anchor.x + LeftEdge * pixel < front.x + other.HudRight * pixel
-                && front.x + other.LeftEdge * pixel < anchor.x + HudRight * pixel;
+            // 用沒展開的寬度判斷，指到時整組才不會跳上跳下
+            bool overlaps = anchor.x + LeftEdge * pixel < front.x + other.LayoutRight * pixel
+                && front.x + other.LeftEdge * pixel < anchor.x + LayoutRight * pixel;
             if (overlaps)
                 anchor.y = Mathf.Max(anchor.y, front.y + RowGap * pixel);
         }
@@ -414,6 +432,23 @@ public class EnemyHudView : MonoBehaviour
 
     // 有干擾圖示時，資訊的左緣是圖示
     private float LeftEdge => abilityKinds.Count > 0 ? IconX - InterferenceIcon.Radius * IconScale : HudLeft;
+
+    private float LayoutRight => (IsSelected ? FullRight : ShortRight) + HudMargin;
+
+    private Canvas ownCanvas;
+    private int baseOrder;
+
+    // 展開的血條蓋在別隻的上面
+    private void RaiseCanvas(bool raised)
+    {
+        if (ownCanvas == null)
+        {
+            ownCanvas = root.GetComponentInParent<Canvas>();
+            baseOrder = ownCanvas.sortingOrder;
+        }
+
+        ownCanvas.sortingOrder = raised ? baseOrder + 1 : baseOrder;
+    }
 
     private bool IsSelected => handler != null && handler.CurrentTarget == actor;
 

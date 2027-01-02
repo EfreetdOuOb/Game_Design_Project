@@ -70,6 +70,7 @@ public class BattleFormation : MonoBehaviour
     private void Awake()
     {
         Instance = this;
+        gameObject.AddComponent<MultiEnemySelection>();
     }
 
     private void OnDisable()

@@ -32,6 +32,9 @@ public class BattleStageDirector : MonoBehaviour
 
     private bool inAction;
 
+    /// <summary>法陣收起來、正在演出招</summary>
+    public bool InAction => inAction;
+
     private void Awake()
     {
         Instance = this;

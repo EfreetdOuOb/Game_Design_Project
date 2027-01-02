@@ -24,6 +24,13 @@ public class EnemyTintController : MonoBehaviour
 
     private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
     private static readonly int ColorId = Shader.PropertyToID("_Color");
+    // DungeonToon 的外框和邊光
+    private static readonly int OutlineColorId = Shader.PropertyToID("_OutlineColor");
+    private static readonly int OutlineWidthId = Shader.PropertyToID("_OutlineWidth");
+    private static readonly Color HighlightColor = new Color(1f, 0.88f, 0.5f, 1f);
+    private const float HighlightWidth = 4f;
+
+    private bool highlight;
 
     private readonly List<Renderer> renderers = new List<Renderer>();
     private readonly List<int> colorPropertyIds = new List<int>();
@@ -49,6 +56,17 @@ public class EnemyTintController : MonoBehaviour
     {
         EnsureCache();
         channels[(int)channel] = new Channel { color = color, amount = Mathf.Clamp01(amount) };
+        dirty = true;
+    }
+
+    /// <summary>多怪戰選中的那隻：外框改亮色、加粗</summary>
+    public void SetHighlight(bool value)
+    {
+        if (highlight == value)
+            return;
+
+        EnsureCache();
+        highlight = value;
         dirty = true;
     }
 
@@ -125,10 +143,14 @@ public class EnemyTintController : MonoBehaviour
                 tinted = true;
             }
 
+            block.Clear();
             if (propertyId != 0 && tinted)
                 block.SetColor(propertyId, final);
-            else
-                block.Clear();
+            if (highlight)
+            {
+                block.SetColor(OutlineColorId, HighlightColor);
+                block.SetFloat(OutlineWidthId, HighlightWidth);
+            }
 
             r.SetPropertyBlock(block);
         }

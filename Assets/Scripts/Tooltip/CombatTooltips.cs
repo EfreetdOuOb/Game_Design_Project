@@ -279,7 +279,9 @@ public static class CombatTooltips
             return null;
 
         CombatActor enemy = ai.enemyActor;
-        TooltipContent content = new TooltipContent(ai.IsOnStage ? "敵人" : "敵人（等候上場）");
+        TooltipContent content = new TooltipContent(
+            ai.IsOnStage || (BattleFormation.Instance != null && BattleFormation.Instance.TryGetSpot(ai.enemyActor, out _))
+                ? "敵人" : "敵人（等候上場）");
         content.Line("生命 " + TooltipText.Heal(enemy.currentHp + " / " + enemy.maxHp));
 
         string attackText = TooltipText.Damage(enemy.EffectiveAttackPower);

@@ -16,26 +16,5 @@ public class EnemyTargetSelectable : MonoBehaviour
         playerHandler = handler;
     }
 
-    private void OnMouseDown()
-    {
-        if (enemyActor == null)
-        {
-            Debug.LogWarning($"{name} 找不到 enemyActor");
-            return;
-        }
-
-        if (enemyActor.currentHp <= 0)
-        {
-            Debug.Log($"{name} 已死亡，不能被選取");
-            return;
-        }
-
-        if (playerHandler == null)
-        {
-            Debug.LogWarning($"{name} 找不到 playerHandler");
-            return;
-        }
-
-        playerHandler.TrySelectTarget(enemyActor);
-    }
+    // 點擊改由 MultiEnemySelection 處理（身體、血條、意圖都能點，被介面蓋住時不算）
 }

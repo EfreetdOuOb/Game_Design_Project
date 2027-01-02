@@ -29,6 +29,8 @@ public class WaitingEnemyInfo : MonoBehaviour
     private CanvasGroup group;
     private float showUntil;
     private float tintAmount = -1f;
+    private const float UnselectedDim = 0.3f;     // 多怪戰沒選中的稍微變暗
+    private GestureCombatActionHandler handler;
     private bool hovered;
     private bool initialized;
 
@@ -89,6 +91,13 @@ public class WaitingEnemyInfo : MonoBehaviour
     private void UpdateTint(bool waiting)
     {
         float target = waiting && !hovered ? _dim : 0f;
+        if (BattleFormation.Instance != null && BattleFormation.Instance.TryGetSpot(actor, out _)
+            && CombatTargetQuery.IsAlive(actor))
+        {
+            if (handler == null)
+                handler = FindAnyObjectByType<GestureCombatActionHandler>();
+            target = handler != null && handler.CurrentTarget != actor ? UnselectedDim : 0f;
+        }
         float next = initialized ? Mathf.MoveTowards(tintAmount, target, 2.5f * Time.deltaTime) : target;
         if (Mathf.Approximately(next, tintAmount))
             return;
