@@ -288,6 +288,9 @@ public class BattleBombManager : MonoBehaviour
     public int ActiveBombCount => activeBombs.Count;
     public IReadOnlyCollection<int> ActiveBombPointIds => activeBombs.Keys;
 
+    /// <summary>放這顆炸彈的怪；沒有炸彈、或是玩家的埋雷回傳 null</summary>
+    public CombatActor OwnerOf(int pointId) => activeBombs.TryGetValue(pointId, out BombState bomb) ? bomb.owner : null;
+
     public bool TryGetRemainingTurns(int pointId, out int remainingTurns)
     {
         if (activeBombs.TryGetValue(pointId, out BombState bomb))

@@ -245,7 +245,7 @@ public class GameFlowController : MonoBehaviour
         BattleTestSession.Abort();
         testBattle = false;
         RunRestarting?.Invoke();
-        TutorialUIControl.Instance?.ResetForNewRun();
+        InterferenceHint.Close();
 
         if (TurnManager.Instance != null)
         {

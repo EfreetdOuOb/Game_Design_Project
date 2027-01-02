@@ -64,6 +64,7 @@ public class InterferenceView : MonoBehaviour
     private void OnDisable()
     {
         StopAllCoroutines();
+        InterferenceHint.Close();
         for (int i = BoardInterference.Pending.Count - 1; i >= 0; i--)
             BoardInterference.Reveal(BoardInterference.Pending[i]);
 
@@ -79,6 +80,10 @@ public class InterferenceView : MonoBehaviour
 
     private void LateUpdate()
     {
+        // 換場、重新開始時把說明收掉
+        if (GameFlowController.Instance != null && GameFlowController.Instance.CurrentPhase != GamePhase.Battle)
+            InterferenceHint.Close();
+
         if (input == null)
             return;
 
@@ -183,6 +188,41 @@ public class InterferenceView : MonoBehaviour
         List<BoardInterference.Happening> list = new List<BoardInterference.Happening>(BoardInterference.Pending);
         foreach (BoardInterference.Happening happening in list)
             StartCoroutine(Fly(happening));
+
+        StartCoroutine(Explain());
+    }
+
+    // 光都飛到、效果顯示出來之後，第一次看到的干擾說明一次
+    private IEnumerator Explain()
+    {
+        while (BoardInterference.Pending.Count > 0)
+            yield return null;
+
+        yield return new WaitForSeconds(FlashSeconds + 0.2f);
+        if (TurnManager.Instance == null || TurnManager.Instance.CurrentPhase == TurnPhase.PlayerTurn)
+            InterferenceHint.TryShow(input, this);
+    }
+
+    /// <summary>沿著牆的幾個小範圍（高亮用）。牆是斜的時候，整條的外框會包到太多東西</summary>
+    public IEnumerable<RectTransform> WallAnchors()
+    {
+        if (wallMark == null)
+            yield break;
+
+        for (int i = -2; i <= 2; i++)
+        {
+            string anchorName = "Anchor" + i;
+            RectTransform anchor = wallMark.Find(anchorName) as RectTransform;
+            if (anchor == null)
+            {
+                anchor = (RectTransform)new GameObject(anchorName, typeof(RectTransform)).transform;
+                anchor.SetParent(wallMark, false);
+                anchor.sizeDelta = Vector2.one * 36f;
+                anchor.anchoredPosition = Vector2.right * (i * GestureBoardRules.WallLength * 0.22f);
+            }
+
+            yield return anchor;
+        }
     }
 
     private IEnumerator Fly(BoardInterference.Happening happening)

@@ -65,7 +65,6 @@ public class TurnManager : MonoBehaviour
 
         TurnNumber++;
         CurrentPhase = TurnPhase.PlayerTurn;
-        TutorialUIControl.Instance?.NotifyPlayerTurnStarted();
         GesturePointRegistry.Instance?.RollSkillCorner();
         OnPlayerTurnStart?.Invoke();
     }
