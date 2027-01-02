@@ -43,6 +43,8 @@ public class SkillListPanelUI : MonoBehaviour, IPointerClickHandler, IScrollHand
     // 拖曳中的狀態
     private SkillBookTile dragSource;
     private SkillBookTile dragTarget;
+    private SkillBookEmptySlot dragSlot;
+    private SkillBookEmptySlot firstEmptySlot;
     private RectTransform ghost;
     private int dragPointerId;
 
@@ -103,6 +105,21 @@ public class SkillListPanelUI : MonoBehaviour, IPointerClickHandler, IScrollHand
         pool.OnLineupChanged += Refresh;
         Refresh();
     }
+
+    /// <summary>教學高亮用：某個技能的那一格；沒有是 null</summary>
+    public RectTransform TileRect(string skillId)
+    {
+        foreach (SkillBookTile tile in tiles)
+        {
+            if (tile.SkillId == skillId)
+                return (RectTransform)tile.transform.Find("Icon");
+        }
+
+        return null;
+    }
+
+    /// <summary>教學高亮用：上場的第一個空格；沒有是 null</summary>
+    public RectTransform FirstEmptySlot => firstEmptySlot != null ? (RectTransform)firstEmptySlot.transform : null;
 
     public void Close()
     {
@@ -192,6 +209,7 @@ public class SkillListPanelUI : MonoBehaviour, IPointerClickHandler, IScrollHand
 
         tiles.Clear();
         detail = null;
+        firstEmptySlot = null;
         content = Fill("Content", _book);
         content.SetSiblingIndex(1);   // 蓋在書的底圖上、翻頁鈕和 X 下面
 
@@ -219,7 +237,7 @@ public class SkillListPanelUI : MonoBehaviour, IPointerClickHandler, IScrollHand
             if (i < pool.Lineup.Count)
                 AddTile(pool.Lineup[i], true, position, step, diameter);
             else
-                DashedCircle(position, diameter * 0.5f);
+                EmptySlot(position, diameter * 0.5f);
         }
     }
 
@@ -332,7 +350,8 @@ public class SkillListPanelUI : MonoBehaviour, IPointerClickHandler, IScrollHand
             TooltipTrigger.Attach(box.gameObject, () => CombatTooltips.ForSkill(skill));
         }
 
-        string hint = InBattle ? "戰鬥中不能編排" : pool.GetReserve().Count > 0 ? "拖到上場的技能上，就會交換" : null;
+        string hint = InBattle ? "戰鬥中不能編排" : pool.GetReserve().Count == 0 ? null
+            : pool.Lineup.Count < pool.LineupLimit ? "拖至上場的空格即可上場" : "拖至上場的技能上即可交換";
         if (hint != null)
             Label("Hint", detail, new Vector2(1056f, -870f), 26, HintColor, TextAnchor.MiddleLeft, hint);
     }
@@ -374,10 +393,30 @@ public class SkillListPanelUI : MonoBehaviour, IPointerClickHandler, IScrollHand
         image.raycastTarget = false;
     }
 
-    private void DashedCircle(Vector2 position, float radius)
+    // 空格可以接住從備用拖來的技能；有備用時第一個空格寫出做法
+    private void EmptySlot(Vector2 position, float radius)
+    {
+        RectTransform node = DashedCircle(position, radius);
+        Image hit = node.gameObject.AddComponent<Image>();
+        hit.color = Color.clear;
+        SkillBookEmptySlot slot = SkillBookEmptySlot.Attach(node, radius);
+        if (firstEmptySlot != null)
+            return;
+
+        firstEmptySlot = slot;
+        if (pool.GetReserve().Count > 0 && !InBattle)
+        {
+            Text label = Label("DropHint", node, Vector2.zero, 18, BrownColor, TextAnchor.MiddleCenter, "將技能拖至\n此處上場", true);
+            label.rectTransform.sizeDelta = new Vector2(radius * 2f, radius * 2f);
+        }
+    }
+
+    private RectTransform DashedCircle(Vector2 position, float radius)
     {
         RectTransform node = Node("Empty", content, position, new Vector2(radius * 2f, radius * 2f));
-        UiPaint paint = node.gameObject.AddComponent<UiPaint>();
+        // 虛線畫在子物件上：同一個物件只能有一個圖形，母物件要留給接拖曳的範圍
+        RectTransform ring = LocalNode("Dashes", node, Vector2.zero, node.sizeDelta);
+        UiPaint paint = ring.gameObject.AddComponent<UiPaint>();
         paint.raycastTarget = false;
         paint.Paint = p =>
         {
@@ -385,6 +424,7 @@ public class SkillListPanelUI : MonoBehaviour, IPointerClickHandler, IScrollHand
                 p.Line(UiPaint.Hex(0x7A5A3A, 0.4f), 3f, UiPaint.Arc(Vector2.zero, radius - 3f, i * 22.5f, i * 22.5f + 12f), false, false);
         };
         paint.SetVerticesDirty();
+        return node;
     }
 
     // ---- 拖曳交換 ----
@@ -420,12 +460,29 @@ public class SkillListPanelUI : MonoBehaviour, IPointerClickHandler, IScrollHand
 
         MoveGhost(eventData);
         SetDragTarget(TargetAt(eventData));
+        SetDragSlot(SlotAt(eventData));
     }
 
     public void EndDrag(SkillBookTile source, PointerEventData eventData)
     {
         if (dragSource == null || eventData.pointerId != dragPointerId)
             return;
+
+        if (SlotAt(eventData) != null)
+        {
+            string placedId = dragSource.SkillId;
+            CancelDrag();
+            if (pool.TryPlace(placedId))   // 放完會自動重畫
+            {
+                foreach (SkillBookTile tile in tiles)
+                {
+                    if (tile.SkillId == placedId)
+                        tile.Punch();
+                }
+            }
+
+            return;
+        }
 
         SkillBookTile target = TargetAt(eventData);
         if (target == null)
@@ -455,6 +512,25 @@ public class SkillListPanelUI : MonoBehaviour, IPointerClickHandler, IScrollHand
         return tile != null && tile.InLineup != dragSource.InLineup ? tile : null;
     }
 
+    // 只有備用的技能能放進空格
+    private SkillBookEmptySlot SlotAt(PointerEventData eventData)
+    {
+        GameObject hit = eventData.pointerCurrentRaycast.gameObject;
+        return hit != null && !dragSource.InLineup ? hit.GetComponentInParent<SkillBookEmptySlot>() : null;
+    }
+
+    private void SetDragSlot(SkillBookEmptySlot slot)
+    {
+        if (dragSlot == slot)
+            return;
+
+        if (dragSlot != null)
+            dragSlot.SetRing(false);
+        dragSlot = slot;
+        if (dragSlot != null)
+            dragSlot.SetRing(true);
+    }
+
     private void SetDragTarget(SkillBookTile target)
     {
         if (dragTarget == target)
@@ -476,6 +552,7 @@ public class SkillListPanelUI : MonoBehaviour, IPointerClickHandler, IScrollHand
     private void SnapBack()
     {
         SetDragTarget(null);
+        SetDragSlot(null);
         SkillBookTile source = dragSource;
         RectTransform flying = ghost;
         dragSource = null;
@@ -496,6 +573,7 @@ public class SkillListPanelUI : MonoBehaviour, IPointerClickHandler, IScrollHand
     private void CancelDrag()
     {
         SetDragTarget(null);
+        SetDragSlot(null);
         if (dragSource != null)
             dragSource.SetFaded(false);
         dragSource = null;

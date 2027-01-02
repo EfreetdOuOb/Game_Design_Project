@@ -20,6 +20,7 @@ public class PlayerSkillPool : MonoBehaviour
     private readonly List<SkillDefinition> picked = new List<SkillDefinition>();
     private readonly List<SkillDefinition> lineup = new List<SkillDefinition>();
     private int lineupLimit = DefaultLineupLimit;
+    private bool autoFill = true;
 
     // 這一局拿到、還沒在技能書看過的技能。紅點和「新」標記都讀這裡
     private readonly HashSet<string> unseen = new HashSet<string>();
@@ -39,6 +40,23 @@ public class PlayerSkillPool : MonoBehaviour
     public event Action OnLineupChanged;
     /// <summary>「有沒有沒看過的技能」可能變了</summary>
     public event Action OnUnseenChanged;
+
+    /// <summary>新技能是否自動上場。教學會暫時關掉，讓玩家自己拖一次；改回 true 時把空位補滿。</summary>
+    public bool AutoFill
+    {
+        get => autoFill;
+        set
+        {
+            autoFill = value;
+            if (!value)
+                return;
+
+            int before = lineup.Count;
+            FillLineup();
+            if (lineup.Count != before)
+                OnLineupChanged?.Invoke();
+        }
+    }
 
     public bool HasUnseen => unseen.Count > 0;
     public bool IsUnseen(string skillId) => unseen.Contains(skillId);
@@ -70,6 +88,7 @@ public class PlayerSkillPool : MonoBehaviour
         picked.Clear();
         lineup.Clear();
         lineupLimit = DefaultLineupLimit;
+        autoFill = true;
         for (int i = 0; i < startingSkills.Count; i++)
         {
             if (startingSkills[i] != null && !Contains(startingSkills[i].skillId))
@@ -89,6 +108,7 @@ public class PlayerSkillPool : MonoBehaviour
         picked.Clear();
         lineup.Clear();
         owned.AddRange(skills);
+        autoFill = true;
         lineupLimit = Mathf.Max(DefaultLineupLimit, skills.Count);
         FillLineup();
         unseen.Clear();
@@ -123,6 +143,19 @@ public class PlayerSkillPool : MonoBehaviour
             return false;
 
         lineup[index] = incoming;
+        OnLineupChanged?.Invoke();
+        return true;
+    }
+
+    /// <summary>備用的一個放進上場的空格。自動上場被關掉時，放過一次就恢復。</summary>
+    public bool TryPlace(string reserveSkillId)
+    {
+        SkillDefinition incoming = Find(reserveSkillId);
+        if (incoming == null || IsInLineup(reserveSkillId) || lineup.Count >= lineupLimit)
+            return false;
+
+        lineup.Add(incoming);
+        autoFill = true;
         OnLineupChanged?.Invoke();
         return true;
     }
@@ -175,7 +208,7 @@ public class PlayerSkillPool : MonoBehaviour
             picked.Add(skill);
         unseen.Add(skill.skillId);
         // 上場沒滿就自動上場；滿了留在備用，不自動換
-        if (lineup.Count < lineupLimit)
+        if (autoFill && lineup.Count < lineupLimit)
         {
             lineup.Add(skill);
             OnLineupChanged?.Invoke();
