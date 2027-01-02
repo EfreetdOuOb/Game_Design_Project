@@ -4,7 +4,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
-/// 法陣下緣的重抽、充能格。由 <see cref="ui_thread"/> 自動掛上。
+/// 法陣下緣的重抽、充能格、淨化。由 <see cref="ui_thread"/> 自動掛上。
 /// </summary>
 public class ChargeBarUI : MonoBehaviour
 {
@@ -43,6 +43,7 @@ public class ChargeBarUI : MonoBehaviour
 
     private ui_thread input;
     private PlayerCharge charge;
+    private Key purify;
     private Key reroll;
     private Key meter;
     private readonly UiShape[] gems = new UiShape[PlayerCharge.Max];
@@ -58,26 +59,43 @@ public class ChargeBarUI : MonoBehaviour
         input = owner;
         charge = playerCharge;
 
-        reroll = CreateKey("RerollButton", -95.5f, 143f, () => input.TryReroll());
+        purify = CreateKey("PurifyButton", 160.5f, 120f, () => input.TryPurify());
+        purify.icon = CreateIcon(purify.shape.rectTransform, CombatUiSprites.Purify, 44f);
+        reroll = CreateKey("RerollButton", -160.5f, 120f, () => input.TryReroll());
         reroll.icon = CreateIcon(reroll.shape.rectTransform, CombatUiSprites.Reroll, 44f);
-        meter = CreateKey("ChargeMeter", 86.5f, 161f, null);
+        meter = CreateKey("ChargeMeter", 0f, 161f, null);
         for (int i = 0; i < gems.Length; i++)
             CreateGem(i, meter.shape.rectTransform, (i - 1) * 41f);
 
         TooltipTrigger.Attach(meter.gameObject, () => new TooltipContent("充能")
-            .Line("充能 " + charge.Current + "／" + PlayerCharge.Max + "。連接全部的點可獲得 1 格。每場戰鬥重新累積。"));
+            .Line("目前 " + charge.Current + "／" + PlayerCharge.Max + " 格。")
+            .Line("一筆連到所有能連的點，獲得 1 格。每場戰鬥從 " + PlayerCharge.StartAmount + " 開始。"));
         TooltipTrigger.Attach(reroll.gameObject, () =>
         {
-            TooltipContent content = new TooltipContent("重抽").Line("用 1 格充能，重新排列法陣上的技能。");
+            TooltipContent content = new TooltipContent("重抽")
+                .Line("花 1 格充能，從上場的技能重新抽一組放到法陣上。").Line("畫線前才能用。");
             if (charge.Current < PlayerCharge.RerollCost)
-                content.Line(TooltipText.Dim("充能不足"));
+                content.Line(NotEnough(PlayerCharge.RerollCost));
+            return content;
+        });
+        TooltipTrigger.Attach(purify.gameObject, () =>
+        {
+            TooltipContent content = new TooltipContent("淨化")
+                .Line("花 2 格充能，移除封點和牆，並把光點移回原位。炸彈不受影響。").Line("畫線前才能用。");
+            if (charge.Current < PlayerCharge.PurifyCost)
+                content.Line(NotEnough(PlayerCharge.PurifyCost));
+            if (!BoardInterference.CanPurify)
+                content.Line(TooltipText.Dim("目前沒有可以淨化的干擾"));
             return content;
         });
     }
 
+    private static string NotEnough(int cost) => TooltipText.Dim("充能不夠（需要 " + cost + " 格）");
+
     /// <summary>選角落時整排藏起來</summary>
     public void SetVisible(bool visible)
     {
+        purify?.gameObject.SetActive(visible);
         reroll?.gameObject.SetActive(visible);
         meter?.gameObject.SetActive(visible);
     }
@@ -90,12 +108,16 @@ public class ChargeBarUI : MonoBehaviour
         // 格子不夠、或現在不能按（準備、畫線中、出招中）都變灰
         bool canReroll = input.CanUseCharge && charge.Current >= PlayerCharge.RerollCost;
 
-        int state = charge.Current | (canReroll ? 1 << 3 : 0) | (reroll.Hovered ? 1 << 4 : 0);
+        bool canPurify = input.CanUseCharge && charge.Current >= PlayerCharge.PurifyCost && BoardInterference.CanPurify;
+
+        int state = charge.Current | (canReroll ? 1 << 3 : 0) | (reroll.Hovered ? 1 << 4 : 0)
+            | (canPurify ? 1 << 5 : 0) | (purify.Hovered ? 1 << 6 : 0);
         if (state == paintedState)
             return;
 
         paintedState = state;
         PaintKey(reroll, canReroll);
+        PaintKey(purify, canPurify);
         // 充滿時稍微亮起來：金框、底色亮一階
         bool filled = charge.Current >= PlayerCharge.Max;
         Frames(meter.shape, filled ? Gold : Copper, filled ? FullFill : Brown);

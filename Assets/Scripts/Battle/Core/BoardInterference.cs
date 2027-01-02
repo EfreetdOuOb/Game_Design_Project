@@ -90,6 +90,20 @@ public static class BoardInterference
         pending.Remove(happening);
     }
 
+    /// <summary>有沒有淨化清得掉的干擾（封點、牆、移光；炸彈不算）</summary>
+    public static bool CanPurify => SealedPointId > 0 || WallSpot >= 0 || LightMoves;
+
+    /// <summary>淨化：清掉封點和牆，移光取消。炸彈不受影響</summary>
+    public static void Purify()
+    {
+        sealedPointId = -1;
+        sealSource = null;
+        wallSpot = -1;
+        wallSource = null;
+        lightSource = null;
+        pending.RemoveAll(happening => happening.kind != Kind.Bomb);
+    }
+
     /// <summary>玩家回合結束：只持續一回合的干擾解除（炸彈另外倒數）</summary>
     public static void EndPlayerTurn()
     {

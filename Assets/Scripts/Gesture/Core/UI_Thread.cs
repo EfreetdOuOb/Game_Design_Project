@@ -302,7 +302,7 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
 
     private void HandleTargetChanged(CombatActor target) => RefreshForecast();
 
-    /// <summary>現在能不能按重抽：玩家回合，而且還沒開始畫</summary>
+    /// <summary>現在能不能按重抽、淨化：玩家回合，而且還沒開始畫</summary>
     public bool CanUseCharge =>
         TurnManager.Instance != null
         && TurnManager.Instance.CurrentPhase == TurnPhase.PlayerTurn
@@ -314,6 +314,15 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
     {
         if (CanUseCharge && router != null && charge != null && charge.TrySpend(PlayerCharge.RerollCost))
             router.RerollAll();
+    }
+
+    public void TryPurify()
+    {
+        if (!CanUseCharge || !BoardInterference.CanPurify || charge == null || !charge.TrySpend(PlayerCharge.PurifyCost))
+            return;
+
+        BoardInterference.Purify();
+        StrokeVersion++;
     }
 
     // 被封住的點、沒有技能的技能格不能連

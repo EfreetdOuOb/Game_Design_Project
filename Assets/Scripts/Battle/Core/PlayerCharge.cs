@@ -1,13 +1,15 @@
 using UnityEngine;
 
 /// <summary>
-/// 充能格（0～3）：九個點連滿得 1 格，重抽花 1 格。每場戰鬥開始時歸零，不帶到下一場。
+/// 充能格（0～3）：九個點連滿得 1 格，重抽花 1 格，淨化花 2 格。
+/// 每場戰鬥重新累積，不帶到下一場；起始格數看遺物。
 /// 由 <see cref="GestureCombatActionHandler"/> 自動掛在玩家身上。
 /// </summary>
 public class PlayerCharge : MonoBehaviour
 {
     public const int Max = 3;
     public const int RerollCost = 1;
+    public const int PurifyCost = 2;
 
     public static PlayerCharge Instance { get; private set; }
 

@@ -12,6 +12,7 @@ public static class CombatUiSprites
     private static Sprite arrowDown;
     private static Sprite disc;
     private static Sprite reroll;
+    private static Sprite purify;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetCache()
@@ -20,6 +21,7 @@ public static class CombatUiSprites
         arrowDown = null;
         disc = null;
         reroll = null;
+        purify = null;
     }
 
     /// <summary>轉一圈的箭頭（重抽）</summary>
@@ -44,6 +46,25 @@ public static class CombatUiSprites
             center + new Vector2(0.10f, 0.325f), center + new Vector2(-0.07f, 0.50f), center + new Vector2(-0.07f, 0.15f)
         };
         return BuildSprite("RerollRuntime", new[] { arc, head });
+    }
+
+    /// <summary>一大一小兩顆四角星（淨化）</summary>
+    public static Sprite Purify => purify != null ? purify : purify = BuildSprite("PurifyRuntime", new[]
+    {
+        Sparkle(new Vector2(0.40f, 0.45f), 0.40f),
+        Sparkle(new Vector2(0.77f, 0.77f), 0.21f)
+    });
+
+    private static Vector2[] Sparkle(Vector2 center, float radius)
+    {
+        Vector2[] star = new Vector2[8];
+        for (int i = 0; i < star.Length; i++)
+        {
+            float a = i * Mathf.PI / 4f + Mathf.PI / 2f;
+            star[i] = center + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * (i % 2 == 0 ? radius : radius * 0.3f);
+        }
+
+        return star;
     }
 
     // 好幾塊多邊形合成一張白色圖示
