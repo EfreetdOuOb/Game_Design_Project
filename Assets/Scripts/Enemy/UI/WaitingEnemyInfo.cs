@@ -70,7 +70,9 @@ public class WaitingEnemyInfo : MonoBehaviour
         if (actor == null || group == null)
             return;
 
-        bool onStage = CombatTargetQuery.IsOnStage(actor);
+        // 多怪戰每隻的意圖都要看得到
+        bool onStage = CombatTargetQuery.IsOnStage(actor)
+            || (BattleFormation.Instance != null && BattleFormation.Instance.TryGetSpot(actor, out _));
         bool waiting = !onStage && CombatTargetQuery.IsAlive(actor);
         SetHovered(waiting && IsPointerOver());
 

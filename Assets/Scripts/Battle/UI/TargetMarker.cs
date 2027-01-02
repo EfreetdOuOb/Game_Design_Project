@@ -108,7 +108,17 @@ public class TargetMarker : MonoBehaviour
         if (targetBar == null && target.TryGetComponent(out EnemyHudView hud))
             targetBar = hud.Bounds;
 
-        if (targetBar != null)
+        // 多怪時資訊疊了幾層，箭頭改指在頭上
+        if (BattleFormation.Instance != null && BattleFormation.Instance.TryGetSpot(target, out _)
+            && target.TryGetComponent(out EnemyHudView spreadHud))
+        {
+            height = spreadHud.ScreenScale;     // 站得遠的放大，畫面上箭頭一樣大
+            // 模型外框含武器（哥布林的棍子），左右位置改對準身體的碰撞框
+            Collider body = target.GetComponentInChildren<Collider>();
+            if (body != null)
+                top = new Vector3(body.bounds.center.x, top.y, body.bounds.center.z);
+        }
+        else if (targetBar != null)
         {
             targetBar.GetWorldCorners(corners);
             Vector3 barTop = (corners[1] + corners[2]) * 0.5f;

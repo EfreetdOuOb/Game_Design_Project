@@ -11,10 +11,42 @@ public class BattleFormation : MonoBehaviour
 {
     public static BattleFormation Instance { get; private set; }
 
+    /// <summary>多怪時一隻敵人站哪裡</summary>
+    [System.Serializable]
+    public struct Spot
+    {
+        public Vector3 position;
+        /// <summary>第幾隻（開戰時填，0 最前面）；頭上資訊會疊到時，後面的往上錯開</summary>
+        [System.NonSerialized] public int row;
+
+        public Spot(float x, float y, float z)
+        {
+            position = new Vector3(x, y, z);
+            row = 0;
+        }
+    }
+
     [Tooltip("第 1 個 = 場上的位置，後面依序是等候的位置。在場景裡直接移動這些物件就能調整站位。")]
     [SerializeField] private List<Transform> _slots = new List<Transform>();
     [Tooltip("敵人比站位多時，多出來的每一隻再往後排多遠")]
     [SerializeField] private Vector3 _overflowStep = new Vector3(-0.6f, 0f, -1.8f);
+
+    [Header("多怪站位（依敵人順序，剛好 2 或 3 隻時使用）")]
+    [SerializeField] private Spot[] _duo =
+    {
+        new Spot(844.84f, 305.18f, -559.79f),
+        new Spot(843.81f, 305.18f, -561.39f),
+    };
+    [SerializeField] private Spot[] _trio =
+    {
+        new Spot(846.31f, 305.18f, -560.39f),
+        new Spot(844.9f, 305.18f, -561.19f),
+        new Spot(843.37f, 305.18f, -561.99f),
+    };
+    [Tooltip("2 隻時主角往旁邊讓多少")]
+    [SerializeField] private Vector3 _playerShift = new Vector3(0.32f, 0f, 0.01f);
+    [Tooltip("3 隻時主角往左後退，怪物才不用縮小就排得下")]
+    [SerializeField] private Vector3 _trioPlayerShift = new Vector3(0.95f, 0f, -0.74f);
 
     [Header("上前")]
     [Tooltip("前面的敵人倒下後，隔多久下一隻才走上來（秒）")]
@@ -26,6 +58,9 @@ public class BattleFormation : MonoBehaviour
     [SerializeField, Min(0f)] private float _stepHeight = 0.14f;
 
     private readonly List<CombatActor> line = new List<CombatActor>();
+    private readonly Dictionary<CombatActor, Spot> spread = new Dictionary<CombatActor, Spot>();
+    private Transform player;
+    private Vector3 playerHome;
     private Coroutine advancing;
     private bool lineChanged;
 
@@ -53,20 +88,48 @@ public class BattleFormation : MonoBehaviour
             : _slots[last].position + _overflowStep * (index - last);
     }
 
+    /// <summary>這隻敵人是不是多怪戰的一員；是的話給出牠的站位</summary>
+    public bool TryGetSpot(CombatActor actor, out Spot spot)
+    {
+        spot = default;
+        return actor != null && spread.TryGetValue(actor, out spot);
+    }
+
     /// <summary>開戰時呼叫，依照順序排好隊伍</summary>
     public void Deploy(IReadOnlyList<EnemyDead> enemies)
     {
         Clear();
+        Spot[] spots = SpotsFor(enemies.Count);
+        MovePlayer(ShiftFor(enemies.Count), false);
         for (int i = 0; i < enemies.Count; i++)
         {
             CombatActor actor = enemies[i] != null ? enemies[i].enemyActor : null;
             if (actor == null)
                 continue;
 
-            actor.transform.position = GetSlotPosition(line.Count);
+            if (spots != null)
+                SetSpot(actor, spots, line.Count);
+            actor.transform.position = spots != null ? spots[line.Count].position : GetSlotPosition(line.Count);
             actor.OnDeath += HandleDeath;
             line.Add(actor);
         }
+    }
+
+    private Spot[] SpotsFor(int count)
+    {
+        return count == 2 ? _duo : count == 3 ? _trio : null;
+    }
+
+    private Vector3 ShiftFor(int count)
+    {
+        return count == 2 ? _playerShift : count == 3 ? _trioPlayerShift : Vector3.zero;
+    }
+
+    private void SetSpot(CombatActor actor, Spot[] spots, int index)
+    {
+        Spot spot = spots[index];
+        spot.row = index;
+        spread[actor] = spot;
     }
 
     public IEnumerator WaitUntilReady()
@@ -84,9 +147,28 @@ public class BattleFormation : MonoBehaviour
         }
 
         line.Clear();
+        spread.Clear();
         if (advancing != null)
             StopCoroutine(advancing);
         advancing = null;
+    }
+
+    private void MovePlayer(Vector3 shift, bool walk)
+    {
+        if (player == null)
+        {
+            PlayerAnimator found = FindFirstObjectByType<PlayerAnimator>(FindObjectsInactive.Include);
+            if (found == null)
+                return;
+            player = found.transform;
+            playerHome = player.position;
+        }
+
+        player.DOKill();
+        if (walk)
+            player.DOMove(playerHome + shift, _walkDuration).SetEase(Ease.InOutSine).SetLink(player.gameObject);
+        else
+            player.position = playerHome + shift;
     }
 
     private void HandleDeath()
@@ -107,9 +189,22 @@ public class BattleFormation : MonoBehaviour
 
             yield return new WaitForSeconds(_delayAfterDeath);
 
+            // 多怪戰死了一隻：剩下的照人數重新排開；只剩一隻就回到單怪的位置和畫面
+            Spot[] spots = null;
+            if (spread.Count > 0)
+            {
+                line.RemoveAll(actor => !CombatTargetQuery.IsAlive(actor));
+                spots = SpotsFor(line.Count);
+                spread.Clear();
+                for (int i = 0; spots != null && i < line.Count; i++)
+                    SetSpot(line[i], spots, i);
+                MovePlayer(ShiftFor(line.Count), true);
+            }
+
             bool moved = false;
             for (int i = 0; i < line.Count; i++)
-                moved |= CombatTargetQuery.IsAlive(line[i]) && Walk(line[i].transform, GetSlotPosition(i));
+                moved |= CombatTargetQuery.IsAlive(line[i])
+                    && Walk(line[i].transform, spots != null ? spots[i].position : GetSlotPosition(i));
 
             if (moved)
                 yield return new WaitForSeconds(_walkDuration);

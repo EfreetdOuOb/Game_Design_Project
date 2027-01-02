@@ -14,7 +14,8 @@ public class EnemyHudView : MonoBehaviour
 
     // 血條：刻度起點（圓弧最凹處）到右端
     private const float Zero = 32.5f;
-    private const float Right = 243f;
+    private const float FullRight = 243f;
+    private const float ShortRight = 137f;    // 多怪時沒選中的短血條
     private const float Cut = 32.5f;          // 左端圓弧半徑＝意圖圓框 27 + 縫 5.5
     private const float BarTop = 20.5f;
     private const float BarBottom = -3.5f;
@@ -28,13 +29,12 @@ public class EnemyHudView : MonoBehaviour
     private const float FrameWidth = 2.6f;
     private const float FrameTop = BarTop + FrameGap + FrameWidth * 0.5f;
     private const float FrameBottom = BarBottom - FrameGap - FrameWidth * 0.5f;
-    private const float FrameRight = Right + FrameGap + FrameWidth * 0.5f;
     private const float FrameStartTop = 28f;
     private const float FrameStartBottom = 35f;
     private const float ShieldRowY = 36f;
 
     private const float HudLeft = -30f;       // 整組的左右邊
-    private const float HudRight = 250f;
+    private const float HudMargin = 7f;
 
     // 干擾圖示：直排在意圖圓框左邊，不擋意圖數字和血條；預告的字接在圖示左邊
     private const float IconX = -48f;
@@ -67,6 +67,12 @@ public class EnemyHudView : MonoBehaviour
     private static readonly Color32 PreviewDeep = UiPaint.Hex(0x8A2A1A);
 
     public static readonly List<EnemyHudView> Active = new List<EnemyHudView>();
+
+    private float right = FullRight;     // 血條右端
+    private float FrameRight => right + FrameGap + FrameWidth * 0.5f;
+    private float HudRight => right + HudMargin;
+    private GestureCombatActionHandler handler;
+    private RectTransform poiseRect;
 
     private EnemyHealthBarUI bar;
     private CombatActor actor;
@@ -195,13 +201,14 @@ public class EnemyHudView : MonoBehaviour
         root.anchoredPosition = barRect.anchoredPosition + new Vector2(-1.08f, -0.07f);
         root.localScale = Vector3.one * Unit;
         homePosition = root.anchoredPosition;
+        basePosition = root.anchoredPosition3D;
 
         back = UiPaint.Create("Bars", root, DrawBars);
-        hpText = UiPaint.Label("Hp", root, new Vector2((Zero + Right) * 0.5f, (BarTop + BarBottom) * 0.5f), 21f,
+        hpText = UiPaint.Label("Hp", root, new Vector2((Zero + right) * 0.5f, (BarTop + BarBottom) * 0.5f), 21f,
             UiPaint.Hex(0xF7E6CC), UiPaint.Hex(0x2A1238));
         shieldText = UiPaint.Label("Shield", root, new Vector2(43f, ShieldRowY), 19f,
             UiPaint.Hex(0xBFE0FF), Dark, TextAnchor.MiddleLeft);
-        forecastText = UiPaint.Label("Forecast", root, new Vector2(Right, ShieldRowY + 2f), 25f,
+        forecastText = UiPaint.Label("Forecast", root, new Vector2(right, ShieldRowY + 2f), 25f,
             CombatPalette.Damage, Dark, TextAnchor.MiddleRight);
         forecastText.gameObject.SetActive(false);
 
@@ -212,10 +219,11 @@ public class EnemyHudView : MonoBehaviour
         top = UiPaint.Create("Shards", root, DrawShards);
 
         // 懸浮說明的範圍
-        HpRect = (RectTransform)Area("HpArea", new Vector2((Zero + Right) * 0.5f, (BarTop + BarBottom) * 0.5f), new Vector2(Right - Zero, BarTop - BarBottom),
+        HpRect = (RectTransform)Area("HpArea", new Vector2((Zero + right) * 0.5f, (BarTop + BarBottom) * 0.5f), new Vector2(right - Zero, BarTop - BarBottom),
             () => ai != null ? CombatTooltips.ForEnemyOverview(ai) : null).transform;
-        GameObject poiseArea = Area("PoiseArea", new Vector2((PoiseStart + Right) * 0.5f, (PoiseTop + PoiseBottom) * 0.5f), new Vector2(Right - PoiseStart, PoiseTop - PoiseBottom + 4f),
+        GameObject poiseArea = Area("PoiseArea", new Vector2((PoiseStart + right) * 0.5f, (PoiseTop + PoiseBottom) * 0.5f), new Vector2(right - PoiseStart, PoiseTop - PoiseBottom + 4f),
             () => CombatTooltips.ForPoise(poise));
+        poiseRect = (RectTransform)poiseArea.transform;
         PoiseRect = poise != null ? (RectTransform)poiseArea.transform : null;
         shieldArea = Area("ShieldArea", new Vector2(52f, ShieldRowY), new Vector2(52f, 22f), () => CombatTooltips.ForShield(actor));
 
@@ -223,7 +231,7 @@ public class EnemyHudView : MonoBehaviour
             () => ai != null ? CombatTooltips.ForIntent(ai, ai.CurrentAction) : null);
         textIntentArea.SetActive(false);
 
-        Bounds = UiPaint.Node("Bounds", root, new Vector2((Right - 29f) * 0.5f, 10f), new Vector2(Right + 29f, 78f));
+        Bounds = UiPaint.Node("Bounds", root, new Vector2((right - 29f) * 0.5f, 10f), new Vector2(right + 29f, 78f));
 
         PlaceDebuffs(canvas);
 
@@ -282,7 +290,7 @@ public class EnemyHudView : MonoBehaviour
             return;
 
         float width = DebuffCount * DebuffSize + (DebuffCount - 1) * DebuffSpacing;
-        float scale = (Right - Zero) / width;
+        float scale = (FullRight - Zero) / width;
         container.SetParent(root, false);
         container.anchorMin = container.anchorMax = new Vector2(0.5f, 0.5f);
         container.pivot = new Vector2(0f, 1f);
@@ -301,6 +309,7 @@ public class EnemyHudView : MonoBehaviour
         shownHp = Mathf.MoveTowards(shownHp, actor.currentHp, Mathf.Max(bar.smoothSpeed, actor.maxHp * 0.8f) * Time.deltaTime);
         hpText.text = actor.currentHp + "/" + actor.maxHp;
 
+        UpdateSpot();
         UpdateShield();
         UpdateIntent();
         UpdateAbilities();
@@ -315,6 +324,151 @@ public class EnemyHudView : MonoBehaviour
             back.SetVerticesDirty();
             top.SetVerticesDirty();
         }
+    }
+
+    private bool spreadOut;
+    private Vector3 basePosition;   // 單怪時的位置（含前後深度）
+    private int row;
+    private EnemyTintController body;
+    private Collider bodyCollider;
+
+    // 多怪時的排法（720p 像素）
+    private const float HeadGap = 50f;          // 資訊原點離頭頂多高
+    private const float SelectedHeadGap = 72f;  // 被選中的再高一點，中間放箭頭
+    private const float RowGap = 78f;           // 左右會疊到時，後面的往上錯開
+    private const float CircleEdge = 0.47f;     // 玩家回合法陣左緣（畫面寬的比例）
+    private static readonly float ReferenceViewHeight = 6.72f * Mathf.Tan(27.5f * Mathf.Deg2Rad);
+
+    /// <summary>目前的大小相對單怪時的倍率（多怪時離鏡頭越遠放越大，畫面上一樣大）</summary>
+    public float ScreenScale => root != null ? root.localScale.x / Unit : 1f;
+
+    // 多怪戰：資訊跟著各自的頭頂，沒被選中的血條變短
+    private void UpdateSpot()
+    {
+        BattleFormation.Spot spot = default;
+        bool wasSpread = spreadOut;
+        spreadOut = BattleFormation.Instance != null && BattleFormation.Instance.TryGetSpot(actor, out spot);
+        if (!spreadOut)
+        {
+            // 多怪打到剩一隻：回到單怪的樣子
+            if (wasSpread && CombatTargetQuery.IsAlive(actor))
+            {
+                SetBarRight(FullRight);
+                root.localScale = Vector3.one * Unit;
+                homePosition = basePosition;
+                root.anchoredPosition3D = basePosition;
+            }
+            return;
+        }
+
+        row = spot.row;
+        if (handler == null)
+            handler = FindAnyObjectByType<GestureCombatActionHandler>();
+        SetBarRight(IsSelected ? FullRight : ShortRight);
+
+        Camera cam = Camera.main;
+        if (cam == null || !TryGetStackedAnchor(cam, out Vector3 anchor))
+            return;
+
+        // 護盾數字在原點上方，整組不能超出畫面上緣
+        anchor.y = Mathf.Min(anchor.y, cam.pixelHeight * (1f - 50f / 720f));
+        root.position = cam.ScreenToWorldPoint(anchor);
+        root.localScale = Vector3.one
+            * (Unit * anchor.z * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) / ReferenceViewHeight);
+        homePosition = root.anchoredPosition;
+    }
+
+    // 自己頭上的位置；左右會疊到前面幾隻時，往牠們「錯開後」的位置再往上疊
+    private bool TryGetStackedAnchor(Camera cam, out Vector3 anchor)
+    {
+        if (!TryGetAnchor(cam, out anchor))
+            return false;
+
+        float pixel = cam.pixelHeight / 720f;
+        foreach (EnemyHudView other in Active)
+        {
+            if (other == this || !other.spreadOut || other.row >= row || !CombatTargetQuery.IsAlive(other.actor)
+                || !other.TryGetStackedAnchor(cam, out Vector3 front))
+                continue;
+
+            bool overlaps = anchor.x + LeftEdge * pixel < front.x + other.HudRight * pixel
+                && front.x + other.LeftEdge * pixel < anchor.x + HudRight * pixel;
+            if (overlaps)
+                anchor.y = Mathf.Max(anchor.y, front.y + RowGap * pixel);
+        }
+        return true;
+    }
+
+    // 干擾預告的字牌左緣（沒有預告時等於整組左緣）
+    private float PlateLeft
+    {
+        get
+        {
+            float left = LeftEdge;
+            foreach (Ability ability in abilities)
+                if (ability.root.activeSelf && ability.planned)
+                    left = Mathf.Min(left, PlateRight - ability.plateWidth - 10f);
+            return left;
+        }
+    }
+
+    // 有干擾圖示時，資訊的左緣是圖示
+    private float LeftEdge => abilityKinds.Count > 0 ? IconX - InterferenceIcon.Radius * IconScale : HudLeft;
+
+    private bool IsSelected => handler != null && handler.CurrentTarget == actor;
+
+    // 資訊原點在螢幕上該在哪（x、y 是像素，z 是離鏡頭多遠）：整組置中在身體上方
+    private bool TryGetAnchor(Camera cam, out Vector3 anchor)
+    {
+        anchor = default;
+        if (body == null)
+        {
+            body = GetComponent<EnemyTintController>();
+            bodyCollider = GetComponentInChildren<Collider>();
+        }
+        if (body == null)
+            return false;
+
+        body.EnsureCache();
+        if (!body.BoundsReady)
+            return false;
+
+        // 模型外框含武器（哥布林的棍子），左右位置改對準身體的碰撞框
+        Vector3 top = body.HeadPosition;
+        if (bodyCollider != null)
+            top = new Vector3(bodyCollider.bounds.center.x, top.y, bodyCollider.bounds.center.z);
+
+        float pixel = cam.pixelHeight / 720f;
+        anchor = cam.WorldToScreenPoint(top);
+        anchor.y += (IsSelected ? SelectedHeadGap : HeadGap) * pixel;
+        anchor.x -= (LeftEdge + HudRight) * 0.5f * pixel;
+        if (!BattleActionCamera.Framing)
+            anchor.x = Mathf.Min(anchor.x, cam.pixelWidth * CircleEdge - HudRight * pixel);
+        anchor.x = Mathf.Max(anchor.x, -PlateLeft * pixel);     // 字牌不能超出畫面左緣
+        anchor.z -= 0.3f;
+        return true;
+    }
+
+    private void SetBarRight(float value)
+    {
+        if (Mathf.Approximately(value, right))
+            return;
+
+        right = value;
+        hpText.rectTransform.anchoredPosition = new Vector2((Zero + right) * 0.5f, hpText.rectTransform.anchoredPosition.y);
+        forecastText.rectTransform.anchoredPosition = new Vector2(right, forecastText.rectTransform.anchoredPosition.y);
+        SetSpan(HpRect, Zero, right);
+        SetSpan(poiseRect, PoiseStart, right);
+        Bounds.anchoredPosition = new Vector2((right - 29f) * 0.5f, Bounds.anchoredPosition.y);
+        Bounds.sizeDelta = new Vector2(right + 29f, Bounds.sizeDelta.y);
+        back.SetVerticesDirty();
+        top.SetVerticesDirty();
+    }
+
+    private static void SetSpan(RectTransform rect, float from, float to)
+    {
+        rect.anchoredPosition = new Vector2((from + to) * 0.5f, rect.anchoredPosition.y);
+        rect.sizeDelta = new Vector2(to - from, rect.sizeDelta.y);
     }
 
     private void UpdateShield()
@@ -499,6 +653,8 @@ public class EnemyHudView : MonoBehaviour
     private void AvoidOverlap()
     {
         root.anchoredPosition = homePosition;
+        if (spreadOut)
+            return;
 
         Camera cam = Camera.main;
         if (cam == null || CombatTargetQuery.IsOnStage(actor) || !CombatTargetQuery.IsAlive(actor))
@@ -554,16 +710,16 @@ public class EnemyHudView : MonoBehaviour
     // ---- 畫圖 ----
 
     // 血條形狀：左端是以意圖圓心為中心的圓弧，右端圓角。grow 是往外長多少（畫深色邊用）
-    private static void BarShape(float grow, float fillTo, float top, float bottom, List<Vector2> left, List<Vector2> right)
+    private void BarShape(float grow, float fillTo, float top, float bottom, List<Vector2> leftEdge, List<Vector2> rightEdge)
     {
         const float corner = 7f;
-        left.Clear();
-        right.Clear();
+        leftEdge.Clear();
+        rightEdge.Clear();
 
         float t = BarTop + grow;
         float b = BarBottom - grow;
         float r = corner + grow;
-        float x = Right + grow;
+        float x = right + grow;
         float hi = Mathf.Min(top, t);
         float lo = Mathf.Max(bottom, b);
 
@@ -578,14 +734,14 @@ public class EnemyHudView : MonoBehaviour
 
             float over = Mathf.Max(y - (t - r), (b + r) - y);
             float edge = over > 0f ? x - r + Mathf.Sqrt(Mathf.Max(0f, r * r - over * over)) : x;
-            left.Add(new Vector2(l, y));
-            right.Add(new Vector2(Mathf.Clamp(fillTo, l, edge), y));
+            leftEdge.Add(new Vector2(l, y));
+            rightEdge.Add(new Vector2(Mathf.Clamp(fillTo, l, edge), y));
         }
     }
 
     private float XOf(float value, float max)
     {
-        return Mathf.Lerp(Zero, Right, max > 0f ? Mathf.Clamp01(value / max) : 0f);
+        return Mathf.Lerp(Zero, right, max > 0f ? Mathf.Clamp01(value / max) : 0f);
     }
 
     private readonly List<Vector2> lefts = new List<Vector2>();
@@ -600,9 +756,9 @@ public class EnemyHudView : MonoBehaviour
     private void DrawBars(UiPaint p)
     {
         Vector2 shadow = new Vector2(1.5f, -3f);
-        Bar(p, ShadowInk, 0f, Right + 20f, offset: shadow);
-        Bar(p, Dark, 0f, Right + 20f);
-        Bar(p, RedEmpty, -Edge, Right + 20f);
+        Bar(p, ShadowInk, 0f, right + 20f, offset: shadow);
+        Bar(p, Dark, 0f, right + 20f);
+        Bar(p, RedEmpty, -Edge, right + 20f);
 
         float max = actor.maxHp;
         float current = XOf(shownHp, max);
@@ -635,7 +791,7 @@ public class EnemyHudView : MonoBehaviour
             return;
 
         int count = Mathf.Max(1, poise.MaxPoise);
-        float cell = (Right - PoiseStart) / count;
+        float cell = (right - PoiseStart) / count;
         for (int i = 0; i < count; i++)
         {
             Cell(p, ShadowInk, i, count, cell, 0f, shadow);
@@ -680,7 +836,7 @@ public class EnemyHudView : MonoBehaviour
                 ? Mathf.Sqrt(Mathf.Max(0f, radius * radius - y * y))
                 : PoiseStart + cell * i + lean + gap - grow;
             float r = i == count - 1
-                ? Right + grow
+                ? right + grow
                 : PoiseStart + cell * (i + 1) + lean - gap + grow;
             lefts.Add(new Vector2(l, y));
             rights.Add(new Vector2(Mathf.Max(l, r), y));

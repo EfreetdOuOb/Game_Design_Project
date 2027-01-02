@@ -26,6 +26,9 @@ public class BattleActionCamera : MonoBehaviour
 
     private CinemachineCamera view;
 
+    /// <summary>出招鏡頭是否開著（敵人頭上資訊要換排法）</summary>
+    public static bool Framing { get; private set; }
+
     public float MoveDuration => _moveDuration;
     public float ReturnDuration => _returnDuration;
 
@@ -43,6 +46,7 @@ public class BattleActionCamera : MonoBehaviour
     private void OnDisable()
     {
         CinemachineCore.GetBlendOverride -= ResolveBlend;
+        Framing = false;
     }
 
     /// <param name="enemyHeight">敵人的身高，高大的敵人會把鏡頭拉遠一點</param>
@@ -60,11 +64,13 @@ public class BattleActionCamera : MonoBehaviour
 
         transform.SetPositionAndRotation(position, Quaternion.LookRotation(lookAt - position));
         view.enabled = true;
+        Framing = true;
     }
 
     public void Release()
     {
         view.enabled = false;
+        Framing = false;
     }
 
     // 只有進出這個鏡頭時用自己的時間，其他鏡頭（例如寶箱）照 CinemachineBrain 的設定
