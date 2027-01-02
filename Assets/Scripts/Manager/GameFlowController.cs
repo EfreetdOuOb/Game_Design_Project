@@ -246,6 +246,8 @@ public class GameFlowController : MonoBehaviour
         testBattle = false;
         RunRestarting?.Invoke();
         InterferenceHint.Close();
+        // 出招途中重開：收掉演出，法陣放回來、速度回原速
+        BattleStageDirector.Instance?.ResetStage();
 
         if (TurnManager.Instance != null)
         {

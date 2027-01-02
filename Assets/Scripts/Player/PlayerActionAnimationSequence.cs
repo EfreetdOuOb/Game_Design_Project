@@ -19,29 +19,26 @@ public class PlayerActionAnimationSequence : MonoBehaviour
 
     public bool IsPlaying { get; private set; }
 
-    // 一筆最多 9 個動作：前 3 下原速，之後逐漸加快到 2 倍，連擊音一下比一下高
-    private const int NormalSpeedActions = 3;
-    private const float SpeedStep = 0.25f;
-    private const float MaxSpeed = 2f;
+    // 一筆最多 9 個動作：連擊音一下比一下高，速度由 BattleSpeed 決定
     private const float PitchStep = 0.06f;
     private bool speedChanged;
     private const float StyleStepDelay = 0.25f;
 
     private void SetComboSpeed(int actionIndex)
     {
-        Time.timeScale = Mathf.Min(MaxSpeed, 1f + SpeedStep * Mathf.Max(0, actionIndex - NormalSpeedActions + 1));
+        BattleSpeed.SetCombo(actionIndex);
         CombatActorAudio.ComboPitch = 1f + PitchStep * actionIndex;
         speedChanged = true;
     }
 
-    /// <summary>出招中途被關掉時也要呼叫，速度才不會停在加快的狀態</summary>
+    /// <summary>出招中途被關掉時也要呼叫，連擊的加速和音高才不會留著</summary>
     public void ResetSpeed()
     {
         if (!speedChanged)
             return;
 
         speedChanged = false;
-        Time.timeScale = 1f;
+        BattleSpeed.SetCombo(0);
         CombatActorAudio.ComboPitch = 1f;
     }
 

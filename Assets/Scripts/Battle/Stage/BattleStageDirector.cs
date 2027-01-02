@@ -44,10 +44,17 @@ public class BattleStageDirector : MonoBehaviour
         Instance = this;
     }
 
+    private void OnDisable()
+    {
+        inAction = false;
+        BattleSpeed.SetPlaying(false);
+    }
+
     /// <summary>玩家畫完一筆：收法陣、把鏡頭移到戰鬥中央</summary>
     public IEnumerator EnterAction()
     {
         inAction = true;
+        BattleSpeed.SetPlaying(true);
         if (_circle != null)
             yield return _circle.Collapse(PlayerScreenPoint());
 
@@ -111,12 +118,14 @@ public class BattleStageDirector : MonoBehaviour
             yield return _circle.Restore(PlayerScreenPoint());
 
         inAction = false;
+        BattleSpeed.SetPlaying(false);
     }
 
     /// <summary>不播演出直接回到玩家回合的樣子（開戰、戰鬥結束、陣亡）</summary>
     public void ResetStage()
     {
         inAction = false;
+        BattleSpeed.SetPlaying(false);
         if (_camera != null)
             _camera.Release();
         if (_circle != null)

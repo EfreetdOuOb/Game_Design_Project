@@ -218,9 +218,11 @@ public class TutorialDirector : MonoBehaviour
         ForcedReward = Skill(Finisher);
         yield return EnterBattle(0, () => LayoutOne);
 
+        BattleSpeed.HoldForTutorial(true);   // 第一筆原速，看清楚出招
         yield return DrawStep(RouteFirst, $"按住亮起的點，沿虛線拖曳，\n{Key("放開")}即可出招。");
 
         yield return WaitForTurn();
+        BattleSpeed.HoldForTutorial(false);
         yield return ClickStep(new[] { Target.Box(EnemyHud().IntentRect) },
             $"這是敵人的{Key("意圖")}：\n本回合要造成{Key("8 點傷害")}。", Side.Below);
         yield return DrawStep(RouteCenter, $"連過{Key("中心")}之後，\n攻擊點會變成{Key("防禦點")}。");
@@ -564,6 +566,7 @@ public class TutorialDirector : MonoBehaviour
         Instance = null;
         StopAllCoroutines();
         ForcedReward = null;
+        BattleSpeed.HoldForTutorial(false);
 
         if (flow != null)
             flow.RunRestarting -= End;

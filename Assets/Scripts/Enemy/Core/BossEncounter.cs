@@ -246,6 +246,7 @@ public class BossEncounter : MonoBehaviour
             yield break;
 
         phase = 1;
+        BattleSpeed.HoldForCinematic(true);
         animator3d = GetComponent<EnemyHitAnimator>();
         GameAudio.PlayMusic(GameAudio.Sounds.bossEnrageMusic, 0.6f);
         Roar();
@@ -264,6 +265,7 @@ public class BossEncounter : MonoBehaviour
         yield return new WaitForSeconds(_enrageHold);
         Destroy(overlay);
         overlay = null;
+        BattleSpeed.HoldForCinematic(false);
     }
 
     /// <summary>
