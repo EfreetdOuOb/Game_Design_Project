@@ -34,7 +34,7 @@ public class TutorialDirector : MonoBehaviour
 
     private static readonly int[] RouteFirst = { 1, 8, 2 };
     private static readonly int[] RouteCenter = { 1, 9, 2, 6, 4 };
-    private static readonly int[] RouteAll = { 4, 6, 2, 8, 1, 5, 3, 9 };
+    private static readonly int[] RouteAll = { 4, 6, 2, 8, 1, 5, 3 };
 
     private static readonly int[] RouteOrder = { 5, 8, 6 };
     private static readonly int[] RouteCross = { 5, 7, 3, 6 };
@@ -257,7 +257,7 @@ public class TutorialDirector : MonoBehaviour
 
         yield return WaitForTurn();
         yield return ClickStep(AllPoints(), $"將線拉出後碰回{Key("最後連的點")}，\n即可取消該點。", Side.Right);
-        yield return DrawStep(RouteAll, $"一筆連到{Key("所有的點")}，\n獲得{Key("1 格充能")}。");
+        yield return DrawStep(RouteAll, $"一筆連到{Key("中心以外所有的點")}，\n獲得{Key("1 格充能")}。");
 
         yield return WaitForTurn();
         ChargeBarUI charge = FindAnyObjectByType<ChargeBarUI>(FindObjectsInactive.Include);

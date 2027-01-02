@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// 充能格（0～3）：九個點連滿得 1 格，重抽花 1 格，淨化花 2 格。
+/// 充能格（0～3）：中心以外的點連滿得 1 格，重抽花 1 格，淨化花 2 格。
 /// 每場戰鬥重新累積，不帶到下一場；起始格數看遺物。
 /// 由 <see cref="GestureCombatActionHandler"/> 自動掛在玩家身上。
 /// </summary>

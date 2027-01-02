@@ -338,19 +338,20 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
             && !router.TryGetSkillIdForPoint(GetPointId(point), out _);
     }
 
-    private int AvailablePointCount()
+    // 連滿：中心以外、現在能連的點全部連到。中心連不連都可以
+    private bool LinkedAllOuterPoints()
     {
         if (pointRegistry == null)
-            return 0;
+            return false;
 
-        int count = 0;
         foreach (GesturePointRegistry.PointRule rule in pointRegistry.GetAllRules())
         {
-            if (rule != null && rule.point != null && IsPointAvailable(rule.point))
-                count++;
+            if (rule != null && rule.point != null && !IsMiddlePoint(rule.point)
+                && IsPointAvailable(rule.point) && !selectedPoints.Contains(rule.point))
+                return false;
         }
 
-        return count;
+        return true;
     }
 
     private Vector2 LocalCenter(RectTransform point)
@@ -655,7 +656,7 @@ private Color GetBaseColorForFunction(PointFunction func)
         result.hasTransform = transformIndex >= 0;
         result.transformPointIndex = transformIndex;
 
-        result.fullBoard = selectedPoints.Count > 0 && DistinctCount() >= AvailablePointCount();
+        result.fullBoard = selectedPoints.Count > 0 && LinkedAllOuterPoints();
         result.breakOpen = StyleOn(SkillArchetype.Break);
         if (result.breakOpen && LightShift != 0 && Light != null)
             result.extraOrdinal = Light.Ordinal + LightShift;

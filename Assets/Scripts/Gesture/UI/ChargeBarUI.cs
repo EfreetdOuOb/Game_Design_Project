@@ -69,7 +69,7 @@ public class ChargeBarUI : MonoBehaviour
 
         TooltipTrigger.Attach(meter.gameObject, () => new TooltipContent("充能")
             .Line("目前 " + charge.Current + "／" + PlayerCharge.Max + " 格。")
-            .Line("一筆連到所有能連的點，獲得 1 格。每場戰鬥從 " + PlayerCharge.StartAmount + " 開始。"));
+            .Line("一筆連到中心以外所有能連的點，獲得 1 格。每場戰鬥從 " + PlayerCharge.StartAmount + " 開始。"));
         TooltipTrigger.Attach(reroll.gameObject, () =>
         {
             TooltipContent content = new TooltipContent("重抽")
