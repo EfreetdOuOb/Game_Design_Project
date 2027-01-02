@@ -194,9 +194,13 @@ public class GameAudioDirector : MonoBehaviour
     // 第 1 個點原本的音高，之後每個點高一個全音
     private static float PointPitch(int order) => Mathf.Pow(1.1225f, Mathf.Clamp(order - 1, 0, 6));
 
-    private void HandlePointConnected(int order, PointFunction function)
+    private void HandlePointConnected(int order, PointFunction function, bool light)
     {
-        GameAudio.Play(Sounds.pointConnect, PointPitch(order));
+        // 照順位踩中光點：換成專屬的聲音
+        if (light)
+            GameAudio.Play(Sounds.pointLight);
+        else
+            GameAudio.Play(Sounds.pointConnect, PointPitch(order));
     }
 
     // 退回的音本身往下掉；連著退時一聲比一聲低

@@ -733,7 +733,7 @@ public class BoardStrokeView : MonoBehaviour
 
     private static float Radius(RectTransform point)
     {
-        return point.rect.width * 0.5f * point.localScale.x;
+        return StrokeEffectsView.Radius(point);
     }
 
     // 蓋滿整個法陣的空層，子物件的座標就等於法陣的本地座標

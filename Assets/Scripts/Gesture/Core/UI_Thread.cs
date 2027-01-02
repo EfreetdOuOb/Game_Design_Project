@@ -190,7 +190,7 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
             return false;
 
         RectTransform point = selectedPoints[last];
-        float radius = point.rect.width * 0.5f * point.localScale.x;
+        float radius = StrokeEffectsView.Radius(point);
         float distance = Vector2.Distance(cursor, LocalCenter(point));
         // 技能名稱牌也算點的感應範圍，還壓在上面不算拉出去
         if (distance > radius * PullOutRatio && pointed != point)
@@ -230,10 +230,12 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
     /// <summary>線頭目前的位置違反連線規則</summary>
     public bool CursorRejected { get; private set; }
 
-    /// <summary>連到一個點（這一筆的第幾個點、點的功能），給音效之類的表現用</summary>
-    public static event Action<int, PointFunction> PointConnected;
+    /// <summary>連到一個點（這一筆的第幾個點、點的功能、有沒有照順位踩中光點），給音效之類的表現用</summary>
+    public static event Action<int, PointFunction, bool> PointConnected;
     /// <summary>退回一點（剩下幾個點）</summary>
     public static event Action<int> PointRemoved;
+    /// <summary>跟 <see cref="PointConnected"/> 同一刻，給法陣上的連線動態用（連到的點、有沒有踩中光點）</summary>
+    public event Action<RectTransform, bool> PointLinked;
     /// <summary>經過轉換點、轉換生效的那一刻</summary>
     public static event Action TransformActivated;
 
@@ -276,6 +278,7 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
         combat = FindAnyObjectByType<GestureCombatActionHandler>();
         router = FindAnyObjectByType<GestureActionRouter>();
         gameObject.AddComponent<BoardStrokeView>().Bind(this, router, combat != null ? combat.Light : null);
+        gameObject.AddComponent<StrokeEffectsView>().Bind(this);
         gameObject.AddComponent<InterferenceView>().Bind(this);
         if (combat == null)
             return;
@@ -380,7 +383,7 @@ public class ui_thread : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoin
             if (other == null || other == start || other == target || IsEmptySlot(other))
                 continue;
 
-            float radius = other.rect.width * 0.5f * other.localScale.x * GestureBoardRules.SkipRadiusRatio;
+            float radius = StrokeEffectsView.Radius(other) * GestureBoardRules.SkipRadiusRatio;
             if (GestureBoardRules.DistanceToSegment(LocalCenter(other), from, end) < radius)
                 return "不能跳過點";
         }
@@ -739,7 +742,6 @@ private Color GetBaseColorForFunction(PointFunction func)
         }
 
         selectedPoints.Add(point);
-        PointConnected?.Invoke(selectedPointCount, pointRegistry != null ? pointRegistry.GetPointFunction(point) : PointFunction.None);
 
         if (IsMiddlePoint(point))
         {
@@ -752,6 +754,20 @@ private Color GetBaseColorForFunction(PointFunction func)
             DispatchTransformActivatedIfNeeded();
 
         RefreshForecast();
+
+        // 預覽算完才知道這一點有沒有踩中光點
+        bool light = OnLight(selectedPoints.Count - 1);
+        PointConnected?.Invoke(selectedPointCount, pointRegistry != null ? pointRegistry.GetPointFunction(point) : PointFunction.None, light);
+        PointLinked?.Invoke(point, light);
+    }
+
+    private bool OnLight(int index)
+    {
+        if (LastGesture == null || index < 0 || index >= LastGesture.pointSnapshots.Count)
+            return false;
+
+        GesturePointSnapshot snap = LastGesture.pointSnapshots[index];
+        return !snap.closing && StrokeRules.HitsLight(LastGesture, snap, index + 1, Light);
     }
 
     // 退回：拿掉最後連的點，其餘照剩下的點重新算
@@ -851,7 +867,7 @@ private Color GetBaseColorForFunction(PointFunction func)
             : null;
 
         if (blockedPoint != null && pointed != blockedPoint
-            && Vector2.Distance(cursor, LocalCenter(blockedPoint)) > blockedPoint.rect.width * 0.5f * blockedPoint.localScale.x)
+            && Vector2.Distance(cursor, LocalCenter(blockedPoint)) > StrokeEffectsView.Radius(blockedPoint))
             blockedPoint = null;
 
         // 排在最前面：圍起來之後、走教學路線時都能退回
@@ -904,7 +920,7 @@ private Color GetBaseColorForFunction(PointFunction func)
             foreach (GesturePointRegistry.PointRule rule in pointRegistry.GetAllRules())
             {
                 if (rule != null && rule.point != null
-                    && Vector2.Distance(cursor, LocalCenter(rule.point)) < rule.point.rect.width * 0.5f * rule.point.localScale.x)
+                    && Vector2.Distance(cursor, LocalCenter(rule.point)) < StrokeEffectsView.Radius(rule.point))
                 {
                     pointed = rule.point;
                     break;

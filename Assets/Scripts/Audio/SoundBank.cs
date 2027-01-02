@@ -35,6 +35,8 @@ public class SoundBank : ScriptableObject
     [Header("法陣")]
     [Tooltip("連到一個點；越後面的點音越高")]
     public SoundCue pointConnect;
+    [Tooltip("照順位踩中光點")]
+    public SoundCue pointLight;
     [Tooltip("拉出去再碰回最後連的點，取消它")]
     public SoundCue pointRemove;
     public SoundCue transformPoint;

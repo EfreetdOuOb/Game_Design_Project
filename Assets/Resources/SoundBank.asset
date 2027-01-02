@@ -29,6 +29,7 @@ MonoBehaviour:
   upgraded: {fileID: 11400000, guid: a7a165afcaf92a5489303f31ad6c727c, type: 2}
   relicAcquired: {fileID: 11400000, guid: 29fa5331b6f48af4fab834e7644b6fcf, type: 2}
   pointConnect: {fileID: 11400000, guid: 85b08cda4c9f68c4496883578cb33b69, type: 2}
+  pointLight: {fileID: 11400000, guid: 70e774a2c6225e34f8d2508f6e8d9e94, type: 2}
   pointRemove: {fileID: 11400000, guid: 47f9bac5d1626f74e8e096120c95590e, type: 2}
   transformPoint: {fileID: 11400000, guid: e4e2aa0677215364687e6dc59b348ec7, type: 2}
   circleCollapse: {fileID: 11400000, guid: c2e6b020265553d4c9ac3463c420bf61, type: 2}
