@@ -55,15 +55,17 @@ public class LightPoint : MonoBehaviour
 
             GesturePointRegistry registry = GesturePointRegistry.Instance;
             int opposite = registry != null ? registry.OppositeOf(PointId) : -1;
-            if (opposite < 0 || BoardInterference.IsSealed(opposite))
-                return -1;
-
-            // 空的技能格連不到
-            if (registry.SlotOfPoint(opposite) >= 0 && (router == null || !router.TryGetSkillIdForPoint(opposite, out _)))
-                return -1;
-
-            return opposite;
+            return opposite >= 0 && CanConnect(registry, opposite) ? opposite : -1;
         }
+    }
+
+    // 被封的點、沒有技能的技能格連不到
+    private bool CanConnect(GesturePointRegistry registry, int id)
+    {
+        if (BoardInterference.IsSealed(id))
+            return false;
+
+        return registry.SlotOfPoint(id) < 0 || (router != null && router.TryGetSkillIdForPoint(id, out _));
     }
 
     /// <summary>這一筆第 order 個連到時，光點算在哪個點</summary>
@@ -126,6 +128,21 @@ public class LightPoint : MonoBehaviour
                 continue;
 
             candidates.Add(rule.pointId);
+        }
+
+        // 移光的回合只抽「對面也連得到」的點，預告過的移光才一定會發生
+        if (BoardInterference.LightMoves)
+        {
+            List<int> movable = candidates.FindAll(id =>
+            {
+                int opposite = registry.OppositeOf(id);
+                return opposite >= 0 && CanConnect(registry, opposite);
+            });
+            if (movable.Count > 0)
+            {
+                candidates.Clear();
+                candidates.AddRange(movable);
+            }
         }
 
         if (candidates.Count == 0)

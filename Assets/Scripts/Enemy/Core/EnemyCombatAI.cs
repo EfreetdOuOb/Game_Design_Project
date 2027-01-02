@@ -232,7 +232,8 @@ public class EnemyCombatAI : MonoBehaviour
             && enemyActor.currentHp > 0;
     }
 
-    public IEnumerator ExecuteTurn()
+    /// <param name="planShown">這回合開始時玩家就看得到這隻的干擾預告；剛遞補上來的沒看到，預告留到下一回合</param>
+    public IEnumerator ExecuteTurn(bool planShown = true)
     {
         if (!CanAct())
             yield break;
@@ -247,11 +248,27 @@ public class EnemyCombatAI : MonoBehaviour
             // 被跳過的那一招作廢，重新抽
             heavyForced = false;
             DrawNextAction();
+            RollInterferencePlan(); // 打暈：預告過的干擾取消
             yield break;
         }
 
         EnemyActionStep actionStep = GetCurrentAction();
+        EnsureInterferencePlan();
         yield return PerformAction(actionStep);
+
+        if (enemyActor.currentHp > 0)
+        {
+            // 出招時被打暈（反震、完全擋下）一樣取消
+            if (enemyPoise != null && enemyPoise.IsStunned)
+            {
+                RollInterferencePlan();
+            }
+            else if (planShown)
+            {
+                yield return ExecuteInterferencePlan();
+                RollInterferencePlan();
+            }
+        }
 
         // 敵人行動完就抽下一招，玩家回合一開始就看得到
         if (enemyActor.currentHp > 0)
@@ -291,53 +308,95 @@ public class EnemyCombatAI : MonoBehaviour
         }
 
         ApplyCounter();
-        if (enemyActor.currentHp <= 0)
-            yield break;
+    }
 
-        if (enemyPoise != null && enemyPoise.IsStunned)
-            yield break;
+    // ---- 干擾：提前一回合決定 ----
+    // 玩家回合看得到「下回合要做什麼」，敵人行動完才發生；打暈就取消。位置等發生時才挑。
 
-        yield return Interfere();
-        TrySealPoint(); // 放在炸彈之後，才不會封到剛放炸彈的點
-        TryMoveLight();
+    private bool planRolled, plannedWall, plannedBomb, plannedSeal, plannedLight;
+
+    private void EnsureInterferencePlan()
+    {
+        if (!planRolled)
+            RollInterferencePlan();
     }
 
     // 牆和炸彈共用一次骰：先看牆，接著的區間才是炸彈，剩下的什麼都沒有
-    private IEnumerator Interfere()
+    private void RollInterferencePlan()
     {
+        planRolled = true;
         float roll = Random.value;
-        float bombFrom = 0f;
-        if (canRaiseWall)
-        {
-            if (roll < wallChance)
-            {
-                BoardInterference.RaiseWall(enemyActor, Random.Range(0, GestureBoardRules.WallSpots.Length));
-                CombatUI.Instance?.AppendBattleLog($"{displayName}立起一道牆");
-                yield break;
-            }
-
-            bombFrom = wallChance;
-        }
-
-        if (canPlaceBomb && roll < bombFrom + bombPlacementChance)
-            yield return PlaceRandomBomb();
+        plannedWall = canRaiseWall && roll < wallChance;
+        float bombFrom = canRaiseWall ? wallChance : 0f;
+        plannedBomb = !plannedWall && canPlaceBomb && roll < bombFrom + bombPlacementChance;
+        plannedSeal = canSealPoint && Random.value < sealChance;
+        plannedLight = canMoveLight && Random.value < lightMoveChance;
     }
 
-    private void TryMoveLight()
+    /// <summary>這隻怪會哪些干擾（常駐圖示用）：看機率有沒有填，新怪物不用另外登記</summary>
+    public void CollectInterferenceAbilities(List<BoardInterference.Kind> kinds)
     {
-        if (!canMoveLight || Random.value >= lightMoveChance)
+        kinds.Clear();
+        if (canSealPoint && sealChance > 0f)
+            kinds.Add(BoardInterference.Kind.Seal);
+        if (canRaiseWall && wallChance > 0f)
+            kinds.Add(BoardInterference.Kind.Wall);
+        if (canMoveLight && lightMoveChance > 0f)
+            kinds.Add(BoardInterference.Kind.LightMove);
+        if (canPlaceBomb && bombPlacementChance > 0f && maxBombs > 0)
+            kinds.Add(BoardInterference.Kind.Bomb);
+    }
+
+    /// <summary>下回合要做的干擾；暈眩中（會取消）、不在場上就沒有</summary>
+    public void CollectPlannedInterference(List<BoardInterference.Kind> kinds)
+    {
+        kinds.Clear();
+        if (!IsOnStage || !CanAct() || (enemyPoise != null && enemyPoise.IsStunned))
             return;
 
-        BoardInterference.MoveLight(enemyActor);
-        CombatUI.Instance?.AppendBattleLog($"{displayName}讓光點晃動起來");
+        EnsureInterferencePlan();
+        if (plannedSeal)
+            kinds.Add(BoardInterference.Kind.Seal);
+        if (plannedWall)
+            kinds.Add(BoardInterference.Kind.Wall);
+        if (plannedLight)
+            kinds.Add(BoardInterference.Kind.LightMove);
+        if (plannedBomb && CanPlaceBombNow)
+            kinds.Add(BoardInterference.Kind.Bomb);
+    }
+
+    private bool CanPlaceBombNow => BattleBombManager.Instance != null
+        && BattleBombManager.Instance.CanRegisterMoreBombs()
+        && BattleBombManager.Instance.CountBombsOf(enemyActor) < maxBombs;
+
+    private IEnumerator ExecuteInterferencePlan()
+    {
+        if (plannedWall)
+        {
+            BoardInterference.RaiseWall(enemyActor, Random.Range(0, GestureBoardRules.WallSpots.Length));
+            CombatUI.Instance?.AppendBattleLog($"{displayName}立起一道牆");
+        }
+        else if (plannedBomb)
+        {
+            yield return PlaceRandomBomb();
+        }
+
+        if (plannedSeal)
+            SealRandomPoint(); // 放在炸彈之後，才不會封到剛放炸彈的點
+
+        if (plannedLight)
+        {
+            BoardInterference.MoveLight(enemyActor);
+            CombatUI.Instance?.AppendBattleLog($"{displayName}讓光點晃動起來");
+        }
     }
 
     // 從下回合連得到的點裡挑一個：不含中心和炸彈點
-    private void TrySealPoint()
+    private void SealRandomPoint()
     {
         GesturePointRegistry registry = GesturePointRegistry.Instance;
         GestureActionRouter router = FindAnyObjectByType<GestureActionRouter>();
-        if (!canSealPoint || registry == null || Random.value >= sealChance)
+        if (registry == null)
             return;
 
         List<int> candidates = new List<int>();
