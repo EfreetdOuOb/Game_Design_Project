@@ -225,15 +225,15 @@ public class TutorialDirector : MonoBehaviour
         yield return WaitForTurn();
         BattleSpeed.HoldForTutorial(false);
         yield return ClickStep(new[] { Target.Box(EnemyHud().IntentRect) },
-            $"這是敵人的{Key("意圖")}：\n本回合要造成{Key("8 點傷害")}。", Side.Below);
-        yield return DrawStep(RouteCenter, $"連過{Key("中心")}之後，\n攻擊點會變成{Key("防禦點")}。");
+            $"這是敵人的{Key("意圖")}：\n本回合將造成{Key("8 點傷害")}。", Side.Below);
+        yield return DrawStep(RouteCenter, $"過{Key("中心")}後，\n攻擊點改為{Key("防禦點")}。");
 
         yield return DrawStep(RouteAll, $"一筆連到{Key("所有的點")}，\n獲得{Key("1 格充能")}。");
 
         yield return WaitForTurn();
         ChargeBarUI charge = FindAnyObjectByType<ChargeBarUI>(FindObjectsInactive.Include);
         yield return ClickStep(new[] { Target.Box(charge.MeterRect), Target.Box(charge.RerollRect) },
-            $"充能最多 3 格。{Key("畫線前")}\n可以花 1 格重抽技能。", Side.Above);
+            $"充能最多 3 格。{Key("畫線前")}\n可消耗 1 點充能重抽技能。", Side.Above);
 
         yield return ClickStep(AllPoints(), $"請自行{Key("擊敗敵人")}。", Side.Right);
         FreePlay();
@@ -250,7 +250,7 @@ public class TutorialDirector : MonoBehaviour
             yield return null;
 
         spotlight.Show(new[] { Target.Box(panel.MustPickBar, 6f), Target.Box(panel.ConfirmRect) },
-            $"請選擇{Key(Finisher)}：先前打中的\n下數越多，傷害越高。", Side.Right);
+            $"請選擇{Key(Finisher)}：在它之前\n打中愈多下，傷害愈高。", Side.Right);
         while (!panel.HasChosen)
             yield return null;
 
@@ -262,16 +262,16 @@ public class TutorialDirector : MonoBehaviour
     {
         yield return EnterBattle(1, () => LayoutTwo);
 
-        yield return DrawStep(RouteOrder, $"效果照{Key("連的順序")}發生。\n先連{Sharpen}，最後連{Finisher}。");
+        yield return DrawStep(RouteOrder, $"效果依{Key("連接順序")}發動。\n先連{Sharpen}，最後連{Finisher}。");
 
         yield return WaitForTurn();
         yield return ClickStep(new[] { Target.Box(EnemyHud().HpRect) },
-            $"一樣的點，如果倒過來連，\n只有{Key("10 點傷害")}。", Side.Below);
+            $"相同的點若反向連接，\n只能造成{Key("10 點傷害")}。", Side.Below);
 
         StyleBadgesUI badges = FindAnyObjectByType<StyleBadgesUI>(FindObjectsInactive.Include);
         yield return ClickStep(new[] { Target.Box(badges.BadgeRect(SkillArchetype.Combo)) },
             $"上場 4 個連擊技能，\n線即可{Key("交叉 1 次")}。", Side.Above);
-        yield return DrawStep(RouteCross, $"讓線{Key("交叉")}一次，\n完成該段時多打 1 下。");
+        yield return DrawStep(RouteCross, $"讓線{Key("交叉")}1 次，\n完成該段時多打 1 下。");
 
         yield return WaitForTurn();
         yield return ClickStep(AllPoints(), $"請自行{Key("擊敗敵人")}。", Side.Right);
@@ -290,7 +290,7 @@ public class TutorialDirector : MonoBehaviour
         lightPoint.Suppressed = false;
         lightPoint.Force(7, 2);
         yield return null;
-        yield return DrawStep(RouteLight, $"「{Key("2")}」表示{Key("第 2 個")}連到此點時，\n效果提升為{Key("2 倍")}。", LightTag);
+        yield return DrawStep(RouteLight, $"此光點標示{Key("第 2")}：\n第 2 個連到它，效果變{Key("2 倍")}。", LightTag);
 
         // 接下來兩回合沒有光點，傷害才跟教的一樣。傷害在出手後才結算，回到自己的回合才能關
         yield return WaitForTurn();
@@ -304,7 +304,7 @@ public class TutorialDirector : MonoBehaviour
         yield return WaitForTurn();
         EnemyHudView hud = EnemyHud();
         yield return ClickStep(new[] { Target.Box(hud.HpRect), Target.Box(hud.PoiseRect) },
-            $"韌性歸零，敵人{Key("暈眩")}，\n跳過下一次行動。把握時機！", Side.Below);
+            $"韌性歸零時敵人{Key("暈眩")}，\n跳過下一次行動。", Side.Below);
         FreePlay();
 
         yield return FinishBattle();
@@ -378,14 +378,14 @@ public class TutorialDirector : MonoBehaviour
         // 面板剛打開，等版面排好
         yield return null;
         yield return ClickStep(new[] { Target.Box(corner.SwapCardRect) },
-            $"轉換後，每回合會有\n一個角落變成{Key("技能")}。", Side.Right);
+            $"轉換後，每回合會有\n1 個角落變為{Key("技能")}。", Side.Right);
         yield return ShowWhile(() => !corner.gameObject.activeSelf, () => true, () =>
             spotlight.Show(new[] { Target.Box(corner.SwapCardRect), Target.Box(corner.ConfirmRect) },
                 $"該角落將無法攻擊或防禦，\n且{Key("本局無法變更")}。", Side.Right));
 
         GiftBlock();
         yield return WaitForMap();
-        yield return ClickStep(Array.Empty<Target>(), $"獲得{Key(Block)}：\n連接後取得護盾。", Side.Right);
+        yield return ClickStep(Array.Empty<Target>(), $"獲得{Key(Block)}：\n連接後獲得護盾。", Side.Right);
         spotlight.Hide();
     }
 
@@ -539,7 +539,7 @@ public class TutorialDirector : MonoBehaviour
 
     // 跳過之後回不來，先問一次
     private void AskSkip() =>
-        ChoiceDialogUI.Show("是否跳過教學？", "繼續教學", null, "跳過", Skip);
+        ChoiceDialogUI.Show("是否跳過教學？\n之後可於設定中重新觀看。", "繼續教學", null, "跳過", Skip);
 
     /// <summary>跳過教學：解除所有限制，從目前位置照常玩；這場敵人不變，之後的節點用正式規則。</summary>
     public void Skip()

@@ -18,7 +18,7 @@ public class TutorialStyleEntry : MonoBehaviour
     {
         if (_style == SkillArchetype.None)
         {
-            _body.text = "同一流派的技能上場 " + StyleActions.Required + " 個，就開放它的流派動作。";
+            _body.text = "同流派技能上場 " + StyleActions.Required + " 個，即開放流派動作。";
             return;
         }
 
