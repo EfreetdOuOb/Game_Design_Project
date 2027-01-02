@@ -264,6 +264,10 @@ public static class CombatTooltips
                 content.Line("下回合一定使出重擊，傷害 " + TooltipText.Damage(info.amount));
                 break;
 
+            case EnemyActionType.Wait:
+                content.Line("本回合不攻擊");
+                break;
+
             case EnemyActionType.Empower:
                 content.Line("敵人的攻擊力永久 +" + TooltipText.Keyword(info.amount));
                 content.Line("目前累計強化 +" + TooltipText.Keyword(ai.enemyActor != null ? ai.enemyActor.AttackBuff : 0));
@@ -279,9 +283,7 @@ public static class CombatTooltips
             return null;
 
         CombatActor enemy = ai.enemyActor;
-        TooltipContent content = new TooltipContent(
-            ai.IsOnStage || (BattleFormation.Instance != null && BattleFormation.Instance.TryGetSpot(ai.enemyActor, out _))
-                ? "敵人" : "敵人（等候上場）");
+        TooltipContent content = new TooltipContent("敵人");
         content.Line("生命 " + TooltipText.Heal(enemy.currentHp + " / " + enemy.maxHp));
 
         string attackText = TooltipText.Damage(enemy.EffectiveAttackPower);

@@ -63,9 +63,9 @@ public class EnemyHealthBarUI : MonoBehaviour
             gameObject.AddComponent<EnemyHudView>().Bind(this);
 
             // 還沒上場的敵人先不顯示這些資訊，指著牠才顯示
-            if (enemyCombatAI != null && GetComponent<WaitingEnemyInfo>() == null)
+            if (enemyCombatAI != null && GetComponent<EnemyInfoFade>() == null)
             {
-                gameObject.AddComponent<WaitingEnemyInfo>().Bind(enemyCombatAI, infoCanvas);
+                gameObject.AddComponent<EnemyInfoFade>().Bind(enemyCombatAI, infoCanvas);
                 infoCanvas.gameObject.AddComponent<FaceCamera>();
                 infoCanvas.gameObject.AddComponent<WorldInfoLayer>();
             }
@@ -122,7 +122,7 @@ public class EnemyHealthBarUI : MonoBehaviour
             {
                 currentAction.intentIcon.SetActive(true);
             }
-            else if (currentAction != null && currentAction.actionType != EnemyActionType.Charge)
+            else if (currentAction != null && !EnemyCombatAI.IsTextOnlyIntent(currentAction.actionType))
             {
                 bool isDefenseAction = currentAction.actionType == EnemyActionType.Defense;
                 if (attackIntent != null)

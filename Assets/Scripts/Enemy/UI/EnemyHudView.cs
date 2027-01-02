@@ -80,7 +80,6 @@ public class EnemyHudView : MonoBehaviour
     private EnemyCombatAI ai;
 
     private RectTransform root;
-    private Vector2 homePosition;   // 沒有讓位時的位置
     private UiPaint back;       // 血條、韌性、護盾框
     private UiPaint intent;     // 意圖圓框
     private UiPaint plate;      // 數字牌（蓋在圖示下緣）
@@ -91,7 +90,7 @@ public class EnemyHudView : MonoBehaviour
     private Text intentText;
     private Text forecastText;
     private GameObject shieldArea;
-    private GameObject textIntentArea;  // 沒有圖示、只用文字的意圖（圖示還沒做好的蓄力）
+    private GameObject textIntentArea;  // 沒有圖示、只用文字的意圖（蓄力、觀望）
 
     private float shownHp;
     private int lossPreview;
@@ -200,7 +199,6 @@ public class EnemyHudView : MonoBehaviour
         root = UiPaint.Node("Hud", canvas.transform);
         root.anchoredPosition = barRect.anchoredPosition + new Vector2(-1.08f, -0.07f);
         root.localScale = Vector3.one * Unit;
-        homePosition = root.anchoredPosition;
         basePosition = root.anchoredPosition3D;
 
         back = UiPaint.Create("Bars", root, DrawBars);
@@ -313,7 +311,6 @@ public class EnemyHudView : MonoBehaviour
         UpdateShield();
         UpdateIntent();
         UpdateAbilities();
-        AvoidOverlap();
 
         int poiseNow = poise != null ? poise.CurrentPoise : 0;
         int poiseMax = poise != null ? poise.MaxPoise : 0;
@@ -369,7 +366,6 @@ public class EnemyHudView : MonoBehaviour
                 RaiseCanvas(false);
                 SetBarRight(FullRight);
                 root.localScale = Vector3.one * Unit;
-                homePosition = basePosition;
                 root.anchoredPosition3D = basePosition;
             }
             return;
@@ -392,7 +388,6 @@ public class EnemyHudView : MonoBehaviour
         root.position = cam.ScreenToWorldPoint(anchor);
         root.localScale = Vector3.one
             * (Unit * anchor.z * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) / ReferenceViewHeight);
-        homePosition = root.anchoredPosition;
     }
 
     // 自己頭上的位置；左右會疊到前面幾隻時，往牠們「錯開後」的位置再往上疊
@@ -568,7 +563,7 @@ public class EnemyHudView : MonoBehaviour
             visible = iconSlot.GetChild(i).gameObject.activeSelf;
 
         EnemyActionStep step = ai != null ? ai.CurrentAction : null;
-        bool textOnly = step != null && step.actionType == EnemyActionType.Charge && step.intentIcon == null;
+        bool textOnly = step != null && step.intentIcon == null && EnemyCombatAI.IsTextOnlyIntent(step.actionType);
         visible |= textOnly;
         textIntentArea.SetActive(textOnly);
         string label = string.Empty;
@@ -683,53 +678,6 @@ public class EnemyHudView : MonoBehaviour
         return ability;
     }
 
-    // 等候中的敵人血條如果和場上的疊到，往下讓開（牠的身體就在下面，游標移過去不會跨到前面那隻）。
-    // 不管現在有沒有顯示都讓位，指到時才不會跳動
-    private void AvoidOverlap()
-    {
-        root.anchoredPosition = homePosition;
-        if (spreadOut)
-            return;
-
-        Camera cam = Camera.main;
-        if (cam == null || CombatTargetQuery.IsOnStage(actor) || !CombatTargetQuery.IsAlive(actor))
-            return;
-
-        Rect mine = ScreenRect(cam);
-        float pixels = mine.width / (HudRight - HudLeft);   // 一個示意圖單位在螢幕上幾像素
-        if (pixels <= 0f)
-            return;
-
-        float shift = 0f;
-        foreach (EnemyHudView other in Active)
-        {
-            if (other == this || other.root == null || !CombatTargetQuery.IsOnStage(other.actor))
-                continue;
-
-            Rect front = other.ScreenRect(cam);
-            if (mine.Overlaps(front))
-                shift = Mathf.Max(shift, (mine.yMax - front.yMin) / pixels + 4f);
-        }
-
-        if (shift > 0f)
-            root.anchoredPosition = homePosition + new Vector2(0f, -shift * Unit);
-    }
-
-    // 整組資訊在螢幕上佔的範圍（護盾數字、意圖、血條、韌性、有狀態時再往下含狀態列）
-    private Rect ScreenRect(Camera cam)
-    {
-        bool hasDebuff = false;
-        if (bar.debuffContainer != null)
-        {
-            for (int i = 0; i < bar.debuffContainer.childCount && !hasDebuff; i++)
-                hasDebuff = bar.debuffContainer.GetChild(i).gameObject.activeSelf;
-        }
-
-        Vector3 min = cam.WorldToScreenPoint(root.TransformPoint(new Vector3(abilityKinds.Count > 0 ? IconX - InterferenceIcon.Radius * IconScale : HudLeft, hasDebuff ? -60f : -40f)));
-        Vector3 max = cam.WorldToScreenPoint(root.TransformPoint(new Vector3(HudRight, 50f)));
-        return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
-    }
-
     private static Color ColorFor(EnemyActionType type)
     {
         switch (type)
@@ -737,7 +685,8 @@ public class EnemyHudView : MonoBehaviour
             case EnemyActionType.Defense: return CombatPalette.Shield;
             case EnemyActionType.Heal: return CombatPalette.Heal;
             case EnemyActionType.Empower:
-            case EnemyActionType.Charge: return CombatPalette.Keyword;
+            case EnemyActionType.Charge:
+            case EnemyActionType.Wait: return CombatPalette.Keyword;
             default: return CombatPalette.Damage;
         }
     }

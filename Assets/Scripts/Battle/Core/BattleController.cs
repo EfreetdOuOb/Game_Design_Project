@@ -4,14 +4,11 @@ using System.Linq;
 using UnityEngine;
 
 /// <summary>
-/// 一場戰鬥的流程：開戰、敵人回合、勝負判定。一次只打一隻，敵人回合只有在場上的那一隻行動。
+/// 一場戰鬥的流程：開戰、敵人回合、勝負判定。存活的敵人依隊伍順序輪流行動。
 /// </summary>
 public class BattleController : MonoBehaviour
 {
     [SerializeField] private TurnManager _turnManager;
-    [Tooltip("這回合才剛走上來的敵人要不要馬上出手。關閉時會先讓玩家看到牠的意圖，下一回合才開始行動。")]
-    [SerializeField] private bool _newcomerActsImmediately = false;
-
     [Tooltip("毒扣血後停多久再換回合（秒）")]
     [SerializeField] private float _poisonBeat = 0.6f;
 
@@ -19,7 +16,7 @@ public class BattleController : MonoBehaviour
     private CombatActor _playerActor;
     private bool _battleEnded = false;
     private bool _isRunningEnemyTurn = false;
-    private EnemyCombatAI _frontAtTurnStart;
+    private readonly List<EnemyCombatAI> _acting = new();
 
     /// <summary>分出勝負（true = 贏），在切到勝利／失敗畫面之前</summary>
     public event System.Action<bool> OnBattleEnded;
@@ -28,7 +25,6 @@ public class BattleController : MonoBehaviour
     {
         if (_turnManager != null)
         {
-            _turnManager.OnPlayerTurnStart += HandlePlayerTurnStart;
             _turnManager.OnEnemyTurnStart += HandleEnemyTurnStart;
         }
     }
@@ -38,7 +34,6 @@ public class BattleController : MonoBehaviour
         UnbindPlayer();
         if (_turnManager != null)
         {
-            _turnManager.OnPlayerTurnStart -= HandlePlayerTurnStart;
             _turnManager.OnEnemyTurnStart -= HandleEnemyTurnStart;
         }
     }
@@ -65,6 +60,11 @@ public class BattleController : MonoBehaviour
         BoardInterference.Clear();
         BattleFormation.Instance?.Deploy(_enemies);
         BattleStageDirector.Instance?.ResetStage();
+
+        // 多怪：第一回合的意圖要在玩家回合開始前就照限制排好
+        CollectLiving(_acting);
+        if (_acting.Count > 1)
+            EnemyGroupPlanner.PlanFirstTurn(_acting);
 
         _turnManager?.ResetBattle();
     }
@@ -116,11 +116,6 @@ public class BattleController : MonoBehaviour
         GameFlowController.Instance?.EnterDefeat();
     }
 
-    private void HandlePlayerTurnStart()
-    {
-        _frontAtTurnStart = CombatTargetQuery.FrontEnemy;
-    }
-
     private void HandleEnemyTurnStart()
     {
         if (_battleEnded || _isRunningEnemyTurn) return;
@@ -135,14 +130,21 @@ public class BattleController : MonoBehaviour
 
         yield return WaitForFormation();
 
-        EnemyCombatAI front = CombatTargetQuery.FrontEnemy;
-        if (front != null && front.CanAct() && (_newcomerActsImmediately || front == _frontAtTurnStart))
+        CollectLiving(_acting);
+        bool group = _acting.Count > 1;
+        foreach (EnemyCombatAI enemy in _acting)
         {
+            if (enemy == null || !enemy.CanAct())
+                continue;
+
             if (BattleStageDirector.Instance != null)
-                yield return BattleStageDirector.Instance.FocusAttacker(front);
-            yield return front.ExecuteTurn(front == _frontAtTurnStart);
+                yield return BattleStageDirector.Instance.FocusAttacker(enemy);
+            yield return enemy.ExecuteTurn();
             // 敵人被反震打死時，勝利由死亡動畫播完後的 NotifyEnemyDeath 判定
             if (_battleEnded) yield break;
+
+            if (!group)
+                enemy.PlanNextTurn();
 
             yield return WaitForFormation();
         }
@@ -153,6 +155,13 @@ public class BattleController : MonoBehaviour
             yield return WaitForFormation();
         }
 
+        // 多怪：毒扣完血、確定誰還活著，才一起排下一回合
+        if (group)
+        {
+            CollectLiving(_acting);
+            EnemyGroupPlanner.PlanNextTurn(_acting);
+        }
+
         // 敵人全倒下時不用收尾，等死亡動畫播完就會進入勝利畫面
         if (CombatTargetQuery.FrontEnemy != null && BattleStageDirector.Instance != null)
             yield return BattleStageDirector.Instance.ExitAction();
@@ -161,6 +170,16 @@ public class BattleController : MonoBehaviour
 
         if (_turnManager != null && _turnManager.CurrentPhase == TurnPhase.EnemyTurn)
             _turnManager.EndEnemyTurn();
+    }
+
+    private static void CollectLiving(List<EnemyCombatAI> results)
+    {
+        results.Clear();
+        foreach (EnemyCombatAI enemy in EnemyCombatAI.Active)
+        {
+            if (enemy != null && CombatTargetQuery.IsAlive(enemy.enemyActor))
+                results.Add(enemy);
+        }
     }
 
     /// <summary>敵人回合結束時，所有中毒的敵人扣血。有人扣血回傳 true。</summary>

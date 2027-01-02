@@ -4,8 +4,8 @@ using DG.Tweening;
 using UnityEngine;
 
 /// <summary>
-/// 敵人的站位：第一個站位是「場上」，其他是排隊等候的位置。前面的倒下後，後面的依序往前走一格。
-/// 這裡只管站在哪裡和走上來的動作；誰在場上由 <see cref="CombatTargetQuery.FrontEnemy"/> 決定。
+/// 敵人的站位：存活的敵人全部在場。前面的倒下後，後面的依序往前走一格。
+/// 這裡只管站在哪裡和走上來的動作，不管誰能行動。
 /// </summary>
 public class BattleFormation : MonoBehaviour
 {
@@ -26,7 +26,7 @@ public class BattleFormation : MonoBehaviour
         }
     }
 
-    [Tooltip("第 1 個 = 場上的位置，後面依序是等候的位置。在場景裡直接移動這些物件就能調整站位。")]
+    [Tooltip("只有 1 隻時站第 1 個；4 隻以上時依序往後站。在場景裡直接移動這些物件就能調整站位。")]
     [SerializeField] private List<Transform> _slots = new List<Transform>();
     [Tooltip("敵人比站位多時，多出來的每一隻再往後排多遠")]
     [SerializeField] private Vector3 _overflowStep = new Vector3(-0.6f, 0f, -1.8f);

@@ -38,10 +38,7 @@ public static class CombatTargetQuery
         return actor != null && !actor.IsDead && actor.currentHp > 0;
     }
 
-    /// <summary>
-    /// 目前「在場上」的敵人：一次只打一隻，依照隊伍順序還活著的第一隻就是牠。沒有敵人時是 null。
-    /// 只有牠會行動、擺防禦、被玩家當成目標；後面的在等候，範圍技能還是打得到。
-    /// </summary>
+    /// <summary>依隊伍順序還活著的第一隻（預設目標、目標倒下後換打誰）。沒有敵人時是 null。</summary>
     public static EnemyCombatAI FrontEnemy
     {
         get
@@ -57,13 +54,7 @@ public static class CombatTargetQuery
         }
     }
 
-    public static bool IsOnStage(CombatActor enemy)
-    {
-        EnemyCombatAI front = FrontEnemy;
-        return front != null && front.enemyActor == enemy;
-    }
-
-    /// <summary>把存活的敵人（含等候中的）依隊伍順序填進 results（會先清空）</summary>
+    /// <summary>把存活的敵人依隊伍順序填進 results（會先清空）</summary>
     public static void CollectAliveEnemies(List<CombatActor> results)
     {
         results.Clear();

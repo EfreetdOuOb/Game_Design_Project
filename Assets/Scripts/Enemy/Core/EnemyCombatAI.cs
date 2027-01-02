@@ -10,7 +10,8 @@ public enum EnemyActionType
     Combo,
     Heal,
     Empower,
-    Charge  // 新類型一律加在最後面：prefab 存的是數字
+    Charge,
+    Wait    // 多怪時輪不到攻擊、又沒有別招可出。新類型一律加在最後面：prefab 存的是數字
 }
 
 [System.Serializable]
@@ -128,6 +129,9 @@ public class EnemyCombatAI : MonoBehaviour
     private int currentActionIndex = -1;  // 下一次要出的招；-1 = 還沒抽
     private int sameActionStreak;         // 這一招已經連續抽到幾次
     private bool heavyForced;             // 剛蓄力完，下一招固定是重擊
+    private bool waiting;                 // 多怪的出手限制讓這回合沒有招可出
+    private bool skippedByStun;           // 這回合被暈眩跳過
+    private readonly EnemyActionStep waitStep = new EnemyActionStep { actionType = EnemyActionType.Wait };
     private bool defensePreparedThisTurn;
 
     private void Awake()
@@ -187,11 +191,11 @@ public class EnemyCombatAI : MonoBehaviour
 
     /// <summary>
     /// 預告：這個敵人這回合出手會對玩家造成多少傷害（吃完虛弱、易傷等倍率，還沒扣護盾）。
-    /// 還在等候、暈眩中、無法行動、或這招不是攻擊類就回傳 0。
+    /// 暈眩中、無法行動、或這招不是攻擊類就回傳 0。
     /// </summary>
     public int PreviewDamageToPlayer()
     {
-        if (!IsOnStage || !CanAct() || (enemyPoise != null && enemyPoise.IsStunned))
+        if (!CanAct() || (enemyPoise != null && enemyPoise.IsStunned))
             return 0;
 
         EnemyActionStep step = GetCurrentAction();
@@ -209,7 +213,7 @@ public class EnemyCombatAI : MonoBehaviour
     // 防禦動作要在玩家出手之前生效，所以在玩家回合開始時先套用當前序列動作。
     private void HandlePlayerTurnStart()
     {
-        if (!IsOnStage || !CanAct())
+        if (!CanAct())
             return;
 
         if (enemyPoise != null && enemyPoise.IsStunned)
@@ -221,9 +225,6 @@ public class EnemyCombatAI : MonoBehaviour
             StartCoroutine(PlayActionAnimation(current)); // 上盾這一刻就擺出防禦動作，特效、聲音、跳字同一格
     }
 
-    /// <summary>輪到自己上場了嗎；等候中的敵人不行動也不防禦</summary>
-    public bool IsOnStage => CombatTargetQuery.IsOnStage(enemyActor);
-
     public bool CanAct()
     {
         return enemyActor != null
@@ -232,8 +233,8 @@ public class EnemyCombatAI : MonoBehaviour
             && enemyActor.currentHp > 0;
     }
 
-    /// <param name="planShown">這回合開始時玩家就看得到這隻的干擾預告；剛遞補上來的沒看到，預告留到下一回合</param>
-    public IEnumerator ExecuteTurn(bool planShown = true)
+    /// <summary>執行這回合的招式和干擾。下一回合要由呼叫的人接著用 <see cref="PlanNextTurn"/> 排。</summary>
+    public IEnumerator ExecuteTurn()
     {
         if (!CanAct())
             yield break;
@@ -245,10 +246,10 @@ public class EnemyCombatAI : MonoBehaviour
             yield return new WaitForSeconds(stunBeatDuration);
             enemyPoise.TryConsumeStunTurn();
 
-            // 被跳過的那一招作廢，重新抽
+            // 被跳過的那一招和預告過的干擾都作廢
             heavyForced = false;
-            DrawNextAction();
-            RollInterferencePlan(); // 打暈：預告過的干擾取消
+            skippedByStun = true;
+            HasPlan = false;
             yield break;
         }
 
@@ -256,27 +257,67 @@ public class EnemyCombatAI : MonoBehaviour
         EnsureInterferencePlan();
         yield return PerformAction(actionStep);
 
-        if (enemyActor.currentHp > 0)
+        // 出招時被打暈（反震、完全擋下），預告過的干擾一樣取消
+        if (enemyActor.currentHp > 0 && (enemyPoise == null || !enemyPoise.IsStunned))
+            yield return ExecuteInterferencePlan();
+
+        heavyForced = actionStep.actionType == EnemyActionType.Charge;
+        HasPlan = false;
+    }
+
+    // ---- 排下一回合 ----
+
+    /// <summary>下一回合已經排好了（行動完到重新排之前是 false）</summary>
+    public bool HasPlan { get; private set; }
+
+    /// <summary>下一招不是用抽的：蓄力後的重擊、照清單順序的教學敵人</summary>
+    public bool NextActionIsFixed => heavyForced || followSequenceOrder;
+
+    /// <summary>開戰時清掉舊的安排</summary>
+    public void ResetPlan()
+    {
+        currentActionIndex = -1;
+        sameActionStreak = 0;
+        heavyForced = waiting = skippedByStun = planRolled = HasPlan = false;
+    }
+
+    /// <summary>敵人行動完就排下一回合的招式和干擾，玩家回合一開始就看得到。</summary>
+    /// <param name="budget">多怪共用的出手限制；null = 沒有限制</param>
+    public void PlanNextTurn(EnemyTurnBudget budget = null)
+    {
+        if (!CanAct())
+            return;
+
+        // 還暈著的下回合不會出手，不佔別隻的額度
+        if (enemyPoise != null && enemyPoise.IsStunned)
+            budget = null;
+
+        if (skippedByStun)
         {
-            // 出招時被打暈（反震、完全擋下）一樣取消
-            if (enemyPoise != null && enemyPoise.IsStunned)
-            {
-                RollInterferencePlan();
-            }
-            else if (planShown)
-            {
-                yield return ExecuteInterferencePlan();
-                RollInterferencePlan();
-            }
+            DrawNextAction(budget);
+            RollInterferencePlan(budget);
+        }
+        else
+        {
+            RollInterferencePlan(budget);
+            DrawNextAction(budget);
         }
 
-        // 敵人行動完就抽下一招，玩家回合一開始就看得到
-        if (enemyActor.currentHp > 0)
-        {
-            heavyForced = actionStep.actionType == EnemyActionType.Charge;
-            DrawNextAction();
-        }
+        skippedByStun = false;
+        HasPlan = true;
     }
+
+    // 沒算虛弱：虛弱會在出手前過期，額度要用最痛的情況算
+    private int PlannedDamage(EnemyActionStep step)
+    {
+        if (!IsStrike(step.actionType))
+            return 0;
+
+        return Mathf.RoundToInt(enemyActor.EffectiveAttackPower * Mathf.Max(0f, step.damageMultiplier)) * Mathf.Max(1, step.hitCount);
+    }
+
+    private static bool IsStrike(EnemyActionType type) =>
+        type == EnemyActionType.Attack || type == EnemyActionType.HeavyAttack || type == EnemyActionType.Combo;
 
     private IEnumerator PerformAction(EnemyActionStep actionStep)
     {
@@ -302,6 +343,9 @@ public class EnemyCombatAI : MonoBehaviour
             case EnemyActionType.Charge:
                 yield return ExecuteCharge(actionStep);
                 break;
+            case EnemyActionType.Wait:
+                yield return new WaitForSeconds(actionDelay);
+                break;
             default:
                 yield return ExecuteStrike(actionStep);
                 break;
@@ -322,7 +366,7 @@ public class EnemyCombatAI : MonoBehaviour
     }
 
     // 牆和炸彈共用一次骰：先看牆，接著的區間才是炸彈，剩下的什麼都沒有
-    private void RollInterferencePlan()
+    private void RollInterferencePlan(EnemyTurnBudget budget = null)
     {
         planRolled = true;
         float roll = Random.value;
@@ -331,6 +375,10 @@ public class EnemyCombatAI : MonoBehaviour
         plannedBomb = !plannedWall && canPlaceBomb && roll < bombFrom + bombPlacementChance;
         plannedSeal = canSealPoint && Random.value < sealChance;
         plannedLight = canMoveLight && Random.value < lightMoveChance;
+
+        bool any = plannedWall || plannedBomb || plannedSeal || plannedLight;
+        if (any && budget != null && !budget.TryTakeInterference())
+            plannedWall = plannedBomb = plannedSeal = plannedLight = false;
     }
 
     /// <summary>這隻怪會哪些干擾（常駐圖示用）：看機率有沒有填，新怪物不用另外登記</summary>
@@ -347,11 +395,11 @@ public class EnemyCombatAI : MonoBehaviour
             kinds.Add(BoardInterference.Kind.Bomb);
     }
 
-    /// <summary>下回合要做的干擾；暈眩中（會取消）、不在場上就沒有</summary>
+    /// <summary>下回合要做的干擾；暈眩中（會取消）就沒有</summary>
     public void CollectPlannedInterference(List<BoardInterference.Kind> kinds)
     {
         kinds.Clear();
-        if (!IsOnStage || !CanAct() || (enemyPoise != null && enemyPoise.IsStunned))
+        if (!CanAct() || (enemyPoise != null && enemyPoise.IsStunned))
             return;
 
         EnsureInterferencePlan();
@@ -432,9 +480,13 @@ public class EnemyCombatAI : MonoBehaviour
             case EnemyActionType.Heal: return "回復";
             case EnemyActionType.Empower: return "強化";
             case EnemyActionType.Charge: return "蓄力";
+            case EnemyActionType.Wait: return "觀望";
             default: return "攻擊";
         }
     }
+
+    /// <summary>沒有圖示時，意圖只顯示文字的招式</summary>
+    public static bool IsTextOnlyIntent(EnemyActionType type) => type == EnemyActionType.Charge || type == EnemyActionType.Wait;
 
     /// <summary>
     /// 整理某個招式實際的數值（目前狀態下）：攻擊類每下多少、打幾下；防禦／回血／強化的量。
@@ -480,6 +532,10 @@ public class EnemyCombatAI : MonoBehaviour
                     info.amount = DescribeIntent(heavy).TotalDamage;
                 info.label = "蓄力";
                 break;
+
+            case EnemyActionType.Wait:
+                info.label = ActionName(step.actionType);
+                break;
         }
 
         return info;
@@ -497,6 +553,9 @@ public class EnemyCombatAI : MonoBehaviour
             };
         }
 
+        if (waiting)
+            return waitStep;
+
         if (currentActionIndex < 0 || currentActionIndex >= actionSequence.Count)
             DrawNextAction();
 
@@ -507,8 +566,9 @@ public class EnemyCombatAI : MonoBehaviour
 
     // ---- 抽招 ----
 
-    private void DrawNextAction()
+    private void DrawNextAction(EnemyTurnBudget budget = null)
     {
+        waiting = false;
         if (actionSequence == null || actionSequence.Count == 0)
             return;
 
@@ -521,24 +581,36 @@ public class EnemyCombatAI : MonoBehaviour
         int next = -1;
         if (followSequenceOrder)
             next = (currentActionIndex + 1) % actionSequence.Count;
-        else if (currentActionIndex < 0 && firstActionIndex >= 0 && firstActionIndex < actionSequence.Count)
+        else if (currentActionIndex < 0 && firstActionIndex >= 0 && firstActionIndex < actionSequence.Count
+            && Allowed(budget, actionSequence[firstActionIndex]))
             next = firstActionIndex;
         else if (heavyForced)
             next = actionSequence.IndexOf(FindHeavyStep());
 
         if (next < 0)
-            next = PickWeighted(true);
+            next = PickWeighted(true, budget);
         if (next < 0)
-            next = PickWeighted(false); // 能抽的都被連續上限擋掉：這次不管上限
+            next = PickWeighted(false, budget); // 能抽的都被連續上限擋掉：這次不管上限
+
+        heavyForced = false;
+        if (next < 0 && budget != null)
+        {
+            waiting = true;
+            sameActionStreak = 0;
+            return;
+        }
+
         if (next < 0)
             next = 0;
 
-        heavyForced = false;
+        budget?.Take(actionSequence[next], PlannedDamage(actionSequence[next]));
         sameActionStreak = next == currentActionIndex ? sameActionStreak + 1 : 1;
         currentActionIndex = next;
     }
 
-    private int PickWeighted(bool respectLimit)
+    private bool Allowed(EnemyTurnBudget budget, EnemyActionStep step) => budget == null || budget.Allows(step, PlannedDamage(step));
+
+    private int PickWeighted(bool respectLimit, EnemyTurnBudget budget)
     {
         // 整張清單都沒填權重（Inspector 新增的格子是 0）時，當成每招一樣重
         bool anyWeight = false;
@@ -547,7 +619,7 @@ public class EnemyCombatAI : MonoBehaviour
 
         float total = 0f;
         for (int i = 0; i < actionSequence.Count; i++)
-            total += DrawWeight(i, anyWeight, respectLimit);
+            total += DrawWeight(i, anyWeight, respectLimit, budget);
 
         if (total <= 0f)
             return -1;
@@ -556,7 +628,7 @@ public class EnemyCombatAI : MonoBehaviour
         int picked = -1;
         for (int i = 0; i < actionSequence.Count; i++)
         {
-            float weight = DrawWeight(i, anyWeight, respectLimit);
+            float weight = DrawWeight(i, anyWeight, respectLimit, budget);
             if (weight <= 0f)
                 continue;
 
@@ -570,7 +642,7 @@ public class EnemyCombatAI : MonoBehaviour
     }
 
     // 這一招現在抽得到的權重；抽不到回傳 0
-    private float DrawWeight(int index, bool anyWeight, bool respectLimit)
+    private float DrawWeight(int index, bool anyWeight, bool respectLimit, EnemyTurnBudget budget)
     {
         EnemyActionStep step = actionSequence[index];
 
@@ -579,6 +651,8 @@ public class EnemyCombatAI : MonoBehaviour
         if (step.actionType == EnemyActionType.Charge && FindHeavyStep() == null)
             return 0f;
         if (respectLimit && index == currentActionIndex && sameActionStreak >= MaxInARow(step))
+            return 0f;
+        if (!Allowed(budget, step))
             return 0f;
 
         return anyWeight ? Mathf.Max(0f, step.weight) : 1f;
@@ -826,7 +900,7 @@ public class EnemyCombatAI : MonoBehaviour
     }
 
     // 防禦通常在玩家回合開始時就上好盾、播過動作了（見 HandlePlayerTurnStart），輪到自己時不再重播；
-    // 那時沒上到（例如剛上場）才在這裡上盾並播動作
+    // 那時沒上到才在這裡上盾並播動作
     private IEnumerator ExecuteDefend(EnemyActionStep actionStep)
     {
         bool raisedNow = PrepareDefense();

@@ -188,7 +188,7 @@ public class TutorialDirector : MonoBehaviour
 
         spotlight.Block();
         router.SetFixedLayout(layout());
-        enemy = EnemyCombatAI.Active.First(ai => ai.IsOnStage).GetComponent<CombatActor>();
+        enemy = CombatTargetQuery.FrontEnemy.GetComponent<CombatActor>();
         enemy.HpFloor = 1;
         player.HpFloor = 1;
     }
