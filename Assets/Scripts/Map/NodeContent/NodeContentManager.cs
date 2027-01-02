@@ -166,7 +166,7 @@ public class NodeContentManager : MonoBehaviour
             ? EnemyScaling.Find(_database.enemyScaling, encounter.tier, layerIndex)
             : null;
 
-        // 站位由 BattleFormation 排：第一隻上場，其他的在後面等
+        // 站位由 BattleFormation 排
         for (int i = 0; i < encounter.enemyPrefabs.Count; i++)
         {
             if (encounter.enemyPrefabs[i] == null)
@@ -180,7 +180,7 @@ public class NodeContentManager : MonoBehaviour
             );
 
             _spawnedObjects.Add(enemyObj);
-            EnemyScaling.Apply(enemyObj, scaling);
+            EnemyScaling.Apply(enemyObj, scaling, encounter);
 
             EnemyCombatAI ai = enemyObj.GetComponent<EnemyCombatAI>();
             if (ai != null)
@@ -191,6 +191,8 @@ public class NodeContentManager : MonoBehaviour
             EnemyDead enemyDead = enemyObj.GetComponent<EnemyDead>();
             if (enemyDead != null)
             {
+                // 多怪的金幣合計和打一隻一樣
+                enemyDead.ScaleGold(1f / encounter.enemyPrefabs.Count);
                 spawnedEnemies.Add(enemyDead);
             }
 

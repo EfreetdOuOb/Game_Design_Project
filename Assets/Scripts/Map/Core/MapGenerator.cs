@@ -469,6 +469,14 @@ public class MapGenerator
             return fallbackId;
         }
 
+        // 先決定單怪或多怪再挑，新增戰鬥設定檔才不會改變多怪的占比
+        bool mixed = candidates.Any(x => x.IsGroup) && candidates.Any(x => !x.IsGroup);
+        if (mixed)
+        {
+            bool group = Random.value < _settings.groupBattleChance;
+            candidates.RemoveAll(x => x.IsGroup != group);
+        }
+
         return candidates[Random.Range(0, candidates.Count)].contentId;
     }
 

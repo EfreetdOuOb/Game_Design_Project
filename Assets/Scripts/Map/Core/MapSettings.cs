@@ -55,6 +55,8 @@ public class MapSettings : ScriptableObject
     [Header("戰鬥怪物來源")]
     [Tooltip("戰鬥節點會從這個目錄裡的所有 BattleEncounterDefinition 依「分級、最早／最晚出現層」自動挑選。新增戰鬥設定檔只要建資產就會自動登記並出現，不用改這裡。")]
     public NodeContentDatabase nodeContentDatabase;
+    [Tooltip("普通戰鬥節點在單怪、多怪都有得挑的層，抽到多怪的機率。第一層只有單怪，所以整張地圖的占比會比這個值低。")]
+    [Range(0f, 1f)] public float groupBattleChance = 0.34f;
 
     [Header("Layer Count Settings")]
     public List<LayerNodeCountSetting> layerNodeCountSettings = new();

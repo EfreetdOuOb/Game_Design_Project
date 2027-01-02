@@ -95,6 +95,13 @@ public class EnemyDead : MonoBehaviour
         Destroy(gameObject);
     }
 
+    /// <summary>剛生出來時呼叫：掉的金幣變成幾倍</summary>
+    public void ScaleGold(float ratio)
+    {
+        minGoldReward = Mathf.RoundToInt(minGoldReward * ratio);
+        maxGoldReward = Mathf.RoundToInt(maxGoldReward * ratio);
+    }
+
     private void GrantGoldDrop()
     {
         int minReward = Mathf.Min(minGoldReward, maxGoldReward);

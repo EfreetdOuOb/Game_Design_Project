@@ -25,6 +25,13 @@ public class BattleEncounterDefinition : ScriptableObject
 
     public List<GameObject> enemyPrefabs = new();
 
+    [Tooltip("這場每隻敵人的血量、護盾、回血量是單隻時的幾倍（再乘上層數加強）。多怪戰用，不用另外做 prefab。")]
+    [Min(0f)] public float bodyMultiplier = 1f;
+    [Tooltip("這場每隻敵人的攻擊力是單隻時的幾倍（再乘上層數加強）。")]
+    [Min(0f)] public float attackMultiplier = 1f;
+
+    public bool IsGroup => enemyPrefabs.Count > 1;
+
     [Header("指定技能獎勵")]
     [Tooltip("打贏這一場固定給的技能。放一個 = 直接獲得；放多個 = 玩家從裡面選一個；留空 = 一般的隨機獎勵。\n已經擁有的會跳過，全部都有了就改成隨機獎勵。Boss 戰不會出現技能獎勵。")]
     public List<SkillDefinition> fixedSkillRewards = new();

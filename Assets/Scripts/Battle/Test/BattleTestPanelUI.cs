@@ -13,7 +13,7 @@ public class BattleTestPanelUI : MonoBehaviour
 {
     private const int MaxFloor = 15;
     private const float Width = 1240f;
-    private const float Height = 800f;
+    private const float MinHeight = 800f;
     private const float LabelWidth = 190f;
     private const float Left = 40f;
     private const float Gap = 10f;
@@ -103,7 +103,7 @@ public class BattleTestPanelUI : MonoBehaviour
         root = backdrop.gameObject;
 
         box = NewRect("Box", backdrop, typeof(UiPanelFrame));
-        box.sizeDelta = new Vector2(Width, Height);
+        box.sizeDelta = new Vector2(Width, MinHeight);
         root.SetActive(false);
     }
 
@@ -142,10 +142,14 @@ public class BattleTestPanelUI : MonoBehaviour
         floorText.alignment = TextAnchor.MiddleCenter;
         Chip("FloorUp", "＋", x + 240f, y, 70f, false, () => ChangeFloor(1));
 
-        message = Label("Message", string.Empty, Left, Height - 158f, Width - Left * 2f, 36f, 24, UiPalette.Teal);
+        // 敵人變多時面板跟著長高
+        float height = Mathf.Max(MinHeight, y + ChipHeight + 170f);
+        box.sizeDelta = new Vector2(Width, height);
+
+        message = Label("Message", string.Empty, Left, height - 158f, Width - Left * 2f, 36f, 24, UiPalette.Teal);
         Label("Note", "開打會換掉這一局的技能和遺物；要照正常流程玩，請重開遊戲。快捷鍵 F1 或 `",
-            Left, Height - 62f, Width - Left * 2f, 36f, 22, UiPalette.GoldDim);
-        startButton = Chip("Start", "開打", (Width - 260f) * 0.5f, Height - 118f, 260f, true, StartBattle);
+            Left, height - 62f, Width - Left * 2f, 36f, 22, UiPalette.GoldDim);
+        startButton = Chip("Start", "開打", (Width - 260f) * 0.5f, height - 118f, 260f, true, StartBattle);
         RefreshStartButton();
     }
 

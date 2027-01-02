@@ -53,19 +53,19 @@ public static class EnemyScaling
         return reached ?? lowest;
     }
 
-    /// <summary>剛生出來、還沒開打的敵人套用倍率。強化量和招式倍率不動。</summary>
-    public static void Apply(GameObject enemy, EnemyScalingStep step)
+    /// <summary>剛生出來、還沒開打的敵人套用層數倍率和這場戰鬥自己的倍率。強化量和招式倍率不動。</summary>
+    public static void Apply(GameObject enemy, EnemyScalingStep step, BattleEncounterDefinition encounter)
     {
-        if (step == null)
-            return;
+        float body = (step != null ? step.bodyMultiplier : 1f) * encounter.bodyMultiplier;
+        float attack = (step != null ? step.attackMultiplier : 1f) * encounter.attackMultiplier;
 
         CombatActor actor = enemy.GetComponent<CombatActor>();
         if (actor != null)
         {
-            actor.maxHp = Scale(actor.maxHp, step.bodyMultiplier);
+            actor.maxHp = Scale(actor.maxHp, body);
             actor.currentHp = actor.maxHp;
-            actor.defensePower = Scale(actor.defensePower, step.bodyMultiplier);
-            actor.attackPower = Scale(actor.attackPower, step.attackMultiplier);
+            actor.defensePower = Scale(actor.defensePower, body);
+            actor.attackPower = Scale(actor.attackPower, attack);
         }
 
         EnemyCombatAI ai = enemy.GetComponent<EnemyCombatAI>();
@@ -74,7 +74,7 @@ public static class EnemyScaling
             foreach (EnemyActionStep action in ai.actionSequence)
             {
                 if (action != null)
-                    action.healAmount = Scale(action.healAmount, step.bodyMultiplier);
+                    action.healAmount = Scale(action.healAmount, body);
             }
         }
     }

@@ -37,6 +37,7 @@ MonoBehaviour:
   eliteMaxLayer: 12
   eliteMaxPerLayer: 1
   nodeContentDatabase: {fileID: 11400000, guid: 8d75555466c8e7145aef42c3b0316b4e, type: 2}
+  groupBattleChance: 0.34
   layerNodeCountSettings:
   - layerIndex: 0
     nodeCount: 2
